@@ -452,6 +452,20 @@ export const ROUTES: RouteInfo[] = [
         submenu: [],
         isAccess: false
       },
+
+      {
+        path: 'debitMIS',
+        title: 'Debit MIS',
+        pageKey: 'Debit MIS',
+        moduleName: 'debitMIS',
+        alternateAccessPageKeys: ['debitMIS', 'Debit MIS'],
+        visibleWhenHasPageAccess: ['debit', 'Debits'],
+        icon: 'fas fa-table',
+        class: '',
+        groupTitle: false,
+        submenu: [],
+        isAccess: false
+      },
       
       // {
       //   path: 'dailyReport',
@@ -905,6 +919,28 @@ export const ROUTES: RouteInfo[] = [
         title: 'Customer Group',
         moduleName: 'customerGroup',
         icon: 'fas fa-tachometer-alt',
+        class: '',
+        groupTitle: false,
+        submenu: [],
+        isAccess: false
+      },
+
+      {
+        path: 'cappingFacilityConfig',
+        title: 'Capping Facility Config',
+        moduleName: 'cappingFacilityConfig',
+        icon: 'fas fa-calendar-check',
+        class: '',
+        groupTitle: false,
+        submenu: [],
+        isAccess: false
+      },
+
+      {
+        path: 'customerCategorySoldOutConfig',
+        title: 'Customer Category Sold-Out Config',
+        moduleName: 'customerCategorySoldOutConfig',
+        icon: 'fas fa-ban',
         class: '',
         groupTitle: false,
         submenu: [],
@@ -1563,8 +1599,7 @@ export const ROUTES: RouteInfo[] = [
         class: '',
         groupTitle: false,
         submenu: [],
-        isAccess: false,
-        alwaysAccessible: true
+        isAccess: false
       },
       {        
         path: 'incidenceMIS',
@@ -1695,6 +1730,21 @@ export const ROUTES: RouteInfo[] = [
         moduleName: 'Forensic',
         alternateAccessPageKeys: ['invoiceExport', 'Invoice Export', 'Forensic'],
         icon: 'fas fa-file-excel',
+        class: '',
+        groupTitle: false,
+        submenu: [],
+        isAccess: false
+      },
+      {
+        path: 'adminReportDownloadMonitoring',
+        title: 'Admin Report Download Monitoring',
+        pageKey: 'Admin Report Download Monitoring',
+        moduleName: 'adminReportDownloadMonitoring',
+        alternateAccessPageKeys: [
+          'adminReportDownloadMonitoring',
+          'Admin Report Download Monitoring'
+        ],
+        icon: 'fas fa-tasks',
         class: '',
         groupTitle: false,
         submenu: [],

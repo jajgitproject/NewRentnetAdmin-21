@@ -1433,6 +1433,14 @@ const routes: Routes = [
       },
 
       {
+        path: 'debitMIS',
+        loadChildren: () =>
+          import('./debitMis/debitMis.module').then(
+            (m) => m.DebitMisModule
+          )
+      },
+
+      {
         path: 'passToSupplier',
         loadChildren: () =>
           import('./passToSupplier/passToSupplier.module').then(
@@ -3313,6 +3321,21 @@ const routes: Routes = [
       },
 
       {
+        path: 'adminReportDownloadMonitoring',
+        loadChildren: () =>
+          import('./adminReportDownloadMonitoring/adminReportDownloadMonitoring.module').then(
+            (m) => m.AdminReportDownloadMonitoringModule
+          ),
+        data: {
+          requiredPageKey: 'Admin Report Download Monitoring',
+          alternatePageKeys: [
+            'adminReportDownloadMonitoring',
+            'Admin Report Download Monitoring'
+          ]
+        }
+      },
+
+      {
         path: 'appBillingReceipt',
         loadChildren: () =>
           import('./appBillingReceipt/appBillingReceipt.module').then(
@@ -3878,7 +3901,6 @@ const routes: Routes = [
         data: {
           requiredPageKey: 'Post Pickup Call MIS',
           alternatePageKeys: ['postPickupCallMis', 'Post Pickup Call MIS'],
-          skipRolePageGuard: true
         }
       },
 
@@ -4031,6 +4053,22 @@ const routes: Routes = [
         loadChildren: () =>
           import('./customerReservationCapping/customerReservationCapping.module').then(
             (m) => m.CustomerReservationCappingModule
+          )
+      },
+
+      {
+        path: 'cappingFacilityConfig',
+        loadChildren: () =>
+          import('./cappingFacilityConfig/cappingFacilityConfig.module').then(
+            (m) => m.CappingFacilityConfigModule
+          )
+      },
+
+      {
+        path: 'customerCategorySoldOutConfig',
+        loadChildren: () =>
+          import('./customerCategorySoldOutConfig/customerCategorySoldOutConfig.module').then(
+            (m) => m.CustomerCategorySoldOutConfigModule
           )
       },
 
@@ -4389,6 +4427,13 @@ const routes: Routes = [
           import('./PrintBlankDutySlip/PrintBlankDutySlip.module').then(
             (m) => m.PrintBlankDutySlipModule
           )
+      },
+      {
+        path: 'debitVoucher/:debitId',
+        loadChildren: () =>
+          import('./debit/debit-voucher-page.module').then(
+            (m) => m.DebitVoucherPageModule
+          ),
       },
       {
         path: 'signupPage',

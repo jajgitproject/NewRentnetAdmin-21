@@ -24,6 +24,7 @@ import { firstValueFrom } from 'rxjs';
 import { BillingHistory } from './dutySlipForBilling.model';
 import { ClosingModel } from '../clossingOne/clossingOne.model';
 import { ClosingDutySlipByDriverModel } from '../clossingOne/closingDutySlipByDriver.model';
+import { ClosingDutySlipByAppModel } from '../clossingOne/closingDutySlipByApp.model';
 import { Dispute } from '../dispute/dispute.model';
 import { ClossingOneService } from '../clossingOne/clossingOne.service';
 import { SummaryOfDutyData } from '../summaryOfDuty/summary-of-duty.model';
@@ -350,29 +351,30 @@ export class DutySlipForBillingComponent implements OnInit, AfterViewInit, OnCha
     this.patchFormFromAppModel({ useActualKm: true });
   }
 
+  /** Driver KM closure — raw odometer from DutySlipByApp (not Actual chain). */
   InitDriver(): void {
-    const driver = this.advanceTableClosingOne?.closingDutySlipByDriverModel;
-    if (this.hasUsableDriverData(driver)) {
-      this.patchFormFromDriverModel(driver);
+    const app = this.advanceTableClosingOne?.closingDutySlipByAppModel;
+    if (this.hasUsableAppData(app)) {
+      this.patchFormFromAppModel({ useActualKm: false });
       return;
     }
 
     if (!this.DutySlipID) {
-      this.showNoDriverDataWarning();
+      this.showNoAppDataWarning();
       return;
     }
-    this.clossingOneService.getTableDataForDriver(this.DutySlipID).subscribe({
+    this.clossingOneService.getTableDataForApp(this.DutySlipID).subscribe({
       next: (data) => {
         const row = Array.isArray(data) ? data[0] : data;
-        if (row && this.hasUsableDriverData(row)) {
-          this.advanceTableClosingOne.closingDutySlipByDriverModel = new ClosingDutySlipByDriverModel(row);
-          this.patchFormFromDriverModel(this.advanceTableClosingOne.closingDutySlipByDriverModel);
+        if (row && this.hasUsableAppData(row)) {
+          this.advanceTableClosingOne.closingDutySlipByAppModel = new ClosingDutySlipByAppModel(row);
+          this.patchFormFromAppModel({ useActualKm: false });
         } else {
-          this.showNoDriverDataWarning();
+          this.showNoAppDataWarning();
         }
       },
       error: () => {
-        this.showNoDriverDataWarning();
+        this.showNoAppDataWarning();
       },
     });
   }
@@ -561,12 +563,32 @@ export class DutySlipForBillingComponent implements OnInit, AfterViewInit, OnCha
     this.onTimeSelection();
   }
     
+  /** Manual KM closure — odometer from DutySlipByDriver. */
   InitManual(): void {
-    this.patchBillingTripFieldsFromForBillingModel();
-    this.applyReportingFromPickupFallbackToForm();
-    this.onKeyUp();
-    this.applyRoundOffBillingTimes();
-    this.onTimeSelection();
+    const driver = this.advanceTableClosingOne?.closingDutySlipByDriverModel;
+    if (this.hasUsableDriverData(driver)) {
+      this.patchFormFromDriverModel(driver);
+      return;
+    }
+
+    if (!this.DutySlipID) {
+      this.showNoDriverDataWarning();
+      return;
+    }
+    this.clossingOneService.getTableDataForDriver(this.DutySlipID).subscribe({
+      next: (data) => {
+        const row = Array.isArray(data) ? data[0] : data;
+        if (row && this.hasUsableDriverData(row)) {
+          this.advanceTableClosingOne.closingDutySlipByDriverModel = new ClosingDutySlipByDriverModel(row);
+          this.patchFormFromDriverModel(this.advanceTableClosingOne.closingDutySlipByDriverModel);
+        } else {
+          this.showNoDriverDataWarning();
+        }
+      },
+      error: () => {
+        this.showNoDriverDataWarning();
+      },
+    });
   }
 
   get isEInvoiceBlockingEdits(): boolean {
@@ -1127,6 +1149,8 @@ export class DutySlipForBillingComponent implements OnInit, AfterViewInit, OnCha
       this.InitApp();
     } else if (closureType === 'GPS') {
       this.InitGPS();
+    } else if (closureType === 'Manual') {
+      this.InitManual();
     }
   }
 
@@ -1176,6 +1200,10 @@ export class DutySlipForBillingComponent implements OnInit, AfterViewInit, OnCha
 
   private showNoDriverDataWarning(): void {
     Swal.fire('', 'No driver KM data found for this duty.', 'warning');
+  }
+
+  private showNoAppDataWarning(): void {
+    Swal.fire('', 'No app KM data found for this duty.', 'warning');
   }
 
   private parseLatLongPair(latLong: string | null | undefined): { lat: string; long: string } | null {
@@ -2963,6 +2991,16 @@ onChange() {
   });
 }
 
+  private buildGpsFetchQueryParam(dateValue: any, timeValue: any): string | null {
+    const dateM = moment(dateValue);
+    if (!dateM.isValid()) {
+      return null;
+    }
+    const timeM = moment(timeValue, ['HH:mm', 'HH:mm:ss', 'h:mm A', moment.ISO_8601], true);
+    const timePart = timeM.isValid() ? timeM.format('HH:mm:ss') : '00:00:00';
+    return `${dateM.format('YYYY-MM-DD')}T${timePart}`;
+  }
+
  public PostDataGPS(event?: Event) 
     {
       if (event) {
@@ -2974,33 +3012,85 @@ onChange() {
         return;
       }
       const form = this.advanceTableForm.getRawValue();
-      const pickupDate = moment(form.pickUpDateForBilling).format('YYYY-MM-DD');
-      const dropOffDate = moment(form.dropOffDateForBilling).format('YYYY-MM-DD');
-      this.dutySlipForBillingService.PostDataGPS(this.advanceTableClosingOne.closingDutySlipModel.dutySlipID,this.RegistrationNumber,pickupDate,dropOffDate).subscribe
-      (
-        data => 
-          {
-         //this.disputeAdvanceTable = data;
-          this.showNotification(
-            'snackbar-success',
-            'GPS data updated.',
-            'bottom',
-            'center'
-          ); 
-          this.GetClosingData();
-          this.InitGPS();       
-        },
-        error =>
-        {
-          this.showNotification(
-            'snackbar-danger',
-            'Operation Failed.....!!!',
-            'bottom',
-            'center'
-          ); 
-        }  
-      // (error: HttpErrorResponse) => { this.disputeAdvanceTable = null;}
+      const query: Record<string, string> = {};
+      const locOut = this.buildGpsFetchQueryParam(
+        form.locationOutDateForBilling,
+        form.locationOutTimeForBilling
       );
+      const reporting = this.buildGpsFetchQueryParam(
+        form.reportingToGuestDateForBilling,
+        form.reportingToGuestTimeForBilling
+      );
+      const pickup = this.buildGpsFetchQueryParam(
+        form.pickUpDateForBilling,
+        form.pickUpTimeForBilling
+      );
+      const dropOff = this.buildGpsFetchQueryParam(
+        form.dropOffDateForBilling,
+        form.dropOffTimeForBilling
+      );
+      const locIn = this.buildGpsFetchQueryParam(
+        form.locationInDateForBilling,
+        form.locationInTimeForBilling
+      );
+      if (locOut) {
+        query.locationOutDate = locOut;
+        query.locationOutTime = locOut;
+      }
+      if (reporting) {
+        query.reportingToGuestDate = reporting;
+        query.reportingToGuestTime = reporting;
+      }
+      if (pickup) {
+        query.pickupDate = pickup;
+        query.pickUpTime = pickup;
+      }
+      if (dropOff) {
+        query.dropOffDate = dropOff;
+        query.dropOffTime = dropOff;
+      }
+      if (locIn) {
+        query.locationInDate = locIn;
+        query.locationInTime = locIn;
+      }
+      this.dutySlipForBillingService
+        .PostDataGPS(
+          this.advanceTableClosingOne.closingDutySlipModel.dutySlipID,
+          this.RegistrationNumber,
+          query
+        )
+        .subscribe({
+          next: (data) => {
+            const payload = data || {};
+            if (payload.success === false) {
+              Swal.fire('', payload.message || 'GPS update failed.', 'error');
+              return;
+            }
+            this.GetClosingData();
+            this.InitGPS();
+            if (payload.hasSegmentKm === false) {
+              Swal.fire(
+                '',
+                payload.message || 'GTrack returned no distance for this window.',
+                'warning'
+              );
+              return;
+            }
+            this.showNotification(
+              'snackbar-success',
+              payload.message || 'GPS data updated.',
+              'bottom',
+              'center'
+            );
+          },
+          error: (err) => {
+            const msg =
+              err?.error?.message ||
+              err?.error?.Message ||
+              'Operation Failed.....!!!';
+            Swal.fire('', msg, 'error');
+          },
+        });
     }
 
   canViewDummyInvoice(): boolean {

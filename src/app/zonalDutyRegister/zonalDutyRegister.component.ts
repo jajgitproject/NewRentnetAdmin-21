@@ -279,6 +279,15 @@ export class ZonalDutyRegisterComponent implements OnInit, OnDestroy {
   readonly maxPickupDateRangeDays = 15;
   formatSupplierDisplay = formatSupplierDisplay;
   readonly exportJobType = 'ZonalDutyRegisterExport';
+  readonly zonalMyFormatExcludedFields = [
+    'Revenue',
+    'Revenue with Expenses',
+    'Settled Rate',
+    'Final_bill_amount',
+    'Amount Charged',
+    'FGR',
+    'Duty_Amount'
+  ];
   IsKAMRole: any;
     
   
@@ -624,8 +633,13 @@ export class ZonalDutyRegisterComponent implements OnInit, OnDestroy {
 
         const fileName = this.exportJobStatus?.fileName ?? this.exportJobStatus?.FileName;
         this.triggerCsvDownload(blob, fileName);
+        this.exportJobStartedAt = null;
+        this.exportElapsedLabel = '0s';
         this.zonalDutyRegisterService.getExportJobStatus(this.exportJobId).subscribe(
-          (status) => { this.exportJobStatus = status; },
+          (status) => {
+            this.exportJobStatus = status;
+            this.exportElapsedLabel = formatExportElapsedTime(this.exportJobStartedAt, this.exportJobStatus);
+          },
           () => {}
         );
       },
