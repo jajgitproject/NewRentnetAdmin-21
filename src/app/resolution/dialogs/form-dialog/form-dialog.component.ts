@@ -123,6 +123,8 @@ export class resolutionFormDialogComponent {
   hasActiveIncidenceDebit = false;
   debitRemoveInProgress = false;
   debitTypeOptions: any[] = [];
+  /** Shown at bottom strip immediately after save while loadData refreshes. */
+  closureStripOverride: Record<string, unknown> | null = null;
   verifyDutyStatusAndCacellationStatus: string;
   isSaveAllowed: boolean = false;
   constructor(
@@ -261,8 +263,6 @@ else {
     this.InitincidenceType();
     this.initIssueCategory();
     this.getOpenByEmployee();
-    this.getClosedByEmployee();
-    this.initCloseEmployee();
     const now = new Date();
     const currentDate = now.toISOString().split('T')[0];
     const currentTime = new Date(now).toISOString();
@@ -281,8 +281,6 @@ else {
       openTime: now,
       reportingDate: currentDate,
       reportingTime: currentTime,
-      closureDate: currentDate,
-      closureTime: currentTime
     });
     this.advanceTableForm.controls['openDate'].disable();
     this.advanceTableForm.controls['openTime'].disable();
@@ -393,7 +391,7 @@ else {
 
     }
     else if (this.action === 'edit') {
-      this.dialogRef.close();
+      this.dialogRef.close(true);
     }
   }
   public Put(): void {
@@ -425,36 +423,27 @@ else {
     this.advanceTableService.update(requestObject)
       .subscribe(
         response => {
-          if (!this.shouldSaveIncidenceDebit()) {
-            this.showNotification(
-              'snackbar-success',
-              'Resolution Update...!!!',
-              'bottom',
-              'center'
-            );
+          const finishResolutionSave = (message: string, severity: 'success' | 'danger') => {
+            this.showNotification(`snackbar-${severity}`, message, 'bottom', 'center');
+            this.refreshClosureStripAfterSave();
             this.saveDisabled = true;
-            this.dialogRef.close(response);
+          };
+
+          if (!this.shouldSaveIncidenceDebit()) {
+            finishResolutionSave('Resolution Update...!!!', 'success');
             return;
           }
 
           this.saveIncidenceDebit(
             () => {
-              this.showNotification(
-                'snackbar-success',
-                'Resolution and driver debit saved.',
-                'bottom',
-                'center'
-              );
-              this.saveDisabled = true;
-              this.dialogRef.close(response);
+              finishResolutionSave('Resolution and driver debit saved.', 'success');
             },
             (debitMessage) => {
               const msg =
                 typeof debitMessage === 'string' && debitMessage.trim()
                   ? debitMessage
                   : 'Resolution saved but driver debit failed.';
-              this.showNotification('snackbar-danger', msg, 'bottom', 'center');
-              this.saveDisabled = true;
+              finishResolutionSave(msg, 'danger');
             }
           );
         },
@@ -555,20 +544,10 @@ else {
   }
 
   initCloseEmployee() {
-    this._generalService.GetEmployeesForVehicleCategory().subscribe
-      (
-
-        data => {
-
-          this.EmployeeList = data;
-          this.advanceTableForm.controls['closeByEmployeeName']?.setValidators([Validators.required, this.employeeNameValidator(this.EmployeeList)
-          ]);
-          this.advanceTableForm.controls['closeByEmployeeName']?.updateValueAndValidity();
-          this.filteredinstructedByOptionss = this.advanceTableForm.controls['closeByEmployeeName']?.valueChanges.pipe(
-            startWith(""),
-            map(value => this?._filtersearchinstructed(value || ''))
-          );
-        });
+    this._generalService.GetEmployeesForVehicleCategory().subscribe(
+      (data) => {
+        this.EmployeeList = data;
+      });
   }
   private _filtersearchinstructed(value: string): any {
     const filterValue = value.toLowerCase();
@@ -1070,6 +1049,7 @@ else {
     this.advanceTableForm.patchValue({ closureComment: selected?.closureComment });
     if (selected?.closureDate) {
       this.advanceTableForm.patchValue({ closureDate: selected?.closureDate });
+      this.closureStripOverride = null;
     }
     if (selected?.closureTime) {
       this.advanceTableForm.patchValue({ closureTime: selected?.closureTime });
@@ -1451,7 +1431,7 @@ else {
       debitTypeID: Number(raw.debitTypeID),
       amount: Number(raw.debitAmount),
       narration: (raw.debitNarration || '').trim(),
-      date: raw.closureDate,
+      date: this.debitClosureDate,
     });
 
     const postDebit = (ctx: ReturnType<typeof this.resolveDebitTripContext>) => {
@@ -1480,7 +1460,7 @@ else {
     };
 
     let ctx = this.resolveDebitTripContext();
-    const dateString = this.closureDateForDebitApi(raw.closureDate);
+    const dateString = this.closureDateForDebitApi(this.debitClosureDate);
 
     of(ctx)
       .pipe(
@@ -1508,6 +1488,62 @@ else {
       )
       .subscribe((finalCtx) => postDebit(finalCtx));
   }
+  get resolutionClosureSaved(): boolean {
+    const row = this.closureDisplayRow;
+    if (!row) {
+      return false;
+    }
+    if (row.closureDate) {
+      return true;
+    }
+    return Number(row.closedByEmployeeID || 0) > 0;
+  }
+
+  get closureDisplayRow(): any {
+    const base =
+      this.getSelectedIncidenceRow() ||
+      this.dataSource?.[0] ||
+      this.advanceTable ||
+      null;
+    if (!base && !this.closureStripOverride) {
+      return null;
+    }
+    return { ...(base || {}), ...(this.closureStripOverride || {}) };
+  }
+
+  private refreshClosureStripAfterSave(): void {
+    this.applyOptimisticClosureStrip();
+    this.loadData();
+  }
+
+  private applyOptimisticClosureStrip(): void {
+    const now = new Date();
+    const closedByEmployeeID = this._generalService.getUserID();
+    this.closureStripOverride = {
+      closureDate: now,
+      closureTime: now,
+      closedByEmployeeID,
+    };
+    this._generalService.getEmployeeID(closedByEmployeeID).subscribe((data) => {
+      const emp = Array.isArray(data) ? data[0] : null;
+      if (!emp) {
+        return;
+      }
+      this.closureStripOverride = {
+        ...this.closureStripOverride,
+        closeByEmployeeName: `${emp.firstName || ''} ${emp.lastName || ''}`.trim(),
+      };
+    });
+  }
+
+  get debitClosureDate(): Date {
+    const row = this.closureDisplayRow;
+    if (row?.closureDate) {
+      return new Date(row.closureDate);
+    }
+    return new Date();
+  }
+
   private getSelectedIncidenceRow(): any {
     const targetIncidenceID =
       this.incidenceID ||
@@ -2198,24 +2234,6 @@ if (validDate) {
 
 
 
-  getClosedByEmployee() {
-    this._generalService.getEmployeeID(this._generalService.getUserID()).subscribe(
-      data => {
-        this.employeeDataSource = Array.isArray(data) ? data : [];
-        if (!this.employeeDataSource.length) {
-          return;
-        }
-        const emp = this.employeeDataSource[0];
-        this.advanceTableForm.patchValue({
-          closeByEmployeeName: `${emp.firstName || ''} ${emp.lastName || ''}`.trim(),
-          closeByEmployeeID: emp.employeeID,
-        });
-        // Keep closure fields editable for create/update resolution.
-        this.advanceTableForm.controls['closeByEmployeeName']?.enable();
-        this.advanceTableForm.controls['closureDate']?.enable();
-        this.advanceTableForm.controls['closureTime']?.enable();
-      });
-  }
 }
 
 
