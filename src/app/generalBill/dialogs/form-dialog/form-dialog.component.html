@@ -26,11 +26,11 @@
                     </mat-form-field>
                 </div>
                 <div class="col-xl-6 col-lg-6 col-md-12 col-sm-12 mb-2">
-                    <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
+                    <mat-form-field class="example-full-width" appearance="outline" floatLabel="always" subscriptSizing="dynamic">
                         <mat-label>Rate</mat-label>
                         <input required matInput formControlName="rate" (input)="calculateBaseTotalAmount()">
-                        <mat-error *ngIf="advanceTableForm.get('rate').hasError('required')">
-                            Rate is required
+                        <mat-error *ngIf="advanceTableForm.get('rate').hasError('required') || advanceTableForm.get('rate').hasError('min')">
+                            {{ advanceTableForm.get('rate').hasError('required') ? 'Rate is required' : 'Must be greater than zero' }}
                         </mat-error>
                     </mat-form-field>
                 </div>
@@ -56,11 +56,11 @@
             <div class="row">               
 
                 <div class="col-xl-6 col-lg-6 col-md-12 col-sm-12 mb-2">
-                    <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
+                    <mat-form-field class="example-full-width" appearance="outline" floatLabel="always" subscriptSizing="dynamic">
                         <mat-label>Quantity</mat-label>
                         <input required matInput formControlName="quantity" (input)="calculateBaseTotalAmount()">
-                        <mat-error *ngIf="advanceTableForm.get('quantity').hasError('required')">
-                            Quantity is required
+                        <mat-error *ngIf="advanceTableForm.get('quantity').hasError('required') || advanceTableForm.get('quantity').hasError('min')">
+                            {{ advanceTableForm.get('quantity').hasError('required') ? 'Quantity is required' : 'Must be greater than zero' }}
                         </mat-error>
                     </mat-form-field>
                 </div>  

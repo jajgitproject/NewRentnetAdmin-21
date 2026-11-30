@@ -294,18 +294,6 @@
             <!-- <div class="row">
                 <div class="col-xl-6 col-lg-6 col-md-12 col-sm-12 mb-2">
                     <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
-                        <mat-label>Invoice Narration</mat-label>
-                        <input required matInput formControlName="invoiceNarration">
-                        <mat-error *ngIf="advanceTableForm.get('invoiceNarration').hasError('required')">
-                            Invoice Narration is required
-                        </mat-error>
-                    </mat-form-field>
-                </div>
-            </div> -->
-
-            <!-- <div class="row">
-                <div class="col-xl-6 col-lg-6 col-md-12 col-sm-12 mb-2">
-                    <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
                         <mat-label>Car</mat-label>
                         <input required matInput formControlName="vehicle" [matAutocomplete]="auto3">
                         <mat-autocomplete #auto3="matAutocomplete">
@@ -432,6 +420,15 @@
                             <div class="bill-to-ship-to-span-value">{{ billToShipToDisplay.gstno || '-' }}</div>
                         </div>
                     </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-xl-12 col-lg-12 col-md-12 col-sm-12 mb-2">
+                    <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
+                        <mat-label>Invoice Narration</mat-label>
+                        <textarea matInput formControlName="invoiceNarration" maxlength="500" rows="2"></textarea>
+                    </mat-form-field>
                 </div>
             </div>
 

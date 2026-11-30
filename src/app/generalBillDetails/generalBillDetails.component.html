@@ -189,6 +189,12 @@
         <td class="text-right">{{ duty.rate }}</td>
         <td class="text-right">{{duty.baseAmount}}</td>
       </tr>
+      <tr *ngIf="getInvoiceNarration()">
+        <td style="white-space: pre-wrap;">{{ getInvoiceNarration() }}</td>
+        <td></td>
+        <td></td>
+        <td></td>
+      </tr>
       <tr>
         <td colspan="3" class="text-right"><strong>Total</strong></td>
         <td class="text-right">{{dataSource?.totalAmountAfterDiscout}}</td>

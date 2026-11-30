@@ -180,6 +180,15 @@ private isInvoiceGstCharged(): boolean {
   ) > 0;
 }
 
+  getInvoiceNarration(): string {
+    const text = (
+      this.dataSource?.invoiceNarration ??
+      this.dataSource?.InvoiceNarration ??
+      ''
+    ).toString().trim();
+    return text;
+  }
+
   formatExtraKmsHrs(lineItem: any): string {
     if (!lineItem) {
       return '';
