@@ -574,10 +574,59 @@ export class ControlPanelDialogeComponent {
       }
     });
   }
+  private stopTypeOf(stop: any): string {
+    return (stop?.reservationStopType ?? stop?.stopType ?? '')
+      .toString()
+      .trim();
+  }
+
+  findPickupStop(item: any): any {
+    const stops = item?.stopsDetails;
+    if (!Array.isArray(stops) || stops.length === 0) {
+      return null;
+    }
+    const byType = stops.find((s) => /^pickup$/i.test(this.stopTypeOf(s)));
+    if (byType) {
+      return byType;
+    }
+    const notDrop = stops.find(
+      (s) => !/^(dropoff|destination)$/i.test(this.stopTypeOf(s))
+    );
+    return notDrop ?? stops[0];
+  }
+
+  findDropOffStop(item: any): any {
+    const stops = item?.stopsDetails;
+    if (!Array.isArray(stops) || stops.length === 0) {
+      return null;
+    }
+    const byType = stops.find((s) =>
+      /^(dropoff|destination)$/i.test(this.stopTypeOf(s))
+    );
+    if (byType) {
+      return byType;
+    }
+    return stops.length > 1 ? stops[stops.length - 1] : null;
+  }
+
+  getPickupAddressValue(source: any): string {
+    if (!source) {
+      return 'N/A';
+    }
+    const pickup = source.pickup ?? source;
+    const raw =
+      pickup.pickupAddressDetails ??
+      pickup.pickupAddress ??
+      source.pickupAddressDetails ??
+      source.pickupAddress;
+    const trimmed = (raw ?? '').toString().trim();
+    return trimmed || 'N/A';
+  }
+
   TimeAndAddressInfo(item) {
     // Always fetch latest status before opening
     this.fetchStatusAndOpen(() => {
-      const pickupStop = item?.stopsDetails?.length ? item.stopsDetails[0] : null;
+      const pickupStop = this.findPickupStop(item);
       if (!pickupStop) {
         return;
       }
@@ -607,7 +656,7 @@ export class ControlPanelDialogeComponent {
 
   TimeAndAddressDrop(item) {
     this.fetchStatusAndOpen(() => {
-      const dropStop = item?.stopsDetails?.length > 1 ? item.stopsDetails[1] : null;
+      const dropStop = this.findDropOffStop(item);
       if (!dropStop) {
         return;
       }
@@ -840,11 +889,10 @@ export class ControlPanelDialogeComponent {
 
 
    editPickupTimeDetails(item,i) {
-    const pickupStop = item?.stopsDetails?.length ? item.stopsDetails[0] : null;
+    const pickupStop = this.findPickupStop(item);
     if (!pickupStop) {
       return;
     }
-    console.log(pickupStop)
     this.fetchStatusAndOpen(() => {
       const dialogRef = this.dialog.open(editPickupTimeFormDialogComponent,
         {

@@ -313,7 +313,7 @@
                   <!-- <span
                                             *ngIf="item.stopsDetails[0].stopType == 'Pickup'"
                                             > -->
-                  <span> {{ item.stopsDetails?.length ? item.stopsDetails[0].reservationStopAddressDetails : 'N/A' }}</span><br />
+                  <span> {{ getPickupAddressValue(item) }}</span><br />
                   <b><button class="BoldButton BoldButtonTopMargin" mat-button (click)="
                                                 TimeAndAddressDrop(item)
                                               ">
