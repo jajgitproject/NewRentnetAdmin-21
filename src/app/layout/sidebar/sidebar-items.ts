@@ -1663,6 +1663,18 @@ export const ROUTES: RouteInfo[] = [
             groupTitle: false,
             submenu: [],
             isAccess: false
+          },
+          {
+            path: 'dynamicsMis21',
+            title: 'Dynamics MIS 2.1',
+            pageKey: 'dynamicsMis21',
+            moduleName: 'dynamicsMis21',
+            alternateAccessPageKeys: ['dynamicsMis21', 'Dynamics MIS 2.1'],
+            icon: 'fas fa-chart-bar',
+            class: '',
+            groupTitle: false,
+            submenu: [],
+            isAccess: false
           }
         ],
         isAccess: false
