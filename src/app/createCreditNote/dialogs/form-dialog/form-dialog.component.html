@@ -117,6 +117,7 @@
                             <mat-option [value]="true">Yes</mat-option>
                             <mat-option [value]="false">No</mat-option>
                         </mat-select>
+                        <mat-hint *ngIf="requiresReBillingMandatory">Full invoice amount: Requires Re-Billing must be Yes.</mat-hint>
                           <mat-error *ngIf="advanceTableForm.get('requiresReBilling')?.hasError('required')">
                             Requires Re-Billing is required
                         </mat-error>

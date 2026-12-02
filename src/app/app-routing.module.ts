@@ -174,6 +174,28 @@ const routes: Routes = [
           )
       },
       {
+        path: 'dynamicsMis21',
+        loadChildren: () =>
+          import('./dynamicsMis21/dynamicsMis.module').then(
+            (m) => m.DynamicsMis21Module
+          ),
+        data: {
+          requiredPageKey: 'Dynamics MIS 2.1',
+          alternatePageKeys: ['dynamicsMis21', 'Dynamics MIS 2.1'],
+        },
+      },
+      {
+        path: 'dynamicsMis22',
+        loadChildren: () =>
+          import('./dynamicsMis22/dynamicsMis.module').then(
+            (m) => m.DynamicsMis22Module
+          ),
+        data: {
+          requiredPageKey: 'Dynamics MIS 2.2',
+          alternatePageKeys: ['dynamicsMis22', 'Dynamics MIS 2.2'],
+        },
+      },
+      {
         path: 'sendDataToMyf',
         loadChildren: () =>
           import('./sendDataToMyf/sendDataToMyf.module').then(

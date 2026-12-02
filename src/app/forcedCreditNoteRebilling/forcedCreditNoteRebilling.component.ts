@@ -62,6 +62,9 @@ export class ForcedCreditNoteRebillingComponent implements OnInit {
 
   @ViewChild(MatSort, { static: true }) sort: MatSort;
 
+  /** Forced rebilling is disabled; rebilling runs on approval when Requires Re-Billing = Yes. */
+  readonly forcedRebillingDisabled = true;
+
   ngOnInit() {
     // No data is loaded on page load. Data loads only on search.
     this.filteredCustomerOptions = this.customer.valueChanges.pipe(
@@ -172,7 +175,16 @@ export class ForcedCreditNoteRebillingComponent implements OnInit {
 
   // ---------- Action: Force Credit Note Rebilling ----------
   forceRebill(row: ForcedCreditNoteRebilling) {
-    if (this.isProcessing) {
+    if (this.forcedRebillingDisabled || this.isProcessing) {
+      if (this.forcedRebillingDisabled) {
+        Swal.fire({
+          title: 'Not available',
+          text:
+            'Forced Credit Note Rebilling is disabled. Use Requires Re-Billing = Yes when the credit note amount equals the invoice amount, then approve the credit note.',
+          icon: 'info',
+          confirmButtonText: 'OK'
+        });
+      }
       return;
     }
 

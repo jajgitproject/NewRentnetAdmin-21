@@ -283,72 +283,6 @@
           </div> -->
 
           <div class="row">
-            <div class="col-xl-3 col-lg-3 col-md-6 col-sm-6 mb-2">
-              <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
-                <mat-label>Closed By</mat-label>
-                <input required type="text" matInput formControlName="closeByEmployeeName" [matAutocomplete]="auto" />
-                <mat-autocomplete #auto="matAutocomplete" (optionSelected)="OnEmployeeSelect($event.option.value)">
-                  <mat-option *ngFor="let option of filteredinstructedByOptionss | async"
-                    [value]="option.firstName + ' ' + option.lastName" (click)="getemployeeIDTitles(option.employeeID)">
-                    {{ option.firstName + ' ' + option.lastName }}
-                  </mat-option>
-                </mat-autocomplete>
-                <mat-error *ngIf="
-                          advanceTableForm.controls[
-                            'closeByEmployeeName'
-                          ].hasError('employeeNameInvalid')
-                        ">
-                  Please select a Employee
-                </mat-error>
-              </mat-form-field>
-            </div>
-
-            <div class="col-xl-3 col-lg-3 col-md-6 col-sm-6 mb-2">
-              <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
-                <mat-label>Closure Date</mat-label>
-                <input required matInput [matDatepicker]="closureDate" formControlName="closureDate" required
-                  (blur)="onBlurSEZStartDate($event.target.value)">
-                <mat-datepicker-toggle matSuffix [for]="closureDate"></mat-datepicker-toggle>
-                <mat-datepicker #closureDate></mat-datepicker>
-                <mat-error *ngIf="advanceTableForm.get('closureDate').hasError('required')">
-                  Closure Date is required
-                </mat-error>
-                <mat-error *ngIf="advanceTableForm.get('closureDate')?.hasError('invalidDate')">
-                  Invalid date format. Use DD/MM/YYYY.
-                </mat-error>
-              </mat-form-field>
-              <!-- <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
-                    <mat-label>Closure Date</mat-label>
-                    <input required matInput [matDatepicker]="closureDate" formControlName="closureDate" (blur)="onBlurSEZStartDate($event.target.value)">
-                    <mat-datepicker-toggle matSuffix [for]="closureDate"></mat-datepicker-toggle>
-                    <mat-datepicker #closureDate></mat-datepicker>
-                    <mat-error *ngIf="advanceTableForm.get('closureDate')?.hasError('required')">Closure Date is required</mat-error>
-                  </mat-form-field> -->
-            </div>
-
-            <div class="col-xl-3 col-lg-3 col-md-6 col-sm-6 mb-2">
-              <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
-                <mat-label>Closure Time</mat-label>
-                <input matInput [owlDateTimeTrigger]="closureTime" [owlDateTime]="closureTime"
-                  formControlName="closureTime"  />
-                <button mat-icon-button matSuffix type="button" [owlDateTimeTrigger]="closureTime" class="date-icon" aria-label="Open time picker"><mat-icon>schedule</mat-icon></button>
-                <owl-date-time [pickerType]="'timer'" #closureTime></owl-date-time>
-                <mat-error *ngIf="advanceTableForm.get('closureTime')?.hasError('required')">Closure Time is
-                  required</mat-error>
-              </mat-form-field>
-            </div>
-
-            <!-- <div class="col-xl-3 col-lg-3 col-md-6 col-sm-6 mb-2">
-              <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
-                <mat-label>Closure Comment</mat-label>
-                <input matInput formControlName="closureComment" />
-                <mat-error *ngIf="advanceTableForm.get('closureComment')?.hasError('required')">Closure Comment is
-                  required</mat-error>
-              </mat-form-field>
-            </div> -->
-          </div>
-
-          <div class="row">
             <!-- Responsible 1 -->
             <div class="col-xl-3 col-lg-3 col-md-6 col-sm-6 mb-2">
               <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
@@ -627,7 +561,7 @@
           <div class="col-xl-4 col-lg-4 col-md-12 col-sm-12 mb-2">
             <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
               <mat-label>Debit Date</mat-label>
-              <input matInput [value]="advanceTableForm.get('closureDate')?.value | date:'dd/MM/yyyy'" disabled />
+              <input matInput [value]="debitClosureDate | date:'dd/MM/yyyy'" disabled />
               <mat-hint>Uses resolution closure date</mat-hint>
             </mat-form-field>
           </div>
@@ -639,6 +573,33 @@
                 Narration cannot exceed 500 characters
               </mat-error>
             </mat-form-field>
+          </div>
+        </div>
+      </mat-card>
+
+      <mat-card class="closure-strip m-t-10" *ngIf="action === 'edit' && resolutionClosureSaved">
+        <div class="closure-strip-title font-weight-bold p-b-8">Closure</div>
+        <div class="row g-3">
+          <div class="col-xl-4 col-lg-4 col-md-4 col-sm-12">
+            <div class="status-display">
+              <strong style="font-size: 10px;">Closed By</strong>
+              <br />
+              <span style="font-size: 10px;">{{ closureDisplayRow?.closeByEmployeeName || '—' }}</span>
+            </div>
+          </div>
+          <div class="col-xl-4 col-lg-4 col-md-4 col-sm-12">
+            <div class="status-display">
+              <strong style="font-size: 10px;">Closure Date</strong>
+              <br />
+              <span style="font-size: 10px;">{{ closureDisplayRow?.closureDate | date: 'd MMM yyyy' }}</span>
+            </div>
+          </div>
+          <div class="col-xl-4 col-lg-4 col-md-4 col-sm-12">
+            <div class="status-display">
+              <strong style="font-size: 10px;">Closure Time</strong>
+              <br />
+              <span style="font-size: 10px;">{{ (closureDisplayRow?.closureTime || closureDisplayRow?.closureDate) | date: 'h:mm a' }}</span>
+            </div>
           </div>
         </div>
       </mat-card>

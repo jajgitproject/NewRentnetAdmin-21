@@ -96,8 +96,8 @@ export class FormDialogComponent
       invoiceGeneralLineItemsID: [this.advanceTable.invoiceGeneralLineItemsID],
       invoiceID: [this.advanceTable.invoiceID],
       narration: [this.advanceTable.narration],
-      rate: [this.advanceTable.rate],
-      quantity: [this.advanceTable.quantity],
+      rate: [this.advanceTable.rate, [Validators.required, Validators.min(0.01)]],
+      quantity: [this.advanceTable.quantity, [Validators.required, Validators.min(0.01)]],
       baseAmount: [this.advanceTable.baseAmount],
       uomid: [0],
       uom: [this.advanceTable.uom],
@@ -166,14 +166,15 @@ uomTypeValidator(UOMList: any[]): ValidatorFn {
 //--------------- Calculate Base Amount ---------------
 calculateBaseTotalAmount() 
 {
-  const rate = this.advanceTableForm.get('rate').value;
-  const quantity = this.advanceTableForm.get('quantity').value;
-  var baseAmount;
-  if (quantity !== 0)
+  const rate = Number(this.advanceTableForm.get('rate').value);
+  const quantity = Number(this.advanceTableForm.get('quantity').value);
+  let baseAmount;
+  if (!(rate > 0 && quantity > 0))
   {
-    baseAmount = (rate * quantity).toFixed(2);
-    this.advanceTableForm.patchValue({baseAmount:baseAmount});
+    return;
   }
+  baseAmount = (rate * quantity).toFixed(2);
+  this.advanceTableForm.patchValue({baseAmount:baseAmount});
 
   //--------------- Percentage Calculation ---------------
   const igstPercentage = this.advanceTableForm.get('igstRate').value;

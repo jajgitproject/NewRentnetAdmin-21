@@ -557,10 +557,63 @@ export class DutySlipForBillingComponent implements OnInit, AfterViewInit, OnCha
           this.advanceTableForm.patchValue({locationInLatLongForBilling:null });
         }
       }
+
+    // G2P/D2G under GPS KM use App garage trip KM (not Gtrack); preserve GPS P2D delta.
+    this.applyAppGarageLegsToGpsBillingOdometers();
     
     this.onKeyUp();
     this.applyRoundOffBillingTimes();
     this.onTimeSelection();
+  }
+
+  /**
+   * Force GPS billing odometers so G2P/D2G match App (garage) trip KM.
+   * P2D GPS delta (dropOff - pickUp) is preserved when pickup is shifted.
+   */
+  private applyAppGarageLegsToGpsBillingOdometers(): void {
+    const form = this.advanceTableForm?.value;
+    if (!form) {
+      return;
+    }
+
+    const km = this.advanceTableClosingOne?.kmComparisionModel;
+    const app = this.advanceTableClosingOne?.closingDutySlipByAppModel;
+
+    const toNum = (v: any): number => {
+      const n = Number(v);
+      return Number.isFinite(n) ? n : 0;
+    };
+
+    let g2p = toNum(km?.g2PAppActual);
+    if (!g2p) {
+      g2p = toNum(app?.locationToPickupTripKm);
+    }
+    if (!g2p && app) {
+      g2p = Math.max(0, toNum(app.pickUpKMByApp) - toNum(app.locationOutKMByApp));
+    }
+
+    let d2g = toNum(km?.d2GAppActual);
+    if (!d2g) {
+      d2g = toNum(app?.dropOffToLocationInTripKm);
+    }
+    if (!d2g && app) {
+      d2g = Math.max(0, toNum(app.locationInKMByApp) - toNum(app.dropOffKMByApp));
+    }
+
+    const locationOut = toNum(form.locationOutKMForBilling);
+    const oldPickup = toNum(form.pickUpKMForBilling);
+    const oldDrop = toNum(form.dropOffKMForBilling);
+    const p2d = Math.max(0, oldDrop - oldPickup);
+
+    const newPickup = locationOut + g2p;
+    const newDrop = newPickup + p2d;
+    const newLocIn = newDrop + d2g;
+
+    this.advanceTableForm.patchValue({
+      pickUpKMForBilling: newPickup,
+      dropOffKMForBilling: newDrop,
+      locationInKMForBilling: newLocIn,
+    });
   }
     
   /** Manual KM closure — odometer from DutySlipByDriver. */

@@ -809,17 +809,6 @@ export const ROUTES: RouteInfo[] = [
       },
 
       {
-        path: 'forcedCreditNoteRebilling',
-        title: 'Forced Credit Note Rebilling',
-        moduleName: 'forcedCreditNoteRebilling',
-        icon: 'fas fa-redo',
-        class: '',
-        groupTitle: false,
-        submenu: [],
-        isAccess: false
-      },
-
-      {
         path: 'creditNoteManagement',
         title: 'Credit Note Management',
         moduleName: 'creditNoteManagement',
@@ -1669,6 +1658,30 @@ export const ROUTES: RouteInfo[] = [
             pageKey: 'dynamicsMis20',
             moduleName: 'dynamicsMis20',
             alternateAccessPageKeys: ['dynamicsMis20', 'Dynamics MIS 2.0', 'Dynamics MIS'],
+            icon: 'fas fa-chart-bar',
+            class: '',
+            groupTitle: false,
+            submenu: [],
+            isAccess: false
+          },
+          {
+            path: 'dynamicsMis21',
+            title: 'Dynamics MIS 2.1',
+            pageKey: 'dynamicsMis21',
+            moduleName: 'dynamicsMis21',
+            alternateAccessPageKeys: ['dynamicsMis21', 'Dynamics MIS 2.1'],
+            icon: 'fas fa-chart-bar',
+            class: '',
+            groupTitle: false,
+            submenu: [],
+            isAccess: false
+          },
+          {
+            path: 'dynamicsMis22',
+            title: 'Dynamics MIS 2.2',
+            pageKey: 'dynamicsMis22',
+            moduleName: 'dynamicsMis22',
+            alternateAccessPageKeys: ['dynamicsMis22', 'Dynamics MIS 2.2'],
             icon: 'fas fa-chart-bar',
             class: '',
             groupTitle: false,

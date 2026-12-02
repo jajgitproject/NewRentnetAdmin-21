@@ -317,6 +317,18 @@ resetTaxes() {
     return value === true || value === 'true' || value === 1 || value === '1';
   }
 
+  get requiresReBillingMandatory(): boolean {
+    const amount = Number(this.advanceTableForm?.get('invoiceTotalAmountAfterGST')?.value);
+    const creditNoteAmount = Number(this.advanceTableForm?.get('creditNoteAmount')?.value);
+    if (!amount || !creditNoteAmount) {
+      return false;
+    }
+    return (
+      Math.round((amount + Number.EPSILON) * 100) / 100 ===
+      Math.round((creditNoteAmount + Number.EPSILON) * 100) / 100
+    );
+  }
+
   public confirmAdd(): void {
     const amount = Number(this.advanceTableForm.get('invoiceTotalAmountAfterGST')?.value);
     const creditNoteAmount = Number(this.advanceTableForm.get('creditNoteAmount')?.value);
@@ -353,24 +365,13 @@ resetTaxes() {
       return;
     }
 
-    // Requires Re-Billing = No and amounts equal — confirm user does not want to rebill
-    if (!requiresReBilling && amountsMatch) {
+  if (amountsMatch && !requiresReBilling) {
       Swal.fire({
-        title: 'Are you sure?',
-        text: 'Are you sure you do not want to rebill the Duty Slips (DS) associated with this bill?',
-        icon: 'warning',
-        showCancelButton: true,
-        confirmButtonText: 'Yes',
-        cancelButtonText: 'No'
-      }).then((result) => {
-        if (result.isConfirmed) {
-          this.saveDisabled = false;
-          if (this.action === 'edit') {
-            this.Put();
-          } else {
-            this.Post();
-          }
-        }
+        title: 'Requires Re-Billing',
+        text:
+          'Credit Note Amount equals Invoice Amount. Select Requires Re-Billing = Yes to create this credit note.',
+        icon: 'error',
+        confirmButtonText: 'OK'
       });
       return;
     }
