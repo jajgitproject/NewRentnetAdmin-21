@@ -1675,6 +1675,18 @@ export const ROUTES: RouteInfo[] = [
             groupTitle: false,
             submenu: [],
             isAccess: false
+          },
+          {
+            path: 'dynamicsMis22',
+            title: 'Dynamics MIS 2.2',
+            pageKey: 'dynamicsMis22',
+            moduleName: 'dynamicsMis22',
+            alternateAccessPageKeys: ['dynamicsMis22', 'Dynamics MIS 2.2'],
+            icon: 'fas fa-chart-bar',
+            class: '',
+            groupTitle: false,
+            submenu: [],
+            isAccess: false
           }
         ],
         isAccess: false

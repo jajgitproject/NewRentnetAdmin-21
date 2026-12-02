@@ -147,7 +147,7 @@ export class MisMyFormatComponent implements OnInit {
         this.saving = false;
         this.hasFormat = false;
         this.formatReadyChange.emit(false);
-        const message = err?.error?.message || err?.error?.Message || 'Could not save format.';
+        const message = this.resolveErrorMessage(err, 'Could not save format.');
         this.snackBar.open(message, '', {
           duration: 4500,
           verticalPosition: 'bottom',
@@ -192,12 +192,16 @@ export class MisMyFormatComponent implements OnInit {
           this.panelExpanded = !this.hasFormat;
         }
       },
-      error: () => {
+      error: (err) => {
         this.loading = false;
         this.hasFormat = false;
         this.formatReadyChange.emit(false);
         this.panelExpanded = true;
-        this.snackBar.open('Could not load My Format. Apply MisUserReportFormat.sql if tables are missing.', '', {
+        const message = this.resolveErrorMessage(
+          err,
+          'Could not load My Format. Apply MisUserReportFormat.sql if tables are missing.'
+        );
+        this.snackBar.open(message, '', {
           duration: 4000,
           verticalPosition: 'bottom',
           horizontalPosition: 'center',
@@ -205,6 +209,27 @@ export class MisMyFormatComponent implements OnInit {
         });
       }
     });
+  }
+
+  /** ErrorInterceptor rethrows plain strings; also support HttpErrorResponse bodies. */
+  private resolveErrorMessage(err: any, fallback: string): string {
+    if (typeof err === 'string' && err.trim()) {
+      return err.trim();
+    }
+    const body = err?.error;
+    if (typeof body === 'string' && body.trim()) {
+      return body.trim();
+    }
+    if (body && typeof body === 'object') {
+      const raw = body.message ?? body.Message;
+      if (typeof raw === 'string' && raw.trim()) {
+        return raw.trim();
+      }
+    }
+    if (typeof err?.message === 'string' && err.message.trim() && !/http failure response/i.test(err.message)) {
+      return err.message.trim();
+    }
+    return fallback;
   }
 
   /**

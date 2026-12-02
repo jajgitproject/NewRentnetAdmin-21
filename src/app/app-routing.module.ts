@@ -185,6 +185,17 @@ const routes: Routes = [
         },
       },
       {
+        path: 'dynamicsMis22',
+        loadChildren: () =>
+          import('./dynamicsMis22/dynamicsMis.module').then(
+            (m) => m.DynamicsMis22Module
+          ),
+        data: {
+          requiredPageKey: 'Dynamics MIS 2.2',
+          alternatePageKeys: ['dynamicsMis22', 'Dynamics MIS 2.2'],
+        },
+      },
+      {
         path: 'sendDataToMyf',
         loadChildren: () =>
           import('./sendDataToMyf/sendDataToMyf.module').then(

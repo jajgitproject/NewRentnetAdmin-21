@@ -36,7 +36,7 @@ export class IntegrationHealthComponent implements OnInit {
     'multiplePickupDropByApp'
   ];
   statusOptions = ['Success', 'Failure', 'Retrying', 'DeadLetter'];
-  sourceOptions = ['DriverApp', 'Admin', 'Scheduled', 'InboundVendor'];
+  sourceOptions = ['DriverApp', 'Admin', 'Scheduled', 'InboundVendor', 'VendorClosingScreen'];
 
   filters: HealthFilters = this.defaultFilters();
 
