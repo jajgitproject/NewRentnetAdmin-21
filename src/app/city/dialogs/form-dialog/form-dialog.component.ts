@@ -1,6 +1,6 @@
 // @ts-nocheck
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
-import { Component, Inject } from '@angular/core';
+import { ChangeDetectorRef, Component, Inject } from '@angular/core';
 import { CityService } from '../../city.service';
 import { FormControl, Validators, FormGroup, FormBuilder } from '@angular/forms';
 import { City } from '../../city.model';
@@ -11,7 +11,7 @@ import { CityGroupDropDown } from 'src/app/general/cityGroupDropDown.model';
 import { CountryDropDown } from 'src/app/general/countryDropDown.model';
 import { CityTierDropDown } from 'src/app/cityTier/cityTierDropDown.model';
 import { Observable } from 'rxjs';
-import { map, startWith } from 'rxjs/operators';
+import { finalize, map, startWith } from 'rxjs/operators';
 import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
 // import { CountryDropDown } from 'src/app/country/countryDropDown.model';
 
@@ -50,11 +50,9 @@ export class FormDialogComponent {
   userLatitude: string = ''
   userLongitude: string = ''
   formattedAddress = '';
-  options = {
-    componentRestrictions: {
-      country: ['IN']
-    }
-  }
+  /** Google Places Autocomplete options; country restriction follows selected Country. */
+  options: { componentRestrictions?: { country: string[] } } = {};
+  private readonly countryIsoByName = new Map<string, string>();
   geoStringAddress: any;
   geoStateId: number;
   geoCountryId: number;
@@ -65,13 +63,17 @@ export class FormDialogComponent {
   cityTierID: any;
   stateNameOnCityID: string;
   countryNameOnStateID: string;
-  saveDisabled:boolean = true;
+  isSaving = false;
+  /** Last Geo Search value chosen from Google suggestions (keyboard or mouse). */
+  private lastSelectedGeoSearch = '';
+  private geoInputGeneration = 0;
   constructor(
     public dialogRef: MatDialogRef<FormDialogComponent>,
     @Inject(MAT_DIALOG_DATA) public data: any,
     public advanceTableService: CityService,
     private fb: FormBuilder,
-    public _generalService: GeneralService) {
+    public _generalService: GeneralService,
+    private cdr: ChangeDetectorRef) {
     // Set the defaults
     this.action = data.action;
     if (this.action === 'edit') {
@@ -97,6 +99,7 @@ export class FormDialogComponent {
                   this.existingCountryID = this.CountryList[i].geoPointID;
                   this.countryNameOnStateID=ele.geoPointName;
                   this.advanceTableForm.patchValue({country:this.countryNameOnStateID});
+                  this.syncGooglePlacesCountryRestriction();
                  
                  // this.searchCountryTerm.setValue(this.countryNameOnStateID)
                   // if (this.existingCountryID === ele.geoPointID) {
@@ -139,13 +142,51 @@ export class FormDialogComponent {
    
     this.advanceTableForm.patchValue({cityGroup:this.advanceTable.cityGroup});
     this.advanceTableForm.patchValue({state:this.advanceTable.state});
-  
+    const existingGeo = (this.advanceTable.geoSearchString || '').trim();
+    if (existingGeo && this.advanceTable.latitude) {
+      this.lastSelectedGeoSearch = existingGeo;
+    }
   }
   public ngOnInit(): void {
     this.advanceTableForm.patchValue({cityGroupID:0});
     this.InitCityGroup();
     this.InitCountries();
     this.InitCityTier();
+    this.loadCountryIsoCodes();
+  }
+
+  private loadCountryIsoCodes(): void {
+    this._generalService.GetCountryCodes().subscribe(
+      (data) => {
+        this.countryIsoByName.clear();
+        (data || []).forEach((row) => {
+          const name = String(row?.geoPointName ?? '').trim().toLowerCase();
+          const iso = String(row?.countryISOCode ?? '').trim().toUpperCase();
+          if (name && iso) {
+            this.countryIsoByName.set(name, iso);
+          }
+        });
+        this.syncGooglePlacesCountryRestriction();
+      },
+      () => {
+        this.syncGooglePlacesCountryRestriction();
+      }
+    );
+  }
+
+  /** Restrict Geo Search suggestions to the ISO country chosen in the form. */
+  private syncGooglePlacesCountryRestriction(): void {
+    const countryName = String(this.advanceTableForm?.get('country')?.value ?? '').trim();
+    if (!countryName) {
+      this.options = {};
+      return;
+    }
+    const iso = this.countryIsoByName.get(countryName.toLowerCase());
+    if (iso) {
+      this.options = { componentRestrictions: { country: [iso] } };
+    } else {
+      this.options = {};
+    }
   }
 
   createContactForm(): FormGroup {
@@ -183,8 +224,10 @@ export class FormDialogComponent {
     return isValid ? null : { 'whitespace': true };
   }
 
-  submit() {
-   
+  /** Block native form submit (Enter in inputs must not trigger Reset or reload). */
+  onFormSubmit(event: Event): void {
+    event.preventDefault();
+    event.stopPropagation();
   }
   onNoClick(): void {
     
@@ -205,29 +248,30 @@ export class FormDialogComponent {
         ',' +
         this.advanceTableForm.value.longitude
     });
-    this.advanceTableForm.patchValue({ geoSearchString: this.geoStringAddress });
-    
+    const geoSearch =
+      this.geoStringAddress || this.advanceTableForm.get('geoSearchString')?.value;
+    this.advanceTableForm.patchValue({ geoSearchString: geoSearch });
+
     this.advanceTableForm.patchValue({cityGroupID:this.cityGroupID});
     this.advanceTableForm.patchValue({geoPointParentID:this.geoPointStateID});
 
     this.advanceTableService.add(this.advanceTableForm.getRawValue())
+      .pipe(finalize(() => this.finishSaveRequest()))
       .subscribe(
         response => {
-          if (response && response.activationStatus && typeof response.activationStatus === 'string' && response.activationStatus.includes("Duplicate")) 
-          {
-            this._generalService.sendUpdate('DataNotFound:DuplicacyError:Failure');
-            this.saveDisabled = true;
+          if (this.isFailedSaveResponse(response)) {
+            if (this.isDuplicateResponse(response)) {
+              this._generalService.sendUpdate('DataNotFound:DuplicacyError:Failure');
+            } else {
+              this._generalService.sendUpdate('CityAll:CityView:Failure');
+            }
+            return;
           }
-          else
-          {
-            this.dialogRef.close();
-            this._generalService.sendUpdate('CityCreate:CityView:Success');//To Send Updates  
-            this.saveDisabled = true;
-          } 
+          this.dialogRef.close();
+          this._generalService.sendUpdate('CityCreate:CityView:Success');
         },
-        error => {
-          this._generalService.sendUpdate('CityAll:CityView:Failure');//To Send Updates 
-          this.saveDisabled = true; 
+        () => {
+          this._generalService.sendUpdate('CityAll:CityView:Failure');
         }
       )
   }
@@ -251,28 +295,110 @@ export class FormDialogComponent {
     this.advanceTableForm.patchValue({geoPointParentID:this.geoPointStateID || this.advanceTable.geoPointParentID });
     this.advanceTableForm.patchValue({cityTierID:this.cityTierID || this.advanceTable.cityTierID });
     this.advanceTableService.update(this.advanceTableForm.getRawValue())
+      .pipe(finalize(() => this.finishSaveRequest()))
       .subscribe(
         response => {
-          if (response && response.activationStatus && typeof response.activationStatus === 'string' && response.activationStatus.includes("Duplicate")) 
-          {
-            this._generalService.sendUpdate('DataNotFound:DuplicacyError:Failure');
-            this.saveDisabled = true;
-          } 
-          else
-          {
-            this.dialogRef.close();
-            this._generalService.sendUpdate('CityUpdate:CityView:Success');//To Send Updates  
-            this.saveDisabled = true;
+          if (this.isFailedSaveResponse(response)) {
+            if (this.isDuplicateResponse(response)) {
+              this._generalService.sendUpdate('DataNotFound:DuplicacyError:Failure');
+            } else {
+              this._generalService.sendUpdate('CityAll:CityView:Failure');
+            }
+            return;
           }
+          this.dialogRef.close();
+          this._generalService.sendUpdate('CityUpdate:CityView:Success');
         },
-        error => {
-          this._generalService.sendUpdate('CityAll:CityView:Failure');//To Send Updates  
-          this.saveDisabled = true;
+        () => {
+          this._generalService.sendUpdate('CityAll:CityView:Failure');
         }
       )
   }
+
+  private finishSaveRequest(): void {
+    this.isSaving = false;
+    this.cdr.markForCheck();
+    this.cdr.detectChanges();
+  }
+
+  private parseActivationStatus(response: any): string | null {
+    if (response == null) {
+      return null;
+    }
+    if (typeof response === 'string') {
+      try {
+        const parsed = JSON.parse(response);
+        return parsed?.activationStatus ?? response;
+      } catch {
+        return response;
+      }
+    }
+    if (typeof response.activationStatus === 'string') {
+      return response.activationStatus;
+    }
+    return null;
+  }
+
+  private readGeoPointId(response: any): number {
+    if (!response || typeof response !== 'object') {
+      return 0;
+    }
+    const id = Number(
+      response.geoPointID ??
+        response.GeoPointID ??
+        response.geoPointId
+    );
+    return Number.isFinite(id) ? id : 0;
+  }
+
+  private isDuplicateResponse(response: any): boolean {
+    if (this.readGeoPointId(response) > 0) {
+      return false;
+    }
+    const status = this.parseActivationStatus(response);
+    return !!(status && /duplicate/i.test(status));
+  }
+
+  /** API duplicate / explicit +error payloads; normal city models are success. */
+  private isFailedSaveResponse(response: any): boolean {
+    if (response == null) {
+      return true;
+    }
+    if (this.isDuplicateResponse(response)) {
+      return true;
+    }
+    const status = this.parseActivationStatus(response);
+    if (status && status.startsWith('+')) {
+      return true;
+    }
+    if (typeof response === 'string') {
+      try {
+        const parsed = JSON.parse(response);
+        return this.isFailedSaveResponse(parsed);
+      } catch {
+        return /duplicate/i.test(response) || response.startsWith('+');
+      }
+    }
+    if (typeof response !== 'object') {
+      return false;
+    }
+    const id = this.readGeoPointId(response);
+    const hasCityName = !!(response.geoPointName ?? response.GeoPointName);
+    if (id > 0 || hasCityName) {
+      return false;
+    }
+    return !!(status && status.length > 0);
+  }
+
   public confirmAdd(): void {
-    this.saveDisabled = false;
+    if (this.isSaving) {
+      return;
+    }
+    if (this.advanceTableForm.invalid) {
+      this.advanceTableForm.markAllAsTouched();
+      return;
+    }
+    this.isSaving = true;
     if (this.action == "edit") {
       this.Put();
     }
@@ -375,6 +501,7 @@ export class FormDialogComponent {
   
     if (selectedCountry) {
       this.getCountryID(selectedCountry.geoPointID);
+      this.syncGooglePlacesCountryRestriction();
     }
   }
   getCountryID(geoPointID: any) {
@@ -384,12 +511,16 @@ export class FormDialogComponent {
     //this.OnCountryChangeGetStates();
     this.advanceTableForm.controls['state'].setValue('');
     this.advanceTableForm.controls['geoSearchString'].setValue('');
+    this.lastSelectedGeoSearch = '';
+    this.syncGooglePlacesCountryRestriction();
   }
 
   onCountryInputChanges(event:any){
     if(event.keyCode===8){
       this.advanceTableForm.controls['state'].setValue('');
       this.advanceTableForm.controls['geoSearchString'].setValue('');
+      this.lastSelectedGeoSearch = '';
+      this.syncGooglePlacesCountryRestriction();
      }
 
   }
@@ -429,29 +560,51 @@ export class FormDialogComponent {
   }
 
  public handleAddressChange(address: any) {
+  if (!address) {
+    return;
+  }
+  this.geoInputGeneration += 1;
+
+  const loc = address.geometry?.location;
+  const lat = loc && typeof loc.lat === 'function' ? loc.lat() : loc?.lat;
+  const lng = loc && typeof loc.lng === 'function' ? loc.lng() : loc?.lng;
+  const display =
+    (address.rentnetDisplayText || address.formatted_address || this.advanceTableForm.get('geoSearchString')?.value || '').trim();
 
   this.formattedAddress = address.formatted_address;
-  this.geoStringAddress = address.formatted_address;
+  this.geoStringAddress = address.formatted_address || display;
+  this.lastSelectedGeoSearch = display;
 
   this.advanceTableForm.patchValue({
-    latitude: address.geometry.location.lat(),
-    longitude: address.geometry.location.lng(),
+    geoSearchString: display || this.advanceTableForm.get('geoSearchString')?.value,
+    latitude: lat,
+    longitude: lng,
     googlePlacesID: address.place_id
   });
 
-  // Sirf revalidate karo
   this.advanceTableForm.get('geoSearchString')?.updateValueAndValidity();
 }
 
-
-
 onPickupTyping() {
-  this.advanceTableForm.patchValue({
-    latitude: null,
-    longitude: null
-  });
-
-  this.advanceTableForm.get('geoSearchString')?.updateValueAndValidity();
+  const generation = ++this.geoInputGeneration;
+  // Run after Google `place_changed` so keyboard selection keeps coordinates.
+  setTimeout(() => {
+    if (generation !== this.geoInputGeneration) {
+      return;
+    }
+    const current = String(this.advanceTableForm.get('geoSearchString')?.value ?? '').trim();
+    if (current && current === this.lastSelectedGeoSearch) {
+      this.advanceTableForm.get('geoSearchString')?.updateValueAndValidity();
+      return;
+    }
+    this.lastSelectedGeoSearch = '';
+    this.advanceTableForm.patchValue({
+      latitude: null,
+      longitude: null,
+      googlePlacesID: null
+    });
+    this.advanceTableForm.get('geoSearchString')?.updateValueAndValidity();
+  }, 0);
 }
 
 
@@ -461,12 +614,15 @@ googlePickupValidator(): ValidatorFn {
     if (!control.parent) return null;
 
     const latitude = control.parent.get('latitude')?.value;
+    const placeId = control.parent.get('googlePlacesID')?.value;
     const value = control.value;
 
-    // Agar empty hai to required handle karega
     if (!value) return null;
 
-    // Agar latitude nahi hai → dropdown select nahi hua
+    if (latitude != null && latitude !== '' && placeId) {
+      return null;
+    }
+
     if (!latitude) {
       return { invalidGeoSearchString: true };
     }

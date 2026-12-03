@@ -358,7 +358,6 @@ shouldShowDeleteButton(item: any): boolean {
             {
               if(this.MessageArray[2]=="Failure")
               {
-               this.refresh();
                this.showNotification(
                 'snackbar-danger',
                 'Duplicate Value Found.....!!!',
