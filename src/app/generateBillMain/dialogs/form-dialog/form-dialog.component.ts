@@ -125,8 +125,12 @@ export class FormDialogComponent
           this.dialogTitle = this.advanceTable.invoiceNumberWithPrefix
             ? `General Bill - ${this.advanceTable.invoiceNumberWithPrefix}`
             : 'General Bill';
-          this.advanceTable.isSEZ = this.advanceTable.isSEZ ? 'Yes' : 'No';
+          const sezFlag =
+            this.advanceTable.isSEZ ?? this.advanceTable.IsSEZ;
+          this.advanceTable.isSEZ = sezFlag ? 'Yes' : 'No';
           this.customerID = this.advanceTable.customerID;
+          this.stateID = this.advanceTable.stateID || null;
+          this.cityID = this.advanceTable.cityID || null;
         } else 
         {
           this.dialogTitle = 'General Bill';
@@ -273,6 +277,9 @@ export class FormDialogComponent
         );
       }
       this.loadBillToShipToRecords(this.customerID);
+      if (this.stateID) {
+        this.loadIsSEZForSelectedState();
+      }
     }
     
     // Watch for invoice date changes
@@ -1121,29 +1128,49 @@ export class FormDialogComponent
     this.loadIsSEZForSelectedState();
   }
 
-  /** Fill Is SEZ from CustomerConfigurationInvoicing (CustomerID + StateID + Bill Date in StartDate/EndDate) */
+  /** Is SEZ from CustomerConfigurationInvoicing (state + city + Start/End + SEZ dates), else Is Base For Invoicing */
   loadIsSEZForSelectedState() {
     if (!this.customerID || !this.stateID) {
       this.advanceTableForm.patchValue({ isSEZ: '' });
       return;
     }
 
-    const billDate =
-      this.advanceTableForm.get('invoiceDate')?.value ||
-      this.advanceTableForm.get('billFromDate')?.value ||
-      new Date();
+    const effectiveDate = this.getEffectiveBillDateString();
+    const cityId =
+      this.cityID ||
+      this.advanceTableForm.get('cityID')?.value ||
+      0;
 
-    const effectiveDate = formatDate(billDate, 'yyyy-MM-dd', 'en-IN');
-
-    this.advanceTableService.getIsSEZByCustomerStateAndDate(this.customerID, this.stateID, effectiveDate).subscribe({
+    this.advanceTableService
+      .getIsSEZByCustomerStateAndDate(
+        this.customerID,
+        this.stateID,
+        effectiveDate,
+        Number(cityId) > 0 ? Number(cityId) : undefined
+      )
+      .subscribe({
       next: (data) => {
-        const isSEZ = data?.isSEZ === true;
+        const flag = data?.isSEZ ?? data?.IsSEZ;
+        const isSEZ = flag === true;
         this.advanceTableForm.patchValue({ isSEZ: isSEZ ? 'Yes' : 'No' });
       },
       error: () => {
         this.advanceTableForm.patchValue({ isSEZ: 'No' });
       }
     });
+  }
+
+  private getEffectiveBillDateString(): string {
+    const raw =
+      this.advanceTableForm.get('invoiceDate')?.value ||
+      this.advanceTableForm.getRawValue()?.invoiceDate ||
+      this.advanceTableForm.get('billFromDate')?.value ||
+      new Date();
+    const billDate = raw instanceof Date ? raw : new Date(raw);
+    if (Number.isNaN(billDate.getTime())) {
+      return formatDate(new Date(), 'yyyy-MM-dd', 'en-IN');
+    }
+    return formatDate(billDate, 'yyyy-MM-dd', 'en-IN');
   }
 
   stateValidator(StateLists: any[]): ValidatorFn {
@@ -1192,6 +1219,7 @@ export class FormDialogComponent
       pinCode: option.billingPin
     });
     this.setBillingAddressFromSelection(option.billingAddress);
+    this.loadIsSEZForSelectedState();
   }
   cityValidator(CityList: any[]): ValidatorFn {
     return (control: AbstractControl): ValidationErrors | null => {
