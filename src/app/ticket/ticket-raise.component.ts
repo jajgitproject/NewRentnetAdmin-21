@@ -18,8 +18,11 @@ export class TicketRaiseComponent implements OnInit {
     ticketApplicationID: '',
     title: '',
     description: '',
-    priorityName: 'Highest - 1'
+    priorityName: 'Highest - 1',
+    startDate: null,
+    estimatedHours: ''
   };
+  endDateDisplay: Date | null = null;
 
   constructor(private tickets: TicketService, private snack: MatSnackBar, private router: Router) {}
 
@@ -39,8 +42,33 @@ export class TicketRaiseComponent implements OnInit {
     );
   }
 
+  recalcEnd(): void {
+    const start = this.form.startDate ? new Date(this.form.startDate) : null;
+    const hours = Number(this.form.estimatedHours);
+    if (!start || Number.isNaN(start.getTime()) || !hours || hours <= 0) {
+      this.endDateDisplay = null;
+      return;
+    }
+    const daysToAdd = Math.max(0, Math.ceil(hours / 7) - 1);
+    this.endDateDisplay = new Date(start.getFullYear(), start.getMonth(), start.getDate() + daysToAdd, 9, 0, 0);
+  }
+
   save(): void {
-    this.tickets.create(this.form).subscribe(
+    const body = { ...this.form };
+    if (body.startDate || body.estimatedHours) {
+      if (!body.startDate || !body.estimatedHours || Number(body.estimatedHours) <= 0) {
+        this.snack.open('Provide both Start Date and Estimated Hours greater than zero.', 'Close', { duration: 4000 });
+        return;
+      }
+      const start = new Date(body.startDate);
+      const startAt = new Date(start.getFullYear(), start.getMonth(), start.getDate(), 9, 0, 0);
+      body.startDate = startAt.toISOString();
+      body.estimatedHours = Number(body.estimatedHours);
+    } else {
+      delete body.startDate;
+      delete body.estimatedHours;
+    }
+    this.tickets.create(body).subscribe(
       (result) => {
         this.snack.open(result.ticketNo + ' created.', 'Close', { duration: 3000 });
         this.router.navigate(['/ticket', result.ticketID]);

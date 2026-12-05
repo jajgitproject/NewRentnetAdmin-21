@@ -61,6 +61,32 @@
             </div>
 
             <div class="row">
+              <div class="col-xl-3 col-lg-3 col-md-6 col-sm-12 mb-2">
+                <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
+                  <mat-label>Start date</mat-label>
+                  <input matInput [matDatepicker]="raiseStartPicker" [(ngModel)]="form.startDate" (ngModelChange)="recalcEnd()" />
+                  <mat-datepicker-toggle matSuffix [for]="raiseStartPicker"></mat-datepicker-toggle>
+                  <mat-datepicker #raiseStartPicker></mat-datepicker>
+                </mat-form-field>
+              </div>
+              <div class="col-xl-3 col-lg-3 col-md-6 col-sm-12 mb-2">
+                <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
+                  <mat-label>Estimated hours</mat-label>
+                  <input matInput type="number" min="0.25" step="0.25" [(ngModel)]="form.estimatedHours" (ngModelChange)="recalcEnd()" />
+                </mat-form-field>
+                <div class="role-field-help">7 hours = 1 day; more than 7 moves the end date.</div>
+              </div>
+              <div class="col-xl-3 col-lg-3 col-md-6 col-sm-12 mb-2">
+                <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
+                  <mat-label>End date (auto)</mat-label>
+                  <input matInput [matDatepicker]="raiseEndPicker" [ngModel]="endDateDisplay" [disabled]="true" />
+                  <mat-datepicker-toggle matSuffix [for]="raiseEndPicker" disabled></mat-datepicker-toggle>
+                  <mat-datepicker #raiseEndPicker disabled></mat-datepicker>
+                </mat-form-field>
+              </div>
+            </div>
+
+            <div class="row">
               <div class="col-xl-12 col-lg-12 col-md-12 col-sm-12 mb-2">
                 <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
                   <mat-label>Title</mat-label>

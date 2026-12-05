@@ -24,13 +24,17 @@
               <div class="col-xl-3 col-lg-3 col-md-4 col-sm-12 mb-2">
                 <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
                   <mat-label>From</mat-label>
-                  <input matInput type="date" [(ngModel)]="fromDate" />
+                  <input matInput [matDatepicker]="perfFromPicker" [(ngModel)]="fromDate" />
+                  <mat-datepicker-toggle matSuffix [for]="perfFromPicker"></mat-datepicker-toggle>
+                  <mat-datepicker #perfFromPicker></mat-datepicker>
                 </mat-form-field>
               </div>
               <div class="col-xl-3 col-lg-3 col-md-4 col-sm-12 mb-2">
                 <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
                   <mat-label>To</mat-label>
-                  <input matInput type="date" [(ngModel)]="toDate" />
+                  <input matInput [matDatepicker]="perfToPicker" [(ngModel)]="toDate" />
+                  <mat-datepicker-toggle matSuffix [for]="perfToPicker"></mat-datepicker-toggle>
+                  <mat-datepicker #perfToPicker></mat-datepicker>
                 </mat-form-field>
               </div>
               <div class="col-xl-3 col-lg-3 col-md-4 col-sm-12 mb-2">

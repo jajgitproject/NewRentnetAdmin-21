@@ -31,10 +31,69 @@
                   <tr><th>Priority</th><td>{{ ticket.priorityName }}</td><th>Status</th><td>{{ ticket.statusName }}</td></tr>
                   <tr><th>With</th><td colspan="3">{{ ticket.withUser }}</td></tr>
                   <tr><th>Raised by</th><td>{{ ticket.raisedBy }}</td><th>Assigned by</th><td>{{ ticket.assignedBy }}</td></tr>
-                  <tr><th>Assignee</th><td>{{ ticket.assignee }}</td><th>Reopened</th><td>{{ ticket.reopenCount }}</td></tr>
+                  <tr>
+                    <th>Assignee</th>
+                    <td>
+                      {{ ticket.assignee }}
+                      <div *ngIf="ticket.assigneeRole">Role: {{ ticket.assigneeRole }}</div>
+                      <div *ngIf="ticket.assigneeEmail">Email: {{ ticket.assigneeEmail }}</div>
+                      <div *ngIf="ticket.assigneeMobile">Mobile: {{ ticket.assigneeMobile }}</div>
+                    </td>
+                    <th>Reopened</th>
+                    <td>{{ ticket.reopenCount }}</td>
+                  </tr>
+                  <tr><th>Start date</th><td>{{ ticket.startDate | date:'dd/MM/yyyy HH:mm' }}</td><th>End date</th><td>{{ ticket.endDate | date:'dd/MM/yyyy HH:mm' }}</td></tr>
+                  <tr><th>Estimated hours</th><td>{{ ticket.estimatedHours }}</td><th></th><td></td></tr>
                   <tr><th>Ticket open date</th><td>{{ ticket.openedAt | date:'dd/MM/yyyy HH:mm' }}</td><th>Ticket close date</th><td>{{ ticket.closedAt | date:'dd/MM/yyyy HH:mm' }}</td></tr>
                 </tbody>
               </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row" *ngIf="canEditSchedule()">
+      <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
+        <div class="card">
+          <div class="header">
+            <h2>Schedule</h2>
+          </div>
+          <div class="body">
+            <p class="m-b-20">7 hours = 1 day; more than 7 moves the end date. Override End Date only if needed.</p>
+            <div class="row align-items-center">
+              <div class="col-xl-3 col-lg-3 col-md-6 col-sm-12 mb-2">
+                <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
+                  <mat-label>Start date</mat-label>
+                  <input matInput [matDatepicker]="scheduleStartPicker" [(ngModel)]="schedule.startDate" (ngModelChange)="onScheduleStartOrHoursChange()" />
+                  <mat-datepicker-toggle matSuffix [for]="scheduleStartPicker"></mat-datepicker-toggle>
+                  <mat-datepicker #scheduleStartPicker></mat-datepicker>
+                </mat-form-field>
+              </div>
+              <div class="col-xl-2 col-lg-2 col-md-6 col-sm-12 mb-2">
+                <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
+                  <mat-label>Estimated hours</mat-label>
+                  <input matInput type="number" min="0.25" step="0.25" [(ngModel)]="schedule.estimatedHours" (ngModelChange)="onScheduleStartOrHoursChange()" />
+                </mat-form-field>
+                <div class="role-field-help">7 hours = 1 day.</div>
+              </div>
+              <div class="col-xl-3 col-lg-3 col-md-6 col-sm-12 mb-2">
+                <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
+                  <mat-label>End date</mat-label>
+                  <input matInput [matDatepicker]="scheduleEndPicker" [(ngModel)]="schedule.endDate" (ngModelChange)="onScheduleEndManual()" />
+                  <mat-datepicker-toggle matSuffix [for]="scheduleEndPicker"></mat-datepicker-toggle>
+                  <mat-datepicker #scheduleEndPicker></mat-datepicker>
+                </mat-form-field>
+              </div>
+              <div class="col-xl-3 col-lg-3 col-md-6 col-sm-12 mb-2">
+                <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
+                  <mat-label>Remark</mat-label>
+                  <input matInput [(ngModel)]="schedule.remark" />
+                </mat-form-field>
+              </div>
+              <div class="col-xl-1 col-lg-1 col-md-12 col-sm-12 mb-2">
+                <button mat-raised-button color="primary" (click)="saveSchedule()">Save</button>
+              </div>
             </div>
           </div>
         </div>
@@ -55,7 +114,9 @@
                   <mat-select [(ngModel)]="assigneeId">
                     <mat-option value="">Choose a person</mat-option>
                     <mat-option *ngFor="let person of people" [value]="person.employeeID">
-                      {{ person.name }} ({{ person.isCreator ? 'Ticket creator' : person.role }}) — {{ person.openTickets }} open
+                      {{ person.name }} ({{ person.isCreator ? 'Ticket creator' : person.role }})
+                      <span *ngIf="person.email"> — {{ person.email }}</span>
+                      — {{ person.openTickets }} open
                     </mat-option>
                   </mat-select>
                 </mat-form-field>
@@ -283,6 +344,26 @@
               <span *ngIf="row.note"> — {{ row.note }}</span>
             </p>
             <p *ngIf="assignments.length === 0">No assignment yet.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
+        <div class="card">
+          <div class="header">
+            <h2>Date change history</h2>
+          </div>
+          <div class="body">
+            <p *ngFor="let row of dateHistory">
+              {{ row.changedAt | date:'dd/MM/yyyy HH:mm' }} — {{ row.changedBy }}
+              changed start {{ row.previousStartDate | date:'dd/MM/yyyy HH:mm' }} → {{ row.newStartDate | date:'dd/MM/yyyy HH:mm' }},
+              hours {{ row.previousEstimatedHours }} → {{ row.newEstimatedHours }},
+              end {{ row.previousEndDate | date:'dd/MM/yyyy HH:mm' }} → {{ row.newEndDate | date:'dd/MM/yyyy HH:mm' }}
+              <span *ngIf="row.remark"> — {{ row.remark }}</span>
+            </p>
+            <p *ngIf="dateHistory.length === 0">No date changes yet.</p>
           </div>
         </div>
       </div>

@@ -18,6 +18,7 @@ export class TicketDetailComponent implements OnInit {
   history: any[] = [];
   remarks: any[] = [];
   assignments: any[] = [];
+  dateHistory: any[] = [];
   attachments: any[] = [];
   people: any[] = [];
   assigneeId = '';
@@ -28,6 +29,13 @@ export class TicketDetailComponent implements OnInit {
   correctStatus = '';
   priorityName = '';
   priorityReason = '';
+  schedule: any = {
+    startDate: null,
+    estimatedHours: '',
+    endDate: null,
+    remark: '',
+    endManual: false
+  };
   statuses = ['New', 'Assigned', 'Dev In Progress', 'Dev Complete', 'Ready for Testing', 'Testing In Progress', 'On Hold', 'Resolved', 'Closed', 'Reopened'];
   moves: any = {
     New: [],
@@ -63,9 +71,17 @@ export class TicketDetailComponent implements OnInit {
         this.history = data.history || [];
         this.remarks = data.remarks || [];
         this.assignments = data.assignments || [];
+        this.dateHistory = data.dateHistory || [];
         this.attachments = data.attachments || [];
         this.priorityName = this.ticket?.priorityName;
         this.correctStatus = this.ticket?.statusName || '';
+        this.schedule = {
+          startDate: this.toDateValue(this.ticket?.startDate),
+          estimatedHours: this.ticket?.estimatedHours ?? '',
+          endDate: this.toDateValue(this.ticket?.endDate),
+          remark: '',
+          endManual: false
+        };
         if (this.actor.canAssign) {
           this.tickets.assignees(this.ticketId).subscribe((people) => (this.people = people?.rows || []));
         }
@@ -94,6 +110,24 @@ export class TicketDetailComponent implements OnInit {
     return id === Number(this.ticket?.assigneeEmployeeID || 0) || id === Number(this.ticket?.devAssigneeEmployeeID || 0);
   }
 
+  canEditSchedule(): boolean {
+    if (!this.ticket) {
+      return false;
+    }
+    if (this.actor?.canAssign) {
+      return true;
+    }
+    const id = Number(this.actor?.employeeID || 0);
+    if (!id) {
+      return false;
+    }
+    return (
+      id === Number(this.ticket.raisedByEmployeeID || 0) ||
+      id === Number(this.ticket.assigneeEmployeeID || 0) ||
+      id === Number(this.ticket.devAssigneeEmployeeID || 0)
+    );
+  }
+
   nextStatuses(): string[] {
     const current = this.ticket?.statusName;
     if (this.canSetAnyStatus()) {
@@ -107,6 +141,62 @@ export class TicketDetailComponent implements OnInit {
       return own;
     }
     return this.moves[current] || [];
+  }
+
+  onScheduleStartOrHoursChange(): void {
+    if (this.schedule.endManual) {
+      return;
+    }
+    this.recalcScheduleEnd();
+  }
+
+  onScheduleEndManual(): void {
+    this.schedule.endManual = true;
+  }
+
+  recalcScheduleEnd(): void {
+    const start = this.schedule.startDate ? new Date(this.schedule.startDate) : null;
+    const hours = Number(this.schedule.estimatedHours);
+    if (!start || Number.isNaN(start.getTime()) || !hours || hours <= 0) {
+      return;
+    }
+    const daysToAdd = Math.max(0, Math.ceil(hours / 7) - 1);
+    this.schedule.endDate = new Date(start.getFullYear(), start.getMonth(), start.getDate() + daysToAdd, 9, 0, 0);
+  }
+
+  saveSchedule(): void {
+    if (!this.schedule.startDate || !this.schedule.estimatedHours || Number(this.schedule.estimatedHours) <= 0) {
+      this.snack.open('Provide both Start Date and Estimated Hours greater than zero.', 'Close', { duration: 4000 });
+      return;
+    }
+    if (!this.schedule.endManual) {
+      this.recalcScheduleEnd();
+    }
+    const start = new Date(this.schedule.startDate);
+    const startAt = new Date(start.getFullYear(), start.getMonth(), start.getDate(), 9, 0, 0);
+    let endAt = this.schedule.endDate ? new Date(this.schedule.endDate) : null;
+    if (endAt && !this.schedule.endManual) {
+      const daysToAdd = Math.max(0, Math.ceil(Number(this.schedule.estimatedHours) / 7) - 1);
+      endAt = new Date(start.getFullYear(), start.getMonth(), start.getDate() + daysToAdd, 9, 0, 0);
+    } else if (endAt) {
+      endAt = new Date(endAt.getFullYear(), endAt.getMonth(), endAt.getDate(), 9, 0, 0);
+    }
+    this.tickets
+      .schedule({
+        ticketID: this.ticketId,
+        startDate: startAt.toISOString(),
+        estimatedHours: Number(this.schedule.estimatedHours),
+        endDate: endAt ? endAt.toISOString() : null,
+        remark: this.schedule.remark,
+        recalculateEnd: !this.schedule.endManual
+      })
+      .subscribe(
+        (result) => {
+          this.snack.open(result.message, 'Close', { duration: 3000 });
+          this.load();
+        },
+        (error) => this.snack.open(this.tickets.errorMessage(error), 'Close', { duration: 4000 })
+      );
   }
 
   assign(): void {
@@ -178,5 +268,16 @@ export class TicketDetailComponent implements OnInit {
 
   onTime(row: any): boolean {
     return row.onTime === true || row.onTime === 1;
+  }
+
+  private toDateValue(value: any): Date | null {
+    if (!value) {
+      return null;
+    }
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) {
+      return null;
+    }
+    return date;
   }
 }

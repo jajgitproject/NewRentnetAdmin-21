@@ -14,6 +14,11 @@ export class TicketListComponent implements OnInit {
   rows: any[] = [];
   pagedRows: any[] = [];
   applications: any[] = [];
+  assigneeUsers: any[] = [];
+  selectedIds: number[] = [];
+  showBulkAssign = false;
+  bulkAssigneeId = '';
+  bulkNote = '';
   readonly pageSize = 25;
   readonly pageSizeOptions = [25];
   pageIndex = 0;
@@ -22,13 +27,15 @@ export class TicketListComponent implements OnInit {
     priority: '',
     ticketType: '',
     ticketNo: '',
-    openFrom: '',
-    openTo: '',
-    closeFrom: '',
-    closeTo: '',
+    openFrom: null,
+    openTo: null,
+    closeFrom: null,
+    closeTo: null,
     reopenedMoreThanOnce: false,
     lateOnly: false,
-    applicationId: ''
+    applicationId: '',
+    assigneeEmployeeId: '',
+    assigneeName: ''
   };
   statuses = ['New', 'Assigned', 'Dev In Progress', 'Dev Complete', 'Ready for Testing', 'Testing In Progress', 'On Hold', 'Resolved', 'Closed', 'Reopened'];
 
@@ -43,17 +50,29 @@ export class TicketListComponent implements OnInit {
       (data) => (this.applications = (data?.applications || []).filter((item) => this.tickets.isActive(item))),
       (error) => this.snack.open(this.tickets.errorMessage(error), 'Close', { duration: 4000 })
     );
+    this.tickets.assigneeUsers().subscribe(
+      (data) => (this.assigneeUsers = data?.rows || []),
+      () => (this.assigneeUsers = [])
+    );
     this.search();
   }
 
   search(): void {
-    this.tickets.list(this.filters).subscribe(
+    const payload = {
+      ...this.filters,
+      openFrom: this.toApiDate(this.filters.openFrom),
+      openTo: this.toApiDate(this.filters.openTo),
+      closeFrom: this.toApiDate(this.filters.closeFrom),
+      closeTo: this.toApiDate(this.filters.closeTo)
+    };
+    this.tickets.list(payload).subscribe(
       (data) => {
         if (data && data.ok === false) {
           this.snack.open(data.message, 'Close', { duration: 4000 });
           return;
         }
         this.rows = data?.rows || [];
+        this.selectedIds = [];
         this.pageIndex = 0;
         this.applyPage();
       },
@@ -67,15 +86,29 @@ export class TicketListComponent implements OnInit {
       priority: '',
       ticketType: '',
       ticketNo: '',
-      openFrom: '',
-      openTo: '',
-      closeFrom: '',
-      closeTo: '',
+      openFrom: null,
+      openTo: null,
+      closeFrom: null,
+      closeTo: null,
       reopenedMoreThanOnce: false,
       lateOnly: false,
-      applicationId: ''
+      applicationId: '',
+      assigneeEmployeeId: '',
+      assigneeName: ''
     };
     this.search();
+  }
+
+  private toApiDate(value: any): string {
+    if (!value) {
+      return '';
+    }
+    const date = value instanceof Date ? value : new Date(value);
+    if (Number.isNaN(date.getTime())) {
+      return '';
+    }
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate());
   }
 
   onPage(event: PageEvent): void {
@@ -100,5 +133,77 @@ export class TicketListComponent implements OnInit {
       return 'Late';
     }
     return '';
+  }
+
+  isSelected(id: number): boolean {
+    return this.selectedIds.indexOf(Number(id)) >= 0;
+  }
+
+  toggleRow(id: number, checked: boolean): void {
+    const value = Number(id);
+    if (checked) {
+      if (!this.isSelected(value)) {
+        this.selectedIds = this.selectedIds.concat([value]);
+      }
+      return;
+    }
+    this.selectedIds = this.selectedIds.filter((item) => item !== value);
+  }
+
+  allPageSelected(): boolean {
+    if (!this.pagedRows.length) {
+      return false;
+    }
+    return this.pagedRows.every((row) => this.isSelected(row.ticketID));
+  }
+
+  togglePage(checked: boolean): void {
+    const pageIds = this.pagedRows.map((row) => Number(row.ticketID));
+    if (checked) {
+      const merged = this.selectedIds.concat(pageIds);
+      this.selectedIds = merged.filter((id, index) => merged.indexOf(id) === index);
+      return;
+    }
+    this.selectedIds = this.selectedIds.filter((id) => pageIds.indexOf(id) < 0);
+  }
+
+  openBulkAssign(): void {
+    if (!this.actor?.canAssign) {
+      return;
+    }
+    if (!this.selectedIds.length) {
+      this.snack.open('Select at least one ticket.', 'Close', { duration: 3000 });
+      return;
+    }
+    this.showBulkAssign = true;
+    this.bulkAssigneeId = '';
+    this.bulkNote = '';
+  }
+
+  cancelBulkAssign(): void {
+    this.showBulkAssign = false;
+    this.bulkAssigneeId = '';
+    this.bulkNote = '';
+  }
+
+  confirmBulkAssign(): void {
+    if (!this.bulkAssigneeId) {
+      this.snack.open('Choose an assignee.', 'Close', { duration: 3000 });
+      return;
+    }
+    this.tickets
+      .bulkAssign({
+        ticketIDs: this.selectedIds,
+        assigneeEmployeeID: Number(this.bulkAssigneeId),
+        note: this.bulkNote
+      })
+      .subscribe(
+        (result) => {
+          this.snack.open(result?.message || 'Bulk assign finished.', 'Close', { duration: 4000 });
+          this.cancelBulkAssign();
+          this.search();
+        },
+        (error) => this.snack.open(this.tickets.errorMessage(error), 'Close', { duration: 4000 })
+      );
   }
 }

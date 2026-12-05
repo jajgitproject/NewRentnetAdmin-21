@@ -68,26 +68,51 @@
               </div>
               <div class="col-xl-3 col-lg-3 col-md-6 col-sm-12 mb-2">
                 <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
+                  <mat-label>Assigned user</mat-label>
+                  <mat-select [(ngModel)]="filters.assigneeEmployeeId">
+                    <mat-option value="">All users</mat-option>
+                    <mat-option *ngFor="let user of assigneeUsers" [value]="user.employeeID">
+                      {{ user.name }} ({{ user.role }})
+                    </mat-option>
+                  </mat-select>
+                </mat-form-field>
+              </div>
+              <div class="col-xl-3 col-lg-3 col-md-6 col-sm-12 mb-2">
+                <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
+                  <mat-label>User name contains</mat-label>
+                  <input matInput [(ngModel)]="filters.assigneeName" />
+                </mat-form-field>
+              </div>
+              <div class="col-xl-3 col-lg-3 col-md-6 col-sm-12 mb-2">
+                <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
                   <mat-label>Open from</mat-label>
-                  <input matInput type="date" [(ngModel)]="filters.openFrom" />
+                  <input matInput [matDatepicker]="openFromPicker" [(ngModel)]="filters.openFrom" />
+                  <mat-datepicker-toggle matSuffix [for]="openFromPicker"></mat-datepicker-toggle>
+                  <mat-datepicker #openFromPicker></mat-datepicker>
                 </mat-form-field>
               </div>
               <div class="col-xl-3 col-lg-3 col-md-6 col-sm-12 mb-2">
                 <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
                   <mat-label>Open to</mat-label>
-                  <input matInput type="date" [(ngModel)]="filters.openTo" />
+                  <input matInput [matDatepicker]="openToPicker" [(ngModel)]="filters.openTo" />
+                  <mat-datepicker-toggle matSuffix [for]="openToPicker"></mat-datepicker-toggle>
+                  <mat-datepicker #openToPicker></mat-datepicker>
                 </mat-form-field>
               </div>
               <div class="col-xl-3 col-lg-3 col-md-6 col-sm-12 mb-2">
                 <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
                   <mat-label>Close from</mat-label>
-                  <input matInput type="date" [(ngModel)]="filters.closeFrom" />
+                  <input matInput [matDatepicker]="closeFromPicker" [(ngModel)]="filters.closeFrom" />
+                  <mat-datepicker-toggle matSuffix [for]="closeFromPicker"></mat-datepicker-toggle>
+                  <mat-datepicker #closeFromPicker></mat-datepicker>
                 </mat-form-field>
               </div>
               <div class="col-xl-3 col-lg-3 col-md-6 col-sm-12 mb-2">
                 <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
                   <mat-label>Close to</mat-label>
-                  <input matInput type="date" [(ngModel)]="filters.closeTo" />
+                  <input matInput [matDatepicker]="closeToPicker" [(ngModel)]="filters.closeTo" />
+                  <mat-datepicker-toggle matSuffix [for]="closeToPicker"></mat-datepicker-toggle>
+                  <mat-datepicker #closeToPicker></mat-datepicker>
                 </mat-form-field>
               </div>
             </div>
@@ -101,12 +126,59 @@
               <div class="col-xl-6 col-lg-6 col-md-4 col-sm-12 mb-2">
                 <button mat-raised-button color="primary" (click)="search()">Search</button>
                 <button mat-stroked-button class="m-l-10" (click)="reset()">Reset</button>
+                <button
+                  *ngIf="actor.canAssign"
+                  mat-raised-button
+                  color="accent"
+                  class="m-l-10"
+                  (click)="openBulkAssign()"
+                  [disabled]="!selectedIds.length"
+                >
+                  Bulk Assign ({{ selectedIds.length }})
+                </button>
               </div>
             </div>
+
+            <div class="card m-b-20" *ngIf="showBulkAssign">
+              <div class="header">
+                <h2>Bulk assign {{ selectedIds.length }} ticket(s)</h2>
+              </div>
+              <div class="body">
+                <div class="row">
+                  <div class="col-xl-4 col-lg-4 col-md-6 col-sm-12 mb-2">
+                    <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
+                      <mat-label>Assignee</mat-label>
+                      <mat-select [(ngModel)]="bulkAssigneeId">
+                        <mat-option *ngFor="let user of assigneeUsers" [value]="user.employeeID">
+                          {{ user.name }} ({{ user.role }}) — {{ user.openTickets }} open
+                        </mat-option>
+                      </mat-select>
+                    </mat-form-field>
+                  </div>
+                  <div class="col-xl-6 col-lg-6 col-md-6 col-sm-12 mb-2">
+                    <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
+                      <mat-label>Note</mat-label>
+                      <input matInput [(ngModel)]="bulkNote" />
+                    </mat-form-field>
+                  </div>
+                  <div class="col-xl-2 col-lg-2 col-md-12 col-sm-12 mb-2">
+                    <button mat-raised-button color="primary" (click)="confirmBulkAssign()">Assign</button>
+                    <button mat-stroked-button class="m-l-10" (click)="cancelBulkAssign()">Cancel</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
             <div class="table-responsive">
               <table class="table">
                 <thead>
                   <tr>
+                    <th *ngIf="actor.canAssign">
+                      <mat-checkbox
+                        [checked]="allPageSelected()"
+                        (change)="togglePage($event.checked)"
+                      ></mat-checkbox>
+                    </th>
                     <th>Ticket</th>
                     <th>Title</th>
                     <th>Status</th>
@@ -114,6 +186,8 @@
                     <th>Raised by</th>
                     <th>Assigned by</th>
                     <th>Assignee</th>
+                    <th>Start</th>
+                    <th>End</th>
                     <th>Open date</th>
                     <th>Close date</th>
                     <th>Reopened</th>
@@ -122,13 +196,24 @@
                 </thead>
                 <tbody>
                   <tr *ngFor="let row of pagedRows">
+                    <td *ngIf="actor.canAssign">
+                      <mat-checkbox
+                        [checked]="isSelected(row.ticketID)"
+                        (change)="toggleRow(row.ticketID, $event.checked)"
+                      ></mat-checkbox>
+                    </td>
                     <td><a [routerLink]="['/ticket', row.ticketID]">{{ row.ticketNo }}</a></td>
                     <td>{{ row.title }}</td>
                     <td>{{ row.statusName }}</td>
                     <td>{{ row.priorityName }}</td>
                     <td>{{ row.raisedBy }}</td>
                     <td>{{ row.assignedBy }}</td>
-                    <td>{{ row.assignee }}</td>
+                    <td>
+                      {{ row.assignee }}
+                      <div *ngIf="row.assigneeEmail" class="ticket-assignee-meta">{{ row.assigneeEmail }}</div>
+                    </td>
+                    <td>{{ row.startDate | date:'dd/MM/yyyy HH:mm' }}</td>
+                    <td>{{ row.endDate | date:'dd/MM/yyyy HH:mm' }}</td>
                     <td>{{ row.openedAt | date:'dd/MM/yyyy HH:mm' }}</td>
                     <td>{{ row.closedAt | date:'dd/MM/yyyy HH:mm' }}</td>
                     <td>{{ row.reopenCount }}</td>
@@ -138,7 +223,7 @@
                     </td>
                   </tr>
                   <tr *ngIf="rows.length === 0">
-                    <td colspan="11">No tickets match these filters.</td>
+                    <td [attr.colspan]="actor.canAssign ? 14 : 13">No tickets match these filters.</td>
                   </tr>
                 </tbody>
               </table>

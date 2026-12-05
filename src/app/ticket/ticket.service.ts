@@ -54,6 +54,14 @@ export class TicketService {
     return this.shape(this.http.post(this.API_URL + '/assign', { ...body, employeeID: this.employeeId() }));
   }
 
+  bulkAssign(body: any): Observable<any> {
+    return this.shape(this.http.post(this.API_URL + '/bulkAssign', { ...body, employeeID: this.employeeId() }));
+  }
+
+  schedule(body: any): Observable<any> {
+    return this.shape(this.http.post(this.API_URL + '/schedule', { ...body, employeeID: this.employeeId() }));
+  }
+
   status(body: any): Observable<any> {
     return this.shape(this.http.post(this.API_URL + '/status', { ...body, employeeID: this.employeeId() }));
   }
@@ -69,6 +77,10 @@ export class TicketService {
   assignees(ticketId: number): Observable<any> {
     const params = new HttpParams().set('ticketId', String(ticketId));
     return this.shape(this.http.get(this.API_URL + '/assignees/' + this.employeeId(), { params }));
+  }
+
+  assigneeUsers(): Observable<any> {
+    return this.shape(this.http.get(this.API_URL + '/assigneeUsers/' + this.employeeId()));
   }
 
   masters(): Observable<any> {

@@ -9,8 +9,8 @@ import { TicketService } from './ticket.service';
   templateUrl: './ticket-performance.component.html'
 })
 export class TicketPerformanceComponent implements OnInit {
-  fromDate = '';
-  toDate = '';
+  fromDate: Date | null = null;
+  toDate: Date | null = null;
   summary: any[] = [];
   tickets: any[] = [];
   selectedId = 0;
@@ -20,7 +20,7 @@ export class TicketPerformanceComponent implements OnInit {
   ngOnInit(): void {}
 
   load(): void {
-    this.api.performance(this.fromDate, this.toDate).subscribe(
+    this.api.performance(this.toApiDate(this.fromDate), this.toApiDate(this.toDate)).subscribe(
       (data) => {
         if (!data || data.ok === false) {
           this.snack.open(data?.message || 'Choose a date range.', 'Close', { duration: 4000 });
@@ -47,5 +47,17 @@ export class TicketPerformanceComponent implements OnInit {
 
   onTime(row: any): boolean {
     return row.onTime === true || row.onTime === 1;
+  }
+
+  private toApiDate(value: Date | null): string {
+    if (!value) {
+      return '';
+    }
+    const date = value instanceof Date ? value : new Date(value);
+    if (Number.isNaN(date.getTime())) {
+      return '';
+    }
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate());
   }
 }
