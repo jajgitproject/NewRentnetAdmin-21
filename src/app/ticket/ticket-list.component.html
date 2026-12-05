@@ -210,7 +210,7 @@
                     <td>{{ row.assignedBy }}</td>
                     <td>
                       {{ row.assignee }}
-                      <div *ngIf="row.assigneeEmail" class="ticket-assignee-meta">{{ row.assigneeEmail }}</div>
+                      <div *ngIf="isRealEmail(row.assigneeEmail)" class="ticket-assignee-meta">{{ row.assigneeEmail }}</div>
                     </td>
                     <td>{{ row.startDate | date:'dd/MM/yyyy HH:mm' }}</td>
                     <td>{{ row.endDate | date:'dd/MM/yyyy HH:mm' }}</td>

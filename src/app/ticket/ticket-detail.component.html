@@ -36,7 +36,7 @@
                     <td>
                       {{ ticket.assignee }}
                       <div *ngIf="ticket.assigneeRole">Role: {{ ticket.assigneeRole }}</div>
-                      <div *ngIf="ticket.assigneeEmail">Email: {{ ticket.assigneeEmail }}</div>
+                      <div *ngIf="isRealEmail(ticket.assigneeEmail)">Email: {{ ticket.assigneeEmail }}</div>
                       <div *ngIf="ticket.assigneeMobile">Mobile: {{ ticket.assigneeMobile }}</div>
                     </td>
                     <th>Reopened</th>
@@ -115,7 +115,7 @@
                     <mat-option value="">Choose a person</mat-option>
                     <mat-option *ngFor="let person of people" [value]="person.employeeID">
                       {{ person.name }} ({{ person.isCreator ? 'Ticket creator' : person.role }})
-                      <span *ngIf="person.email"> — {{ person.email }}</span>
+                      <span *ngIf="isRealEmail(person.email)"> — {{ person.email }}</span>
                       — {{ person.openTickets }} open
                     </mat-option>
                   </mat-select>

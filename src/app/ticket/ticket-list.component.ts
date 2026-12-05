@@ -135,6 +135,14 @@ export class TicketListComponent implements OnInit {
     return '';
   }
 
+  isRealEmail(email: any): boolean {
+    const value = String(email || '').trim();
+    if (!value) {
+      return false;
+    }
+    return value.toLowerCase().indexOf('@ecoticket.local') < 0;
+  }
+
   isSelected(id: number): boolean {
     return this.selectedIds.indexOf(Number(id)) >= 0;
   }

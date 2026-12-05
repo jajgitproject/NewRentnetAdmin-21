@@ -270,6 +270,14 @@ export class TicketDetailComponent implements OnInit {
     return row.onTime === true || row.onTime === 1;
   }
 
+  isRealEmail(email: any): boolean {
+    const value = String(email || '').trim();
+    if (!value) {
+      return false;
+    }
+    return value.toLowerCase().indexOf('@ecoticket.local') < 0;
+  }
+
   private toDateValue(value: any): Date | null {
     if (!value) {
       return null;
