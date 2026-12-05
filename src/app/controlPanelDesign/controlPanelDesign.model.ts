@@ -37,6 +37,7 @@ export class ControlPanelHeaderDetails {
   hasSettledRate?: boolean;
   modeOfPayment?: string;
   autoClosure?: boolean;
+  customerCategory?: string;
   
   
   constructor(controlPanelHeaderDetails) {
@@ -63,6 +64,7 @@ export class ControlPanelHeaderDetails {
       controlPanelHeaderDetails.hasSettledRate === 'true' ||
       controlPanelHeaderDetails.HasSettledRate === true;
     this.modeOfPayment = controlPanelHeaderDetails.modeOfPayment || '';
+    this.customerCategory = controlPanelHeaderDetails.customerCategory || '';
     const autoClosureFlag =
       controlPanelHeaderDetails.autoClosure ?? controlPanelHeaderDetails.AutoClosure;
     this.autoClosure =
@@ -411,6 +413,7 @@ export class Filters {
   allotmentStatus: string;
   billingStatus:string;
   guestType:string;
+  customerCategory:string;
   reservationType: string;
   delays:string;
   disputes:string;
@@ -477,6 +480,7 @@ export class Filters {
     this.billingStatus = filter.billingStatus || '';
     this.reservationType = filter.reservationType || '';
     this.guestType = filter.guestType || '';
+    this.customerCategory = filter.customerCategory || '';
     this.delays = filter.delays || '';
     this.vendorTripNumber = filter.vendorTripNumber || '';
     this.reservationID = filter.reservationID || 0;

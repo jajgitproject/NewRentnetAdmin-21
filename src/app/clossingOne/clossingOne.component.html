@@ -123,6 +123,7 @@
         [dutyBillingSummary]="dutyBillingSummary"
         [activeDutyNightNumberOnNights]="activeDutyNightNumberOnNights"
         [isMyfAggregator]="isMyfAggregator"
+        [myfClosingDataSent]="myfClosingDataSent"
         [isMoveInSync]="isMoveInSync"
         [customerContractHasMaxG2GConfig]="closingDataAdvanceTable?.maximumGarageToPickupKMs != null"
         [invoiceDutyMaxTotalRunningKM]="closingDataAdvanceTable?.invoiceDutyTotalRunningKM"
@@ -415,6 +416,10 @@
       <div class="col-xl-3 col-lg-6 col-md-12 col-sm-12 mb-2" *ngIf="isMyfAggregator">
         <button mat-flat-button style="width: 180px;text-align: center;" color="primary" (click)="sendMyfLatLon()"
           [disabled]="sendingMyfLatLon">Send MYF Lat Lon</button>
+      </div>
+      <div class="col-xl-3 col-lg-6 col-md-12 col-sm-12 mb-2" *ngIf="isMyfAggregator">
+        <button mat-flat-button style="width: 210px;text-align: center;" color="primary" (click)="sendMyfClosingData()"
+          [disabled]="sendingMyfClosingData">Send MYF Closing Data</button>
       </div>
     </div>
   </div>

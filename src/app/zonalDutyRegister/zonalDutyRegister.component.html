@@ -624,6 +624,20 @@
                                                 </mat-cell>
                                             </ng-container>
 
+                                            <ng-container matColumnDef="DateOfAllotment">
+                                                <mat-header-cell *matHeaderCellDef mat-sort-header>Allotment Date</mat-header-cell>
+                                                <mat-cell *matCellDef="let row">
+                                                    {{row.dateOfAllotment}}
+                                                </mat-cell>
+                                            </ng-container>
+
+                                            <ng-container matColumnDef="TimeofAllotment">
+                                                <mat-header-cell *matHeaderCellDef mat-sort-header>Allotment Time</mat-header-cell>
+                                                <mat-cell *matCellDef="let row">
+                                                    {{row.timeofAllotment}}
+                                                </mat-cell>
+                                            </ng-container>
+
                                             <ng-container matColumnDef="SupplierID">
                                                 <mat-header-cell *matHeaderCellDef mat-sort-header>Vendor ID</mat-header-cell>
                                                 <mat-cell *matCellDef="let row">

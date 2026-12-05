@@ -93,11 +93,25 @@ export class GenerateBillMainService
     return this.httpClient.get<any[]>(this.generalService.BaseURL + "generalBillMain/ForCustomerBehalfDataDetails/" + customerID);
   }
 
-  /** IsSEZ from CustomerConfigurationInvoicing for Customer + State + Bill Date within StartDate/EndDate */
-  getIsSEZByCustomerStateAndDate(customerID: number, stateID: number, effectiveDate: string): Observable<{ isSEZ: boolean | null }> {
-    return this.httpClient.get<{ isSEZ: boolean | null }>(
-      this.generalService.BaseURL + "customerConfigurationInvoicing/GetIsSEZ/" + customerID + "/" + stateID + "/" + effectiveDate
-    );
+  /** IsSEZ: state invoicing config (Start/End + SEZ dates), else IsBaseForInvoicing fallback */
+  getIsSEZByCustomerStateAndDate(
+    customerID: number,
+    stateID: number,
+    effectiveDate: string,
+    cityID?: number
+  ): Observable<{ isSEZ: boolean | null; IsSEZ?: boolean | null }> {
+    let url =
+      this.generalService.BaseURL +
+      'customerConfigurationInvoicing/GetIsSEZ/' +
+      customerID +
+      '/' +
+      stateID +
+      '/' +
+      effectiveDate;
+    if (cityID && Number(cityID) > 0) {
+      url += '?cityID=' + Number(cityID);
+    }
+    return this.httpClient.get<{ isSEZ: boolean | null; IsSEZ?: boolean | null }>(url);
   }
 
   getBillToShipToForCustomer(customerID: number): Observable<any[]> {

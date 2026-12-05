@@ -77,6 +77,8 @@ export class ZonalDutyRegisterModel {
   kam: string;
   reservationCreatedBy: string;
   allotmentBy: string;
+  dateOfAllotment: string;
+  timeofAllotment: string;
   closureType: string;
   disputeType: string;
   pickupLocation: string;

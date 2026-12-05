@@ -149,6 +149,8 @@ import {
 })
 export class ControlPanelDesignComponent implements OnInit {
   readonly securityGuardBadgeSrc = 'assets/images/police-badge-security-guard.gif';
+  readonly customerCategoryHighPriority = 'High Priority clients';
+  readonly customerCategoryHighCompliance = 'High Compliance';
   public cpInfo: ControlPanelData;
   public reservationInfo: any[]=[];
   public reservationHeaderInfo: ControlPanelHeaderDetails[];
@@ -818,6 +820,7 @@ export class ControlPanelDesignComponent implements OnInit {
       disputes: [this._filters.disputes],
       reservationType: [this._filters.reservationType],
       guestType: [this._filters.guestType],
+      customerCategory: [this._filters.customerCategory || 'All'],
       reservationGroupID:[this._filters.reservationGroupID],
       fromDate: [this._filters.fromDate],
       toDate: [this._filters.toDate],
@@ -3318,6 +3321,19 @@ openDropOffByExectiveGPS(item: any)
     {
       return 'notDone';
     }
+  }
+
+  getCustomerCategoryImpLabel(row: any): string | null {
+    const category = (row?.customerCategory ?? row?.CustomerCategory ?? '')
+      .toString()
+      .trim();
+    if (
+      category === this.customerCategoryHighPriority ||
+      category === this.customerCategoryHighCompliance
+    ) {
+      return category;
+    }
+    return null;
   }
 
   getOwnershipImpLabel(row: any): string | null {

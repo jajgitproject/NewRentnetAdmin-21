@@ -280,6 +280,17 @@
 
             <div class="col-xl-2 col-lg-2 col-md-2 col-sm-12 mb-2">
               <mat-form-field class="example-full-width cp-quick-search-field" appearance="fill" floatLabel="auto" subscriptSizing="dynamic">
+                <mat-label>Customer Category</mat-label>
+                <mat-select panelClass="control-panel-select-panel" [panelWidth]="null" formControlName="customerCategory">
+                  <mat-option value="All">All</mat-option>
+                  <mat-option [value]="customerCategoryHighPriority">{{ customerCategoryHighPriority }}</mat-option>
+                  <mat-option [value]="customerCategoryHighCompliance">{{ customerCategoryHighCompliance }}</mat-option>
+                </mat-select>
+              </mat-form-field>
+            </div>
+
+            <div class="col-xl-2 col-lg-2 col-md-2 col-sm-12 mb-2">
+              <mat-form-field class="example-full-width cp-quick-search-field" appearance="fill" floatLabel="auto" subscriptSizing="dynamic">
                 <mat-label>Duty Type</mat-label>
                 <input type="text" matInput formControlName="packageType" [matAutocomplete]="auto12">
                 <mat-autocomplete #auto12="matAutocomplete" panelWidth="custom-autocomplete-panel">
@@ -325,17 +336,6 @@
               </mat-form-field>
             </div>
 
-            <div class="col-xl-2 col-lg-2 col-md-2 col-sm-12 mb-2">
-              <mat-form-field class="example-full-width cp-quick-search-field" appearance="fill" floatLabel="auto" subscriptSizing="dynamic">
-                <mat-label>Billing Status</mat-label>
-                <mat-select panelClass="control-panel-select-panel" [panelWidth]="null" formControlName="billingStatus">
-                  <mat-option value="All">All</mat-option>
-                  <mat-option value="Verified">Verified</mat-option>
-                  <mat-option value="Ready To Bill">Ready To Bill</mat-option>
-                  <mat-option value="Billed">Billed</mat-option>
-                </mat-select>
-              </mat-form-field>
-            </div>
           </div>
           <div class="row">
             <div class="col-xl-2 col-lg-2 col-md-2 col-sm-12 mb-2">
@@ -580,6 +580,18 @@
                 <mat-label>Guest Name</mat-label>
                 <input type="text" matInput formControlName="passenger"
                   [matAutocomplete]="cpGuestNameAuto">
+              </mat-form-field>
+            </div>
+
+            <div class="col-xl-2 col-lg-2 col-md-2 col-sm-12 mb-2">
+              <mat-form-field class="example-full-width cp-quick-search-field" appearance="fill" floatLabel="auto" subscriptSizing="dynamic">
+                <mat-label>Billing Status</mat-label>
+                <mat-select panelClass="control-panel-select-panel" [panelWidth]="null" formControlName="billingStatus">
+                  <mat-option value="All">All</mat-option>
+                  <mat-option value="Verified">Verified</mat-option>
+                  <mat-option value="Ready To Bill">Ready To Bill</mat-option>
+                  <mat-option value="Billed">Billed</mat-option>
+                </mat-select>
               </mat-form-field>
             </div>
 
@@ -1165,6 +1177,8 @@
                       &nbsp;</div>
                     <div style="float:left" *ngIf="filterForm.value.guestType"><b>Guest Type</b> :
                       {{filterForm.value.guestType}}; &nbsp;</div>
+                    <div style="float:left" *ngIf="filterForm.value.customerCategory && filterForm.value.customerCategory !== 'All'"><b>Customer Category</b> :
+                      {{filterForm.value.customerCategory}}; &nbsp;</div>
                     <div style="float:left" *ngIf="filterForm.value.disputes"><b>Disputes</b> :
                       {{filterForm.value.disputes}}; &nbsp;</div>
                     <div style="float:left" *ngIf="filterForm.value.reservationID"><b>Reservation No.</b> :
@@ -1181,6 +1195,9 @@
                       &nbsp;</div>
                     <div style="float:left" *ngIf="filterForm.value.passenger"><b>Guest Name</b> :
                       {{filterForm.value.passenger}}; &nbsp;</div>
+                    <div style="float:left" *ngIf="filterForm.value.billingStatus && filterForm.value.billingStatus !== 'All'">
+                      <b>Billing Status</b> : {{filterForm.value.billingStatus}} &nbsp;
+                    </div>
                     <div style="float:left" *ngIf="filterForm.value.vehicleCategory"><b>Vehicle Category</b> :
                       {{filterForm.value.vehicleCategory}}; &nbsp;</div>
                     <div style="float:left" *ngIf="filterForm.value.vehicleName"><b>Vehicle</b> :
@@ -1208,9 +1225,6 @@
                     </div>
                     <div style="float:left" *ngIf="filterForm.value.contactMobile">
                       <b>Contact Mobile</b> : {{filterForm.value.contactMobile}} &nbsp;
-                    </div>
-                    <div style="float:left" *ngIf="filterForm.value.billingStatus">
-                      <b>Billing Status</b> : {{filterForm.value.billingStatus}} &nbsp;
                     </div>
                     <div style="float:left" *ngIf="filterForm.value.messageType">
                       <b>Message Type</b> : {{filterForm.value.messageType}} &nbsp;
@@ -1374,6 +1388,14 @@
                   </span>
 
                   <span style="
+                  font-size: 12px;
+                  text-align: left;
+                  width: 200px;
+                  float: left;cursor: pointer;">
+                    <b>Billing Status</b>
+                  </span>
+
+                  <span style="
                       font-size: 12px;
                       text-align: left;
                       width: 140px;
@@ -1512,14 +1534,6 @@
                     <i class="fas"
                       [ngClass]="{'fa-arrow-up': sortColumn === 'bookingType' && sortDirection === 'asc',
                                             'fa-arrow-down': sortColumn === 'bookingType' && sortDirection === 'desc'}"></i>
-                  </span>
-
-                  <span style="
-                  font-size: 12px;
-                  text-align: left;
-                  width: 200px;
-                  float: left;cursor: pointer;">
-                    <b>Duty Status</b>
                   </span>
 
                   <span style="
@@ -1724,7 +1738,7 @@
                               </button>
                             </mat-menu>
                           </span>
-                          <span class="cp-imp-column" style="font-size: 12px;text-align: left;width:80px;float: left;">
+                          <span class="cp-imp-column" style="font-size: 12px;text-align: left;width:110px;float: left;">
                             <img *ngIf="data.newCustomer == true" src="assets/images/newCustomerImage.png" alt=""
                               width="20" height="20" matTooltip="New Customer" />
                             &nbsp;
@@ -1748,6 +1762,10 @@
                               matTooltipShowDelay="200"
                               (click)="openSecurityGuardDetailsDialog(data); $event.stopPropagation()" />
                             &nbsp;
+                            <ng-container *ngIf="getCustomerCategoryImpLabel(data) as catLabel">
+                              <span class="cp-customer-category-imp">{{ catLabel }}</span>
+                              <br>
+                            </ng-container>
                             <span *ngIf="getOwnershipImpLabel(data) as ownLabel"
                                   [matTooltip]="getOwnershipImpTooltip(data)"
                                   matTooltipShowDelay="200">
@@ -2022,6 +2040,16 @@
                             {{ data.primaryEmail !=="" ? data.primaryEmail: 'N/A'}} -->
                           </span>
 
+                          <span style="font-size: 12px;text-align: left;width: 200px;float: left;">
+                              Verified : {{ data.verifyDuty === null ? 'N/A' : (data.verifyDuty === true ? 'Yes' : 'No')
+                              }}
+                              <br>
+                              GoodForBilling : {{ data.goodForBilling == null ? 'N/A' : (data.goodForBilling === true ?
+                              'Yes' : 'No') }}
+                              <br>
+                              Billed : {{ data.invoiceID === null ? 'N/A' : (data.invoiceID !== 0 ? 'Yes' : 'No') }}
+                          </span>
+
                           <span style="font-size: 12px;text-align: left;width: 140px;float: left;">
                             Pickup Address : {{data.pickupAddressDetails !== '' ? data.pickupAddressDetails : 'N/A'}}
                           </span>
@@ -2138,16 +2166,6 @@
                           float: left;
                         ">
                               {{ data.bookingType || 'N/A' }}
-                            </span>
-
-                            <span style="font-size: 12px;text-align: left;width: 200px;float: left;">
-                              Verified : {{ data.verifyDuty === null ? 'N/A' : (data.verifyDuty === true ? 'Yes' : 'No')
-                              }}
-                              <br>
-                              GoodForBilling : {{ data.goodForBilling == null ? 'N/A' : (data.goodForBilling === true ?
-                              'Yes' : 'No') }}
-                              <br>
-                              Billed : {{ data.invoiceID === null ? 'N/A' : (data.invoiceID !== 0 ? 'Yes' : 'No') }}
                             </span>
 
                             <span style="font-size: 12px;text-align: left;width: 100px;float: left;">

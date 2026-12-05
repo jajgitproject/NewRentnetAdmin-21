@@ -20,6 +20,7 @@ import { MatDialogModule } from '@angular/material/dialog';
 import { MatSortModule } from '@angular/material/sort';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatMenuModule } from '@angular/material/menu';
+import { CloseDutyCompareModule } from '../shared/close-duty-compare.module';
 import { ClossingOneService } from './clossingOne.service';
 import { ClossingOneRoutingModule } from './clossingOne-routing.module';
 import { ImageUploaderComponent } from '../imageUploader/imageUploader.component';
@@ -161,6 +162,7 @@ import { StaticImageComponent } from '../shared/static-image/static-image.compon
     MatToolbarModule,
     MatMenuModule,
     MatProgressSpinnerModule,
+    CloseDutyCompareModule,
     ImageUploaderModule,
     OwlDateTimeModule,
     OwlNativeDateTimeModule,
