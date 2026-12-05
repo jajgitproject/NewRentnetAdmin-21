@@ -413,11 +413,15 @@
           [type]="submit" [disabled]="isDutySlipEditBlocked">Add LTR Details</button>
       </div>
 
-      <div class="col-xl-3 col-lg-6 col-md-12 col-sm-12 mb-2" *ngIf="isMyfAggregator">
+      <div class="col-xl-3 col-lg-6 col-md-12 col-sm-12 mb-2" *ngIf="canSendDataToMisOnClosingScreen">
+        <button mat-flat-button style="width: 180px;text-align: center;" color="primary" (click)="sendDataToMis()"
+          [disabled]="sendingVendorClosingData">Send Data to MIS</button>
+      </div>
+      <div class="col-xl-3 col-lg-6 col-md-12 col-sm-12 mb-2" *ngIf="isMyfAggregator && canSendMyfLatLonOnClosingScreen">
         <button mat-flat-button style="width: 180px;text-align: center;" color="primary" (click)="sendMyfLatLon()"
           [disabled]="sendingMyfLatLon">Send MYF Lat Lon</button>
       </div>
-      <div class="col-xl-3 col-lg-6 col-md-12 col-sm-12 mb-2" *ngIf="isMyfAggregator">
+      <div class="col-xl-3 col-lg-6 col-md-12 col-sm-12 mb-2" *ngIf="isMyfAggregator && canSendMyfClosingDataOnClosingScreen">
         <button mat-flat-button style="width: 210px;text-align: center;" color="primary" (click)="sendMyfClosingData()"
           [disabled]="sendingMyfClosingData">Send MYF Closing Data</button>
       </div>

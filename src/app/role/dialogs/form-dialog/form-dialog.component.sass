@@ -3,17 +3,18 @@
   margin-top: 8px
   margin-bottom: 4px
 
-::ng-deep
-  .mat-dialog-container,
-  .mat-mdc-dialog-container .mat-mdc-dialog-surface,
-  .mat-mdc-dialog-container .mdc-dialog__surface
-    overflow: visible !important
-    max-height: unset !important
+.role-field-help
+  margin: -4px 0 12px
+  padding: 0 2px
+  font-size: 12px
+  line-height: 1.35
+  color: rgba(0, 0, 0, 0.55)
 
+::ng-deep
   .mat-dialog-content,
   .mat-mdc-dialog-content,
   .mdc-dialog__content
-    max-height: unset !important
+    max-height: min(70vh, 640px) !important
     overflow-y: auto !important
-    overflow-x: visible !important
+    overflow-x: hidden !important
     padding: 0 24px !important

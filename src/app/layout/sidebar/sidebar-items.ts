@@ -1498,6 +1498,19 @@ export const ROUTES: RouteInfo[] = [
         isAccess: false
       },
 
+      {
+        path: 'gtrackGetKmsHistory',
+        title: 'Get KMS History',
+        pageKey: 'Get KMS History',
+        moduleName: 'gtrackGetKmsHistory',
+        alternateAccessPageKeys: ['gtrackGetKmsHistory', 'Get KMS History'],
+        icon: 'fas fa-history',
+        class: '',
+        groupTitle: false,
+        submenu: [],
+        isAccess: false
+      },
+
 
       {
         path: 'gstPercentage',

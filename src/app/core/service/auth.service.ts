@@ -249,6 +249,15 @@ export class AuthService {
             CanEditDSAfterGoodForBilling:
               rawEmployee.CanEditDSAfterGoodForBilling ??
               rawEmployee.canEditDSAfterGoodForBilling,
+            CanSendDataToMisOnClosingScreen:
+              rawEmployee.CanSendDataToMisOnClosingScreen ??
+              rawEmployee.canSendDataToMisOnClosingScreen,
+            CanSendMyfLatLonOnClosingScreen:
+              rawEmployee.CanSendMyfLatLonOnClosingScreen ??
+              rawEmployee.canSendMyfLatLonOnClosingScreen,
+            CanSendMyfClosingDataOnClosingScreen:
+              rawEmployee.CanSendMyfClosingDataOnClosingScreen ??
+              rawEmployee.canSendMyfClosingDataOnClosingScreen,
             CanCancelBackDateAllotment:
               rawEmployee.CanCancelBackDateAllotment ??
               rawEmployee.canCancelBackDateAllotment,
