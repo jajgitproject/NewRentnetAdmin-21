@@ -8,6 +8,11 @@ import {
   downloadCloseDutyCompare
 } from './close-duty-compare';
 
+export interface CloseDutyCompareDialogData extends CloseDutyCompare {
+  showAccept?: boolean;
+  dutySlipId?: number | string;
+}
+
 @Component({
   standalone: false,
   selector: 'app-close-duty-compare-dialog',
@@ -15,7 +20,7 @@ import {
     <div class="close-compare">
       <div class="close-compare__head">
         <h2>Closing Data ECO vs MYF</h2>
-        <button type="button" mat-icon-button (click)="close()" aria-label="Close">
+        <button type="button" mat-icon-button (click)="cancel()" aria-label="Close">
           <i class="fas fa-times"></i>
         </button>
       </div>
@@ -51,7 +56,13 @@ import {
       </section>
       <div class="close-compare__actions">
         <button type="button" mat-stroked-button (click)="download()">Download Excel</button>
-        <button type="button" mat-flat-button color="primary" (click)="close()">OK</button>
+        <ng-container *ngIf="showAccept; else okOnly">
+          <button type="button" mat-stroked-button (click)="cancel()">Cancel</button>
+          <button type="button" mat-flat-button color="primary" (click)="accept()">Accept</button>
+        </ng-container>
+        <ng-template #okOnly>
+          <button type="button" mat-flat-button color="primary" (click)="cancel()">OK</button>
+        </ng-template>
       </div>
     </div>
   `,
@@ -69,21 +80,28 @@ import {
 })
 export class CloseDutyCompareDialogComponent {
   fields = CLOSE_DUTY_COMPARE_FIELDS;
+  showAccept = true;
 
   constructor(
-    @Inject(MAT_DIALOG_DATA) public data: CloseDutyCompare,
+    @Inject(MAT_DIALOG_DATA) public data: CloseDutyCompareDialogData,
     private dialogRef: MatDialogRef<CloseDutyCompareDialogComponent>
-  ) {}
+  ) {
+    this.showAccept = data?.showAccept !== false;
+  }
 
   differs(key: string): boolean {
     return amountsDiffer(this.data?.eco?.[key], this.data?.myf?.[key]);
   }
 
   download(): void {
-    downloadCloseDutyCompare(this.data);
+    downloadCloseDutyCompare(this.data, this.data?.dutySlipId);
   }
 
-  close(): void {
+  accept(): void {
+    this.dialogRef.close({ accepted: true });
+  }
+
+  cancel(): void {
     this.dialogRef.close();
   }
 }

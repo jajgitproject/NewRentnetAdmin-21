@@ -64,6 +64,7 @@ export class DutySlipForBillingComponent implements OnInit, AfterViewInit, OnCha
   @Input() dutyBillingSummary: any = null;
   @Input() activeDutyNightNumberOnNights: number | null = null;
   @Input() isMyfAggregator = false;
+  @Input() myfClosingDataSent = false;
   @Input() isMoveInSync = false;
   @Input() customerContractHasMaxG2GConfig = false;
   @Input() invoiceDutyMaxTotalRunningKM: number | null = null;
@@ -224,7 +225,12 @@ export class DutySlipForBillingComponent implements OnInit, AfterViewInit, OnCha
         });
       }
     }
-    if (changes['hasActiveEInvoice'] || changes['canThisRoleDoGoodForBillingOnClosingScreen']) {
+    if (
+      changes['hasActiveEInvoice']
+      || changes['canThisRoleDoGoodForBillingOnClosingScreen']
+      || changes['isMyfAggregator']
+      || changes['myfClosingDataSent']
+    ) {
       this.syncVerifyDutyAndGoodForBillingState();
     }
     if (changes['dutyBillingSummary']) {
@@ -696,6 +702,10 @@ export class DutySlipForBillingComponent implements OnInit, AfterViewInit, OnCha
       || form.physicalDutySlipReceived === undefined
     ) {
       Swal.fire('', 'Please Select Duty Slip Received Option.', 'warning');
+      return false;
+    }
+    if (this.isMyfAggregator && !this.myfClosingDataSent) {
+      Swal.fire('', 'Please send MYF Closing Data before marking the booking as Good for Billing.', 'warning');
       return false;
     }
     return true;
@@ -1822,7 +1832,7 @@ export class DutySlipForBillingComponent implements OnInit, AfterViewInit, OnCha
       return;
     }
     this.advanceTableForm.get('verifyDuty')?.enable({ emitEvent: false });
-    if (this.canToggleGoodForBilling) {
+    if (this.canToggleGoodForBilling && !(this.isMyfAggregator && !this.myfClosingDataSent)) {
       this.advanceTableForm.get('goodForBilling')?.enable({ emitEvent: false });
     } else {
       this.advanceTableForm.get('goodForBilling')?.disable({ emitEvent: false });

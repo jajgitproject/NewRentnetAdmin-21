@@ -118,6 +118,8 @@ export class DutyRegisterComponent implements OnInit, OnDestroy {
   'KAM',
   'ReservationCreatedBy',
   'AllotmentBy',
+  'DateOfAllotment',
+  'TimeofAllotment',
   'SupplierID',
   'SupplierName',
   'DSClosedBy',

@@ -3,6 +3,8 @@ import { AfterViewInit, ChangeDetectorRef, Component, ElementRef, Input, OnDestr
 import { ClossingOneService } from './clossingOne.service';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
+import { CloseDutyCompareDialogComponent } from '../shared/close-duty-compare-dialog.component';
+import { compareFromApi } from '../shared/close-duty-compare';
 import { MatPaginator } from '@angular/material/paginator';
 import { MatSort } from '@angular/material/sort';
 import { DataSource } from '@angular/cdk/collections';
@@ -171,7 +173,10 @@ export class ClossingOneComponent implements OnInit, AfterViewInit, OnDestroy {
   closureStatus: string;
   isMyfAggregator = false;
   isMoveInSync = false;
+  myfClosingDataSent = false;
+  myfLatLonSent = false;
   sendingMyfLatLon = false;
+  sendingMyfClosingData = false;
   sendingDutySlipEmail = false;
   PickupTime: Date;
   DropOffTime: Date;
@@ -529,16 +534,22 @@ export class ClossingOneComponent implements OnInit, AfterViewInit, OnDestroy {
     if (!this.DutySlipID) {
       this.isMyfAggregator = false;
       this.isMoveInSync = false;
+      this.myfLatLonSent = false;
+      this.myfClosingDataSent = false;
       return;
     }
     this.clossingOneService.getMyfLatLonEligibility(this.DutySlipID).subscribe(
       data => {
         this.isMyfAggregator = !!(data && (data.isMyf === true || data.IsMyf === true));
         this.isMoveInSync = !!(data && (data.isMoveInSync === true || data.IsMoveInSync === true));
+        this.myfLatLonSent = !!(data && (data.hasMyfLatLonSent === true || data.HasMyfLatLonSent === true));
+        this.myfClosingDataSent = !!(data && (data.hasMyfClosingDataSent === true || data.HasMyfClosingDataSent === true));
       },
       () => {
         this.isMyfAggregator = false;
         this.isMoveInSync = false;
+        this.myfLatLonSent = false;
+        this.myfClosingDataSent = false;
       }
     );
   }
@@ -551,16 +562,160 @@ export class ClossingOneComponent implements OnInit, AfterViewInit, OnDestroy {
     this.clossingOneService.sendMyfLatLon(this.DutySlipID).subscribe(
       data => {
         this.sendingMyfLatLon = false;
+        this.myfLatLonSent = true;
         const message = (data && (data.message || data.Message)) || 'success';
         this.showNotification('snackbar-success', message, 'bottom', 'center');
       },
       (error: HttpErrorResponse) => {
         this.sendingMyfLatLon = false;
-        const body = error && error.error;
-        const message = (body && (body.message || body.Message)) || 'MYF lat lon could not be sent.';
+        const message = this.myfHttpErrorMessage(error, 'MYF lat lon could not be sent.');
         this.showNotification('snackbar-danger', message, 'bottom', 'center');
       }
     );
+  }
+
+  sendMyfClosingData() {
+    if (!this.DutySlipID || this.sendingMyfClosingData) {
+      return;
+    }
+    this.sendingMyfClosingData = true;
+    this.clossingOneService.hasMyfLatLonSent(this.DutySlipID).subscribe(
+      (check) => {
+        const sent = !!(check && (check.hasMyfLatLonSent === true || check.HasMyfLatLonSent === true));
+        this.myfLatLonSent = sent || this.myfLatLonSent;
+        if (!this.myfLatLonSent) {
+          this.sendingMyfClosingData = false;
+          Swal.fire('', 'Please send latitude and longitude data first.', 'warning');
+          return;
+        }
+        this.postMyfClosed();
+      },
+      () => {
+        if (!this.myfLatLonSent) {
+          this.sendingMyfClosingData = false;
+          Swal.fire('', 'Please send latitude and longitude data first.', 'warning');
+          return;
+        }
+        this.postMyfClosed();
+      }
+    );
+  }
+
+  private postMyfClosed() {
+    this.clossingOneService.sendMyfClosed(this.DutySlipID).subscribe(
+      data => {
+        this.sendingMyfClosingData = false;
+        this.myfClosingDataSent = true;
+        const message = (data && (data.message || data.Message)) || 'MYF closing data sent.';
+        this.showNotification('snackbar-success', message, 'bottom', 'center');
+        this.openMyfClosingKmCompare(data);
+      },
+      (error: HttpErrorResponse) => {
+        this.sendingMyfClosingData = false;
+        const message = this.myfHttpErrorMessage(error, 'MYF closing data could not be sent.');
+        if (message && message.toLowerCase().indexOf('latitude') >= 0) {
+          Swal.fire('', message, 'warning');
+        } else {
+          this.showNotification('snackbar-danger', message, 'bottom', 'center');
+        }
+      }
+    );
+  }
+
+  private openMyfClosingKmCompare(data: any) {
+    const compare = compareFromApi(data);
+    if (!compare) {
+      return;
+    }
+    const dialogRef = this.dialog.open(CloseDutyCompareDialogComponent, {
+      data: {
+        ...compare,
+        showAccept: true,
+        dutySlipId: this.DutySlipID
+      },
+      width: '960px',
+      disableClose: true
+    });
+    dialogRef.afterClosed().subscribe((result) => {
+      if (!result || !result.accepted) {
+        return;
+      }
+      const myf = data && (data.myf || data.Myf);
+      this.clossingOneService.applyMyfClosingKm(this.DutySlipID, myf).subscribe(
+        () => {
+          this.applyMyfKmFromClosingResponse(data);
+          this.BookingDataOnClosing();
+          this.showNotification('snackbar-success', 'MYF closing KM applied.', 'bottom', 'center');
+        },
+        (error: HttpErrorResponse) => {
+          const message = this.myfHttpErrorMessage(error, 'MYF closing KM could not be applied.');
+          this.showNotification('snackbar-danger', message, 'bottom', 'center');
+        }
+      );
+    });
+  }
+
+  private myfHttpErrorMessage(error: HttpErrorResponse, fallback: string): string {
+    const body = error && error.error;
+    if (body) {
+      if (typeof body === 'string') {
+        const trimmed = body.trim();
+        if (trimmed) {
+          return trimmed.length > 300 ? trimmed.substring(0, 300) : trimmed;
+        }
+      } else if (body.message || body.Message) {
+        return body.message || body.Message;
+      } else if (body.title || body.Title) {
+        return body.title || body.Title;
+      }
+    }
+    if (error && error.status) {
+      const statusText = (error.statusText || '').trim();
+      return statusText
+        ? `HTTP ${error.status}: ${statusText}`
+        : `HTTP ${error.status}`;
+    }
+    return fallback;
+  }
+
+  private applyMyfKmFromClosingResponse(data: any) {
+    const myf = data && (data.myf || data.Myf);
+    if (!myf || !this.closingDataAdvanceTable?.closingDutySlipForBillingModel) {
+      return;
+    }
+    const toKm = (raw: any): number => {
+      const cleaned = String(raw ?? '').replace(/,/g, '').trim();
+      const n = Number(cleaned);
+      if (!isFinite(n) || n < 0) {
+        return 0;
+      }
+      return Math.round(n >= 100 ? n / 1000 : n);
+    };
+    const garagePickup = toKm(myf.garagePickup ?? myf.GaragePickup);
+    const pickupDrop = toKm(myf.pickupDrop ?? myf.PickupDrop);
+    const dropGarage = toKm(myf.dropGarage ?? myf.DropGarage);
+    const billing = this.closingDataAdvanceTable.closingDutySlipForBillingModel;
+    const locationOut = Number(billing.locationOutKMForBilling || billing.LocationOutKMForBilling || 0) || 0;
+    const pickUp = locationOut + garagePickup;
+    const dropOff = pickUp + pickupDrop;
+    const locationIn = dropOff + dropGarage;
+    billing.locationOutKMForBilling = locationOut;
+    billing.pickUpKMForBilling = pickUp;
+    billing.dropOffKMForBilling = dropOff;
+    billing.locationInKMForBilling = locationIn;
+    if (this.closingDataAdvanceTable.closingDutySlipByAppModel) {
+      const app = this.closingDataAdvanceTable.closingDutySlipByAppModel;
+      app.locationToPickupTripKm = garagePickup;
+      app.pickupToDropOffTripKm = pickupDrop;
+      app.dropOffToLocationInTripKm = dropGarage;
+    }
+    if (this.closingDataAdvanceTable.closingDutySlipByGPSModel) {
+      const gps = this.closingDataAdvanceTable.closingDutySlipByGPSModel;
+      gps.locationOutKMByGPS = locationOut;
+      gps.pickUpKMByGPS = pickUp;
+      gps.dropOffKMByGPS = dropOff;
+      gps.locationInKMByGPS = locationIn;
+    }
   }
 
   sendDutySlipOnEmail() {

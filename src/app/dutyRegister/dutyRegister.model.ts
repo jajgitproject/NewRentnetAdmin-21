@@ -142,6 +142,8 @@ export class DutyRegisterModel {
   reservationCreatedBy: string;
 
   allotmentBy: string;
+  dateOfAllotment: string;
+  timeofAllotment: string;
 
   closureType: string;
 
