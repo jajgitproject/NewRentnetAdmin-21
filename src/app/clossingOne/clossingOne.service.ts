@@ -93,6 +93,15 @@ export class ClossingOneService
     return this.httpClient.post(this.API_URL + '/sendMyfClosed/' + dutySlipID, {});
   }
 
+  sendVendorClosingData(dutySlipID: number | string): Observable<any> {
+    const id = Number(dutySlipID);
+    return this.httpClient.post(this.generalService.BaseURL + 'SendVendorClosingData/start', {
+      dutySlipIds: [id],
+      batchSize: 1,
+      batchCreatedByID: this.generalService.getUserID()
+    });
+  }
+
   applyMyfClosingKm(dutySlipID: number | string, myf: any): Observable<any> {
     return this.httpClient.post(this.API_URL + '/applyMyfClosingKm/' + dutySlipID, myf || {});
   }

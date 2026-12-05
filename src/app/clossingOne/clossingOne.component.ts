@@ -256,6 +256,10 @@ export class ClossingOneComponent implements OnInit, AfterViewInit, OnDestroy {
   canThisRoleViewDummyInvoice = false;
   canEditDSAfterGoodForBilling = false;
   canEditAutoBilling = false;
+  canSendDataToMisOnClosingScreen = false;
+  canSendMyfLatLonOnClosingScreen = false;
+  canSendMyfClosingDataOnClosingScreen = false;
+  sendingVendorClosingData = false;
   hasAppBillingReceipt = false;
   templateAddress: any;
   verifyDutyStatusAndCacellationStatus: any = 'Changes allow';
@@ -359,6 +363,9 @@ export class ClossingOneComponent implements OnInit, AfterViewInit, OnDestroy {
     this.canThisRoleViewDummyInvoice = this.readRoleFlagFromStorage('canThisRoleViewDummyInvoice');
     this.canEditDSAfterGoodForBilling = this.readRoleFlagFromStorage('canEditDSAfterGoodForBilling');
     this.canEditAutoBilling = this.readRoleFlagFromStorage('canEditAutoBilling');
+    this.canSendDataToMisOnClosingScreen = this.readRoleFlagFromStorage('canSendDataToMisOnClosingScreen');
+    this.canSendMyfLatLonOnClosingScreen = this.readRoleFlagFromStorage('canSendMyfLatLonOnClosingScreen');
+    this.canSendMyfClosingDataOnClosingScreen = this.readRoleFlagFromStorage('canSendMyfClosingDataOnClosingScreen');
     this.route.queryParams.subscribe(paramsData => {
       const encryptedAllotmentID = paramsData.allotmentID;
       this.AllotmentID = this._generalService.decrypt(decodeURIComponent(encryptedAllotmentID));
@@ -554,49 +561,134 @@ export class ClossingOneComponent implements OnInit, AfterViewInit, OnDestroy {
     );
   }
 
+  sendDataToMis() {
+    if (!this.DutySlipID || this.sendingVendorClosingData || !this.canSendDataToMisOnClosingScreen) {
+      return;
+    }
+    this.sendingVendorClosingData = true;
+    this.clossingOneService.sendVendorClosingData(this.DutySlipID).subscribe(
+      data => {
+        this.sendingVendorClosingData = false;
+        const message = (data && (data.message || data.Message)) || 'Send Data to MIS started.';
+        this.showNotification('snackbar-success', message, 'bottom', 'center');
+      },
+      (error: HttpErrorResponse) => {
+        this.sendingVendorClosingData = false;
+        const message = this.myfHttpErrorMessage(error, 'Send Data to MIS failed.');
+        this.showNotification('snackbar-danger', message, 'bottom', 'center');
+      }
+    );
+  }
+
   sendMyfLatLon() {
-    if (!this.DutySlipID || this.sendingMyfLatLon) {
+    if (!this.DutySlipID || this.sendingMyfLatLon || !this.canSendMyfLatLonOnClosingScreen) {
+      return;
+    }
+    if (this.myfLatLonSent) {
+      Swal.fire('', 'Data Already Sent.', 'info');
       return;
     }
     this.sendingMyfLatLon = true;
+    this.clossingOneService.hasMyfLatLonSent(this.DutySlipID).subscribe(
+      (check) => {
+        const sent = !!(check && (check.hasMyfLatLonSent === true || check.HasMyfLatLonSent === true));
+        this.myfLatLonSent = sent || this.myfLatLonSent;
+        if (this.myfLatLonSent) {
+          this.sendingMyfLatLon = false;
+          Swal.fire('', 'Data Already Sent.', 'info');
+          return;
+        }
+        this.postMyfLatLon();
+      },
+      () => this.postMyfLatLon()
+    );
+  }
+
+  private postMyfLatLon() {
     this.clossingOneService.sendMyfLatLon(this.DutySlipID).subscribe(
       data => {
         this.sendingMyfLatLon = false;
         this.myfLatLonSent = true;
         const message = (data && (data.message || data.Message)) || 'success';
+        if (String(message).toLowerCase().indexOf('already sent') >= 0) {
+          Swal.fire('', 'Data Already Sent.', 'info');
+          return;
+        }
         this.showNotification('snackbar-success', message, 'bottom', 'center');
       },
       (error: HttpErrorResponse) => {
         this.sendingMyfLatLon = false;
         const message = this.myfHttpErrorMessage(error, 'MYF lat lon could not be sent.');
+        if (String(message).toLowerCase().indexOf('already sent') >= 0) {
+          this.myfLatLonSent = true;
+          Swal.fire('', 'Data Already Sent.', 'info');
+          return;
+        }
         this.showNotification('snackbar-danger', message, 'bottom', 'center');
       }
     );
   }
 
   sendMyfClosingData() {
-    if (!this.DutySlipID || this.sendingMyfClosingData) {
+    if (!this.DutySlipID || this.sendingMyfClosingData || !this.canSendMyfClosingDataOnClosingScreen) {
+      return;
+    }
+    if (this.myfClosingDataSent) {
+      Swal.fire('', 'Data Already Sent.', 'info');
       return;
     }
     this.sendingMyfClosingData = true;
-    this.clossingOneService.hasMyfLatLonSent(this.DutySlipID).subscribe(
-      (check) => {
-        const sent = !!(check && (check.hasMyfLatLonSent === true || check.HasMyfLatLonSent === true));
-        this.myfLatLonSent = sent || this.myfLatLonSent;
-        if (!this.myfLatLonSent) {
+    this.clossingOneService.hasMyfClosingDataSent(this.DutySlipID).subscribe(
+      (closingCheck) => {
+        const closingSent = !!(closingCheck && (closingCheck.hasMyfClosingDataSent === true || closingCheck.HasMyfClosingDataSent === true));
+        this.myfClosingDataSent = closingSent || this.myfClosingDataSent;
+        if (this.myfClosingDataSent) {
           this.sendingMyfClosingData = false;
-          Swal.fire('', 'Please send latitude and longitude data first.', 'warning');
+          Swal.fire('', 'Data Already Sent.', 'info');
           return;
         }
-        this.postMyfClosed();
+        this.clossingOneService.hasMyfLatLonSent(this.DutySlipID).subscribe(
+          (check) => {
+            const sent = !!(check && (check.hasMyfLatLonSent === true || check.HasMyfLatLonSent === true));
+            this.myfLatLonSent = sent || this.myfLatLonSent;
+            if (!this.myfLatLonSent) {
+              this.sendingMyfClosingData = false;
+              Swal.fire('', 'Please send latitude and longitude data first.', 'warning');
+              return;
+            }
+            this.postMyfClosed();
+          },
+          () => {
+            if (!this.myfLatLonSent) {
+              this.sendingMyfClosingData = false;
+              Swal.fire('', 'Please send latitude and longitude data first.', 'warning');
+              return;
+            }
+            this.postMyfClosed();
+          }
+        );
       },
       () => {
-        if (!this.myfLatLonSent) {
-          this.sendingMyfClosingData = false;
-          Swal.fire('', 'Please send latitude and longitude data first.', 'warning');
-          return;
-        }
-        this.postMyfClosed();
+        this.clossingOneService.hasMyfLatLonSent(this.DutySlipID).subscribe(
+          (check) => {
+            const sent = !!(check && (check.hasMyfLatLonSent === true || check.HasMyfLatLonSent === true));
+            this.myfLatLonSent = sent || this.myfLatLonSent;
+            if (!this.myfLatLonSent) {
+              this.sendingMyfClosingData = false;
+              Swal.fire('', 'Please send latitude and longitude data first.', 'warning');
+              return;
+            }
+            this.postMyfClosed();
+          },
+          () => {
+            if (!this.myfLatLonSent) {
+              this.sendingMyfClosingData = false;
+              Swal.fire('', 'Please send latitude and longitude data first.', 'warning');
+              return;
+            }
+            this.postMyfClosed();
+          }
+        );
       }
     );
   }
@@ -607,13 +699,20 @@ export class ClossingOneComponent implements OnInit, AfterViewInit, OnDestroy {
         this.sendingMyfClosingData = false;
         this.myfClosingDataSent = true;
         const message = (data && (data.message || data.Message)) || 'MYF closing data sent.';
+        if (String(message).toLowerCase().indexOf('already sent') >= 0) {
+          Swal.fire('', 'Data Already Sent.', 'info');
+          return;
+        }
         this.showNotification('snackbar-success', message, 'bottom', 'center');
         this.openMyfClosingKmCompare(data);
       },
       (error: HttpErrorResponse) => {
         this.sendingMyfClosingData = false;
         const message = this.myfHttpErrorMessage(error, 'MYF closing data could not be sent.');
-        if (message && message.toLowerCase().indexOf('latitude') >= 0) {
+        if (String(message).toLowerCase().indexOf('already sent') >= 0) {
+          this.myfClosingDataSent = true;
+          Swal.fire('', 'Data Already Sent.', 'info');
+        } else if (message && message.toLowerCase().indexOf('latitude') >= 0) {
           Swal.fire('', message, 'warning');
         } else {
           this.showNotification('snackbar-danger', message, 'bottom', 'center');

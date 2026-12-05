@@ -119,7 +119,10 @@ export class FormDialogComponent
       canReactivateBackDateReservation: [this.boolSelectValue(this.advanceTable.canReactivateBackDateReservation), boolReq],
       canEditDSAfterGoodForBilling: [this.boolSelectValue(this.advanceTable.canEditDSAfterGoodForBilling), boolReq],
       canEditAutoBilling: [this.normalizeBoolWithDefault(this.advanceTable.canEditAutoBilling, false), boolReq],
-      canBypassOTP: [this.normalizeBoolWithDefault(this.advanceTable.canBypassOTP, false), boolReq]
+      canBypassOTP: [this.normalizeBoolWithDefault(this.advanceTable.canBypassOTP, false), boolReq],
+      canSendDataToMisOnClosingScreen: [this.normalizeBoolWithDefault(this.advanceTable.canSendDataToMisOnClosingScreen, false), boolReq],
+      canSendMyfLatLonOnClosingScreen: [this.normalizeBoolWithDefault(this.advanceTable.canSendMyfLatLonOnClosingScreen, false), boolReq],
+      canSendMyfClosingDataOnClosingScreen: [this.normalizeBoolWithDefault(this.advanceTable.canSendMyfClosingDataOnClosingScreen, false), boolReq]
     });
   }
   submit() 
@@ -163,6 +166,9 @@ export class FormDialogComponent
       canEditDSAfterGoodForBilling: toBool(raw.canEditDSAfterGoodForBilling),
       canEditAutoBilling: toBool(raw.canEditAutoBilling),
       canBypassOTP: toBool(raw.canBypassOTP),
+      canSendDataToMisOnClosingScreen: toBool(raw.canSendDataToMisOnClosingScreen),
+      canSendMyfLatLonOnClosingScreen: toBool(raw.canSendMyfLatLonOnClosingScreen),
+      canSendMyfClosingDataOnClosingScreen: toBool(raw.canSendMyfClosingDataOnClosingScreen),
     };
   }
 

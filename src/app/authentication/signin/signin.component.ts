@@ -280,6 +280,18 @@ export class SigninComponent implements OnInit {
                   ? 'true'
                   : 'false'
               );
+              localStorage.setItem(
+                'canSendDataToMisOnClosingScreen',
+                String(employee.CanSendDataToMisOnClosingScreen ?? employee.canSendDataToMisOnClosingScreen ?? false)
+              );
+              localStorage.setItem(
+                'canSendMyfLatLonOnClosingScreen',
+                String(employee.CanSendMyfLatLonOnClosingScreen ?? employee.canSendMyfLatLonOnClosingScreen ?? false)
+              );
+              localStorage.setItem(
+                'canSendMyfClosingDataOnClosingScreen',
+                String(employee.CanSendMyfClosingDataOnClosingScreen ?? employee.canSendMyfClosingDataOnClosingScreen ?? false)
+              );
               this.calculateDaysLeft();
             }
           } else {

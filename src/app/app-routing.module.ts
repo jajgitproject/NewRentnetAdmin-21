@@ -646,6 +646,18 @@ const routes: Routes = [
       },
 
       {
+        path: 'gtrackGetKmsHistory',
+        loadChildren: () =>
+          import('./gtrackGetKmsHistory/gtrackGetKmsHistory.module').then(
+            (m) => m.GtrackGetKmsHistoryModule
+          ),
+        data: {
+          requiredPageKey: 'Get KMS History',
+          alternatePageKeys: ['gtrackGetKmsHistory', 'Get KMS History'],
+        },
+      },
+
+      {
         path: 'dynamicEInvoice',
         loadChildren: () =>
           import('./dynamicEInvoice/dynamicEInvoice.module').then(

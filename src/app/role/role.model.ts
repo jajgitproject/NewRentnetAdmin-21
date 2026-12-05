@@ -25,6 +25,9 @@ export class Role {
    canEditDSAfterGoodForBilling: boolean;
    canEditAutoBilling: boolean;
    canBypassOTP: boolean;
+   canSendDataToMisOnClosingScreen: boolean;
+   canSendMyfLatLonOnClosingScreen: boolean;
+   canSendMyfClosingDataOnClosingScreen: boolean;
 
   constructor(role) {
     {
@@ -70,6 +73,15 @@ export class Role {
        if (this.canBypassOTP === '') {
          this.canBypassOTP = false;
        }
+       this.canSendDataToMisOnClosingScreen = Role.toBoolOrEmpty(
+         role.canSendDataToMisOnClosingScreen ?? role.CanSendDataToMisOnClosingScreen
+       );
+       this.canSendMyfLatLonOnClosingScreen = Role.toBoolOrEmpty(
+         role.canSendMyfLatLonOnClosingScreen ?? role.CanSendMyfLatLonOnClosingScreen
+       );
+       this.canSendMyfClosingDataOnClosingScreen = Role.toBoolOrEmpty(
+         role.canSendMyfClosingDataOnClosingScreen ?? role.CanSendMyfClosingDataOnClosingScreen
+       );
 
     }
   }
