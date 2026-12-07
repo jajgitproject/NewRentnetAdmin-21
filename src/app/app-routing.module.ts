@@ -4036,6 +4036,14 @@ const routes: Routes = [
       },
 
       {
+        path: 'supplierEmailHistory',
+        loadChildren: () =>
+          import('./supplierEmailHistory/supplier-email-history.module').then(
+            (m) => m.SupplierEmailHistoryModule
+          )
+      },
+
+      {
         path: 'currentDesgination',
         loadChildren: () =>
           import('./currentDesgination/currentDesgination.module').then(

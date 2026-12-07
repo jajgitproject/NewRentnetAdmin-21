@@ -19,6 +19,7 @@ export class OrganizationalEntityStakeHolders {
    isResponsibleForChildEntities:Boolean;
    positionType:string;
    activationStatus: Boolean;
+   includeInSupplierEmailCC: Boolean;
    employee:string;
    desgination:string;
    userID:number;
@@ -37,6 +38,7 @@ export class OrganizationalEntityStakeHolders {
        this.isHOD = organizationalEntityStakeHolders.isHOD || '';
        this.isResponsibleForChildEntities = organizationalEntityStakeHolders.isResponsibleForChildEntities || '';
        this.activationStatus = organizationalEntityStakeHolders.activationStatus || '';
+       this.includeInSupplierEmailCC = organizationalEntityStakeHolders.includeInSupplierEmailCC || false;
        this.positionType = organizationalEntityStakeHolders.positionType || '';
        this.startDate=new Date();
        this.endDate=new Date();

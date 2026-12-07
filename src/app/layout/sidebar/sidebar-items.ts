@@ -2026,6 +2026,17 @@ export const ROUTES: RouteInfo[] = [
       },
 
       {
+        path: 'supplierEmailHistory',
+        title: 'Supplier Email History',
+        moduleName: 'supplierEmailHistory',
+        icon: 'fas fa-tachometer-alt',
+        class: '',
+        groupTitle: false,
+        submenu: [],
+        isAccess: false
+      },
+
+      {
         path: 'package',
         title: 'Package',
         moduleName: 'package',

@@ -44,6 +44,7 @@ import { PassengerInfoModule } from '../PassengerInfo/PassengerInfo.module';
 import { PassengerPlacardModule } from '../PassengerPlacard/PassengerPlacard.module';
 import { PasswordModule } from '../password/password.module';
 import { PassToSupplierModule } from '../passToSupplier/passToSupplier.module';
+import { SupplierEmailHistoryModule } from '../supplierEmailHistory/supplier-email-history.module';
 import { PickUpByExecutiveModule } from '../pickUpByExecutive/pickUpByExecutive.module';
 import { PickUpDetailShowModule } from '../pickUpDetailShow/pickUpDetailShow.module';
 import { PrintDutySlipModule } from '../PrintDutySlip/PrintDutySlip.module';
@@ -104,6 +105,7 @@ const CONTROL_PANEL_DIALOG_ENTRY_IMPORTS = [
   PassengerPlacardModule,
   PasswordModule,
   PassToSupplierModule,
+  SupplierEmailHistoryModule,
   PickUpByExecutiveModule,
   PickUpDetailShowModule,
   PrintDutySlipModule,

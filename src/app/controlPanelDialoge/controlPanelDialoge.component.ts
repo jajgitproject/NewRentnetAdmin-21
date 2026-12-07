@@ -48,6 +48,7 @@ import { KamInfoDialogComponent } from '../reservationDetails/dialogs/kam-info-d
 import { FormDialogSendEmsComponent } from '../sendEmsAndEmail/dialogs/form-dialog/form-dialog.component';
 import { PackageInfoComponent } from '../PackageInfo/PackageInfo.component';
 import { FormDialogComponent as PassToSupplierFormDialogComponent } from '../passToSupplier/dialogs/form-dialog/form-dialog.component';
+import { SupplierEmailHistoryDialogComponent } from '../supplierEmailHistory/supplier-email-history-dialog.component';
 import { FormDialogComponent as MessagingDialog } from '../reservationMessaging/dialogs/form-dialog/form-dialog.component';
 import { MTSFormDialogComponent } from '../mailSupplier/dialogs/form-dialog/form-dialog.component';
 import { PassengerInfoComponent } from '../PassengerInfo/PassengerInfo.component';
@@ -186,6 +187,7 @@ export class ControlPanelDialogeComponent {
 
   dataSourceForInterstateTax: InterstateTaxEntry[] | null;
   dataSourceForPassToSupplier: PassToSupplierModel | null;
+  ptsSupplierNameByReservation: Record<number, string> = {};
   public DutyPostPickUPCall: DutyPostPickUPCallModel | null;
   verifyDutyStatusAndCacellationStatus: any;
 
@@ -269,6 +271,7 @@ export class ControlPanelDialogeComponent {
         this.loadReactivatePermission();
         this.prefetchKamSummaries(list);
         this.loadUpsellStatus(reservationID);
+        this.loadPtsSupplierLabels(list);
         this.ngZone.run(() => {
           this.cdr.detectChanges();
         });
@@ -1142,9 +1145,38 @@ export class ControlPanelDialogeComponent {
         height: '85%',
         data:
         {
-          reservationID: reservationID
+          reservationID: reservationID,
+          reservationIds: [Number(reservationID)],
+          mode: 'MappedPassToSupplier',
+          usePassToSupplierMapping: true,
+          autoTagPassToSupplier: false,
         }
       });
+  }
+
+  openSupplierEmailHistory(reservationID: number): void {
+    this.dialog.open(SupplierEmailHistoryDialogComponent, {
+      width: '900px',
+      maxWidth: 'calc(100vw - 32px)',
+      autoFocus: false,
+      panelClass: 'supplier-email-history-dialog-panel',
+      data: { reservationId: reservationID },
+    });
+  }
+
+  private loadPtsSupplierLabels(rows: any[]): void {
+    (rows || []).forEach((row) => {
+      const reservationId = Number(row?.reservationID);
+      if (!reservationId) {
+        return;
+      }
+      this.passToSupplierService.getData(reservationId).subscribe((pts) => {
+        if (pts?.supplierName) {
+          this.ptsSupplierNameByReservation[reservationId] = pts.supplierName;
+          this.cdr.detectChanges();
+        }
+      });
+    });
   }
   PassengerInfo(item) {
     // const filtered = this.reservationInfo.filter(
