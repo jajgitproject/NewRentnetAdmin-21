@@ -23,7 +23,7 @@ export class InvoiceAttachDetachService {
     if (value === null || value === undefined) {
       return 'null';
     }
-    const text = String(value).trim();
+    const text = typeof value === 'string' ? value.trim() : String(value).trim();
     if (text === '' || text === 'null') {
       return 'null';
     }
@@ -61,8 +61,12 @@ export class InvoiceAttachDetachService {
   }
 
   private toIdQueryValue(value: any): string {
+    const text = String(value ?? '').trim();
+    if (text === '' || text === 'null' || text === '0') {
+      return '';
+    }
     const ids = this.parseIdList(value);
-    return ids.length ? ids.join('-') : '';
+    return ids.length ? ids.join('-') : text.replace(/[,;~\s]+/g, '-');
   }
 
   private idQueryParams(dutySlipId: any, reservationId: any): { params?: HttpParams } {
@@ -92,9 +96,10 @@ export class InvoiceAttachDetachService {
     SearchInvoiceNumberWithPrefix: string, SearchCustomerName: string, SearchBranch: string, SearchDutySlipID: string | number,
     SearchReservationID: string | number, SearchGSTType: string, SearchDutyFromDate: string, SearchDutyToDate: string,
     SearchPassengerName: string, SearchPassengerMobile: string, SearchPackageType: string, SearchPackage: string,
-    SearchDSStatus: string, SearchBillingStatus: boolean, PageNumber: number, coloumName: string, sortType: string): string {
+    SearchDSStatus: string, SearchBillingStatus: boolean, SearchVerifyDuty: boolean, SearchGoodForBilling: boolean,
+    PageNumber: number, coloumName: string, sortType: string): string {
     const resolvedInvoiceId = invoiceId && invoiceId > 0 ? invoiceId : 0;
-    return `${this.API_URL}/GetAllInvoiceAttachForEdit/${resolvedInvoiceId}/${this.toRouteParam(SearchInvoiceNumberWithPrefix)}/${this.toRouteParam(SearchCustomerName)}/${this.toRouteParam(SearchBranch)}/${this.toIdRouteParam(SearchDutySlipID)}/${this.toIdRouteParam(SearchReservationID)}/${this.toRouteParam(SearchGSTType)}/${this.toRouteParam(SearchDutyFromDate)}/${this.toRouteParam(SearchDutyToDate)}/${this.toRouteParam(SearchPassengerName)}/${this.toRouteParam(SearchPassengerMobile)}/${this.toRouteParam(SearchPackageType)}/${this.toRouteParam(SearchPackage)}/${this.toRouteParam(SearchDSStatus)}/${this.toRouteBoolParam(SearchBillingStatus)}/${PageNumber}/${encodeURIComponent(coloumName)}/${encodeURIComponent(sortType)}`;
+    return `${this.API_URL}/GetAllInvoiceAttachForEdit/${resolvedInvoiceId}/${this.toRouteParam(SearchInvoiceNumberWithPrefix)}/${this.toRouteParam(SearchCustomerName)}/${this.toRouteParam(SearchBranch)}/${this.toIdRouteParam(SearchDutySlipID)}/${this.toIdRouteParam(SearchReservationID)}/${this.toRouteParam(SearchGSTType)}/${this.toRouteParam(SearchDutyFromDate)}/${this.toRouteParam(SearchDutyToDate)}/${this.toRouteParam(SearchPassengerName)}/${this.toRouteParam(SearchPassengerMobile)}/${this.toRouteParam(SearchPackageType)}/${this.toRouteParam(SearchPackage)}/${this.toRouteParam(SearchDSStatus)}/${this.toRouteBoolParam(SearchBillingStatus)}/${this.toRouteBoolParam(SearchVerifyDuty)}/${this.toRouteBoolParam(SearchGoodForBilling)}/${PageNumber}/${encodeURIComponent(coloumName)}/${encodeURIComponent(sortType)}`;
   }
 
   /** CRUD METHODS */
@@ -121,21 +126,21 @@ export class InvoiceAttachDetachService {
  //---------- Edit ----------
   getTableDataForEdit(invoiceId: number, SearchInvoiceNumberWithPrefix:string,SearchCustomerName:string, SearchBranch:string,  SearchDutySlipID:string | number, SearchReservationID:string | number, SearchGSTType:string, SearchDutyFromDate:string, 
     SearchDutyToDate:string, SearchPassengerName:string, SearchPassengerMobile:string, SearchPackageType:string, SearchPackage:string, SearchDSStatus:string, 
-    SearchBillingStatus:boolean, PageNumber: number): Observable<any> {  
+    SearchBillingStatus:boolean, SearchVerifyDuty:boolean, SearchGoodForBilling:boolean, PageNumber: number): Observable<any> {  
     return this.httpClient.get(this.buildGetAllInvoiceAttachForEditPath(
       invoiceId, SearchInvoiceNumberWithPrefix, SearchCustomerName, SearchBranch, SearchDutySlipID, SearchReservationID, SearchGSTType,
       SearchDutyFromDate, SearchDutyToDate, SearchPassengerName, SearchPassengerMobile, SearchPackageType, SearchPackage,
-      SearchDSStatus, SearchBillingStatus, this.ALL_ROWS_PAGE, 'DutySlipID', 'Descending'),
+      SearchDSStatus, SearchBillingStatus, SearchVerifyDuty, SearchGoodForBilling, this.ALL_ROWS_PAGE, 'DutySlipID', 'Descending'),
       this.idQueryParams(SearchDutySlipID, SearchReservationID));
   }
 
   getTableDataSortForEdit(invoiceId: number, SearchInvoiceNumberWithPrefix:string,SearchCustomerName:string, SearchBranch:string,  SearchDutySlipID:string | number, SearchReservationID:string | number, SearchGSTType:string, SearchDutyFromDate:string, 
     SearchDutyToDate:string, SearchPassengerName:string, SearchPassengerMobile:string, SearchPackageType:string, SearchPackage:string, SearchDSStatus:string, 
-    SearchBillingStatus:boolean, PageNumber: number, coloumName: string, sortType: string): Observable<any> {
+    SearchBillingStatus:boolean, SearchVerifyDuty:boolean, SearchGoodForBilling:boolean, PageNumber: number, coloumName: string, sortType: string): Observable<any> {
     return this.httpClient.get(this.buildGetAllInvoiceAttachForEditPath(
       invoiceId, SearchInvoiceNumberWithPrefix, SearchCustomerName, SearchBranch, SearchDutySlipID, SearchReservationID, SearchGSTType,
       SearchDutyFromDate, SearchDutyToDate, SearchPassengerName, SearchPassengerMobile, SearchPackageType, SearchPackage,
-      SearchDSStatus, SearchBillingStatus, this.ALL_ROWS_PAGE, coloumName, sortType),
+      SearchDSStatus, SearchBillingStatus, SearchVerifyDuty, SearchGoodForBilling, this.ALL_ROWS_PAGE, coloumName, sortType),
       this.idQueryParams(SearchDutySlipID, SearchReservationID));
   }
 
