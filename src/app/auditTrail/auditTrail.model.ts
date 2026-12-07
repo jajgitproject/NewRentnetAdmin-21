@@ -18,6 +18,7 @@ export interface AuditTrailEvent {
   userDisplayName: string | null;
   oldDriver?: string | null;
   newDriver?: string | null;
+  verifyDuty?: string | null;
   beforeJson?: string;
   afterJson?: string;
   changedFields?: AuditChangedField[];

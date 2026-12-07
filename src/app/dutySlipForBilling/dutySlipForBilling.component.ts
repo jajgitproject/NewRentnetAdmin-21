@@ -71,6 +71,8 @@ export class DutySlipForBillingComponent implements OnInit, AfterViewInit, OnCha
   @Input() invoiceDutyMaxTotalRunningHours: number | null = null;
   @Input() invoiceDutyMaxTotalRunningMinutes: number | null = null;
   @Input() invoiceDutyMaxTotalRunningSeconds: number | null = null;
+  /** When true (Closing One only), log successful/failed Verify Duty outcomes — not clicks or unchecks. */
+  @Input() enableVerifyDutyOutcomeLog = false;
   @Output() dataSaved: EventEmitter<void> = new EventEmitter();
   @Output() dutyStatusChanged = new EventEmitter<{verifyDuty: boolean, goodForBilling: boolean,message: string, invoiceCalculated?: boolean}>();
   //@Output() dutyMessage = new EventEmitter<string>();
@@ -146,6 +148,9 @@ export class DutySlipForBillingComponent implements OnInit, AfterViewInit, OnCha
    'goodForBilling',
  ];
  advanceTableBH : BillingHistory | null;
+ private pendingVerifyDutyOutcomeLog = false;
+ /** Run calculate bill only after SaveBillingHistory succeeds for a verify check. */
+ private pendingCalculateBillAfterVerify = false;
  CustomerSignatureImage :string = null;
  signatureDriverUrl: string = null;
  signatureProdUrl: string = null;
@@ -1566,6 +1571,79 @@ export class DutySlipForBillingComponent implements OnInit, AfterViewInit, OnCha
     return true;
   }
 
+  private getDutySlipEditBlockReason(options?: { skipGfbLock?: boolean }): string | null {
+    if (this.isEInvoiceBlockingEdits) {
+      return 'E-Invoice (IRN) is already generated and active. Changes are not allowed.';
+    }
+    if (!options?.skipGfbLock && this.isGoodForBillingBlockingEdits) {
+      return 'Duty slip is marked Good for Billing. Your role is not allowed to make changes.';
+    }
+    return null;
+  }
+
+  private getVerifyDutyOutcomeDutySlipId(): number | null {
+    const dutySlipId = this.DutySlipID
+      ?? this.advanceTableForm?.get('dutySlipID')?.value
+      ?? this.advanceTableClosingOne?.closingDutySlipModel?.dutySlipID;
+    const parsed = Number(dutySlipId);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+  }
+
+  private getVerifyDutyOutcomeReservationId(): number | null {
+    const reservationId = this.advanceTableClosingOne?.closingDutySlipModel?.reservationID
+      ?? this.advanceTableClosingOne?.closingReservationForPickupDataModel?.reservationID;
+    const parsed = Number(reservationId);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+  }
+
+  private extractApiErrorMessage(error: any): string {
+    const message = error?.error?.message ?? error?.message;
+    if (typeof message === 'string' && message.trim()) {
+      return message.trim();
+    }
+    return 'Verify Duty could not be saved.';
+  }
+
+  private logVerifyDutyFailure(reason: string): void {
+    if (!this.enableVerifyDutyOutcomeLog) {
+      return;
+    }
+    const dutySlipID = this.getVerifyDutyOutcomeDutySlipId();
+    const trimmedReason = (reason ?? '').trim();
+    if (!dutySlipID || !trimmedReason) {
+      return;
+    }
+    this.dutySlipForBillingService.logVerifyDutyOutcome({
+      dutySlipID,
+      reservationID: this.getVerifyDutyOutcomeReservationId(),
+      userID: this._generalService.getUserID(),
+      outcome: 'Failure',
+      failureReason: trimmedReason,
+      source: 'ClosingOne'
+    }).subscribe({ error: () => undefined });
+  }
+
+  private logVerifyDutySuccess(): void {
+    if (!this.enableVerifyDutyOutcomeLog) {
+      return;
+    }
+    const dutySlipID = this.getVerifyDutyOutcomeDutySlipId();
+    if (!dutySlipID) {
+      return;
+    }
+    this.dutySlipForBillingService.logVerifyDutyOutcome({
+      dutySlipID,
+      reservationID: this.getVerifyDutyOutcomeReservationId(),
+      userID: this._generalService.getUserID(),
+      outcome: 'Success',
+      source: 'ClosingOne'
+    }).subscribe({ error: () => undefined });
+  }
+
+  private completeVerifyDutyOutcomeAttempt(): void {
+    this.pendingVerifyDutyOutcomeLog = false;
+  }
+
   applyExternalEInvoiceState(state: { hasActiveEInvoice: boolean; hasActiveInvoice?: boolean; irn?: string | null }): void {
     this.hasActiveEInvoice = state.hasActiveEInvoice === true;
     if (state.hasActiveInvoice !== undefined) {
@@ -2333,11 +2411,16 @@ export class DutySlipForBillingComponent implements OnInit, AfterViewInit, OnCha
   onVDChange(event: any) {
     
   if (this.isAutoBillingFlagsLocked) {
+    const lockReason =
+      'Verify Duty / Good for Billing are locked for app-triggered auto billing. Your role is not allowed to change them.';
     Swal.fire('', 'Verify Duty / Good for Billing are locked for app-triggered auto billing.', 'warning');
     this.advanceTableForm.patchValue({
       verifyDuty: this.advanceTableClosingOne?.closingDutySlipForBillingModel?.verifyDuty
     });
     this.syncVerifyDutyAndGoodForBillingState();
+    if (event?.checked === true) {
+      this.logVerifyDutyFailure(lockReason);
+    }
     return;
   }
 
@@ -2350,12 +2433,15 @@ export class DutySlipForBillingComponent implements OnInit, AfterViewInit, OnCha
   if (isChecked) {
     if (!this.validateClosureTypeSelected()) {
       this.advanceTableForm.patchValue({ verifyDuty: false });
+      this.logVerifyDutyFailure(
+        'Please select closing source (Driver / App / GPS / Manual KM).'
+      );
       return;
     }
     if (!this.disputeAdvanceTable || this.disputeAdvanceTable.length === 0) {
       // No disputes, allow verify duty
+      this.pendingCalculateBillAfterVerify = true;
       this.setVerifyDuty(true, "Checked");
-      this.CalculateBillForVerifyDuty();
     } else {
       // Disputes exist: all approvalStatus must be true
       const allApproved = this.disputeAdvanceTable.every(
@@ -2363,8 +2449,8 @@ export class DutySlipForBillingComponent implements OnInit, AfterViewInit, OnCha
       );
 
       if (allApproved) {
+        this.pendingCalculateBillAfterVerify = true;
         this.setVerifyDuty(true, "Checked");
-        this.CalculateBillForVerifyDuty();
       }
        else {
         // Show alert and revert checkbox
@@ -2375,6 +2461,9 @@ export class DutySlipForBillingComponent implements OnInit, AfterViewInit, OnCha
 
         // Revert checkbox in form
         this.advanceTableForm.patchValue({ verifyDuty: false });
+        this.logVerifyDutyFailure(
+          'Unapproved disputes must be approved before Verify Duty.'
+        );
       }
     }
   } else {
@@ -2408,6 +2497,10 @@ setVerifyDuty(value: boolean, details: string) {
   }
   if (!value) {
     this.readyForBulkGfb = false;
+    this.pendingVerifyDutyOutcomeLog = false;
+    this.pendingCalculateBillAfterVerify = false;
+  } else if (this.enableVerifyDutyOutcomeLog) {
+    this.pendingVerifyDutyOutcomeLog = true;
   }
   this.SaveDataInBillingHistory();
 }
@@ -2438,6 +2531,14 @@ public resetVerificationForEcoStateChange(): void {
   SaveDataInBillingHistory(options?: { skipGfbLock?: boolean })
   {
     if (!this.guardDutySlipEdit(options)) {
+      if (this.pendingVerifyDutyOutcomeLog) {
+        const blockReason = this.getDutySlipEditBlockReason(options);
+        if (blockReason) {
+          this.logVerifyDutyFailure(blockReason);
+        }
+        this.completeVerifyDutyOutcomeAttempt();
+      }
+      this.revertVerifyDutyAfterFailedSave();
       return;
     }
     if (!this.showCalculateBillOverlay) {
@@ -2474,19 +2575,67 @@ public resetVerificationForEcoStateChange(): void {
           'center'
         );
       }
+      if (this.pendingVerifyDutyOutcomeLog) {
+        const verifyActionDetails = this.advanceTableBH?.actionDetails ?? response?.actionDetails;
+        const isVerifyCheck =
+          actionTaken === 'Verify Duty' && verifyActionDetails === 'Checked';
+        if (isVerifyCheck) {
+          // Server confirms persisted Verify Duty flag; do not trust the echoed request body alone.
+          this.logVerifyDutySuccess();
+        }
+        this.completeVerifyDutyOutcomeAttempt();
+      }
+      if (this.pendingCalculateBillAfterVerify) {
+        const verifyActionDetails = this.advanceTableBH?.actionDetails ?? response?.actionDetails;
+        const actionTakenVerify = response?.actionTaken ?? this.advanceTableBH?.actionTaken;
+        const isVerifyCheck =
+          actionTakenVerify === 'Verify Duty' && verifyActionDetails === 'Checked';
+        this.pendingCalculateBillAfterVerify = false;
+        if (isVerifyCheck) {
+          this.CalculateBillForVerifyDuty();
+        }
+      }
     },
     error =>
     {
       if (!this.showCalculateBillOverlay) {
         this.showSpinnerForVDGB = false;
       }
-      this.showNotification(
-        'snackbar-danger',
-        'Operation Failed...!!!',
-        'bottom',
-        'center'
-      );
+      const apiMessage = this.extractApiErrorMessage(error);
+      if (this.pendingVerifyDutyOutcomeLog) {
+        this.logVerifyDutyFailure(apiMessage);
+        this.completeVerifyDutyOutcomeAttempt();
+      }
+      this.revertVerifyDutyAfterFailedSave();
+      const actionTaken = this.advanceTableBH?.actionTaken;
+      if (actionTaken === 'Verify Duty') {
+        this.showNotification(
+          'snackbar-danger',
+          apiMessage,
+          'bottom',
+          'center'
+        );
+      } else {
+        this.showNotification(
+          'snackbar-danger',
+          'Operation Failed...!!!',
+          'bottom',
+          'center'
+        );
+      }
     })
+  }
+
+  private revertVerifyDutyAfterFailedSave(): void {
+    if (!this.pendingCalculateBillAfterVerify) {
+      return;
+    }
+    this.pendingCalculateBillAfterVerify = false;
+    this.advanceTableForm.patchValue({ verifyDuty: false });
+    if (this.advanceTableClosingOne?.closingDutySlipForBillingModel) {
+      this.advanceTableClosingOne.closingDutySlipForBillingModel.verifyDuty = false;
+    }
+    this.syncVerifyDutyAndGoodForBillingState();
   }
 
    showNotification(colorName, text, placementFrom, placementAlign) {
