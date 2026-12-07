@@ -66,6 +66,7 @@ export class Customer {
       showBillingInApp:boolean;
       geocage:boolean;
       showOdometerFromZero:boolean;
+      showRatesOnB2B:boolean;
       isAppBasedCustomer:string;
   constructor(customer) {
     {
@@ -129,6 +130,7 @@ export class Customer {
        this.showBillingInApp = customer.showBillingInApp ?? false;
        this.geocage = customer.geocage ?? false;
        this.showOdometerFromZero = customer.showOdometerFromZero ?? customer.ShowOdometerFromZero ?? false;
+       this.showRatesOnB2B = customer.showRatesOnB2B ?? customer.ShowRatesOnB2B ?? false;
        this.isAppBasedCustomer = customer.isAppBasedCustomer ?? customer.IsAppBasedCustomer ?? 'No';
     }
   }

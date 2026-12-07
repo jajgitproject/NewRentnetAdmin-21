@@ -949,6 +949,7 @@ getBusinessTypeID(businessTypeID: any)
       showBillingInApp: [this.advanceTable.showBillingInApp ?? false],
       geocage: [this.advanceTable.geocage ?? false],
       showOdometerFromZero: [this.advanceTable.showOdometerFromZero ?? false],
+      showRatesOnB2B: [this.advanceTable.showRatesOnB2B ?? false],
       isAppBasedCustomer: [
         this.resolveIsAppBasedCustomerYesNo(this.advanceTable.isAppBasedCustomer)
       ],
