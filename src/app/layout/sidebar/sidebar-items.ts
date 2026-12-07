@@ -202,6 +202,19 @@ export const ROUTES: RouteInfo[] = [
       },
 
       {
+        path: 'sendFailureEventsData',
+        title: 'Send Failure Events Data',
+        pageKey: 'Send Failure Events Data',
+        moduleName: 'sendFailureEventsData',
+        alternateAccessPageKeys: ['sendFailureEventsData', 'Send Failure Events Data'],
+        icon: 'fas fa-paper-plane',
+        class: '',
+        groupTitle: false,
+        submenu: [],
+        isAccess: false
+      },
+
+      {
         path: 'addB2CServiceLocation',
         title: 'Add B2C Service Location',
         moduleName: 'addB2CServiceLocation',

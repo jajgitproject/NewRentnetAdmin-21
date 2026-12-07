@@ -1,0 +1,147 @@
+<section class="content br-page">
+  <div class="container-fluid">
+    <div class="br-header">
+      <div class="br-header-left">
+        <ul class="br-breadcrumb">
+          <li>
+            <a routerLink="/dashboard/main">Home</a>
+            <span class="br-breadcrumb-sep">&gt;</span>
+            <span>Admin</span>
+            <span class="br-breadcrumb-sep">&gt;</span>
+            <span>Send Failure Events Data</span>
+          </li>
+        </ul>
+        <h2 class="br-title">Send Failure Events Data</h2>
+      </div>
+      <button type="button" class="br-collapse-btn" (click)="toggleFilters()">
+        {{ filtersCollapsed ? 'Expand Filters' : 'Collapse Filters' }}
+        <mat-icon>{{ filtersCollapsed ? 'expand_more' : 'expand_less' }}</mat-icon>
+      </button>
+    </div>
+
+    <div class="br-filter-card" *ngIf="!filtersCollapsed">
+      <div class="br-filter-bar">
+        <mat-form-field class="br-field br-field-date" appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Pickup Date</mat-label>
+          <mat-date-range-input [rangePicker]="pickupRangePicker">
+            <input matStartDate [(ngModel)]="pickupDateFrom" placeholder="From" />
+            <input matEndDate [(ngModel)]="pickupDateTo" placeholder="To" />
+          </mat-date-range-input>
+          <mat-datepicker-toggle matIconPrefix [for]="pickupRangePicker"></mat-datepicker-toggle>
+          <mat-date-range-picker #pickupRangePicker></mat-date-range-picker>
+        </mat-form-field>
+
+        <mat-form-field class="br-field" appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Customer Name</mat-label>
+          <input
+            type="text"
+            matInput
+            [matAutocomplete]="autoCustomer"
+            [formControl]="customerNameControl"
+            (input)="onCustomerInput($any($event.target).value)"
+          />
+          <mat-autocomplete #autoCustomer="matAutocomplete">
+            <mat-option *ngFor="let option of customerOptions" [value]="option">
+              {{ option }}
+            </mat-option>
+          </mat-autocomplete>
+        </mat-form-field>
+
+        <mat-form-field class="br-field" appearance="outline" subscriptSizing="dynamic">
+          <mat-label>TRN</mat-label>
+          <mat-icon matIconPrefix>show_chart</mat-icon>
+          <input matInput [(ngModel)]="searchTrn" />
+        </mat-form-field>
+
+        <mat-form-field class="br-field" appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Eco Booking No.</mat-label>
+          <mat-icon matIconPrefix>badge</mat-icon>
+          <input matInput [(ngModel)]="searchEcoBookingNo" />
+        </mat-form-field>
+      </div>
+
+      <div class="br-filter-actions">
+        <button mat-flat-button color="primary" class="br-btn-search" (click)="searchData()" [disabled]="loading">
+          <mat-icon>search</mat-icon>
+          Search
+        </button>
+        <button mat-stroked-button type="button" class="br-btn-reset" (click)="resetFilters()">
+          <mat-icon>refresh</mat-icon>
+          Reset
+        </button>
+      </div>
+    </div>
+
+    <div class="br-table-card">
+      <div class="br-table-toolbar">
+        <span class="br-booking-count">Bookings: {{ totalCount }}</span>
+        <button mat-icon-button type="button" matTooltip="Refresh" (click)="loadData()" [disabled]="loading">
+          <mat-icon>refresh</mat-icon>
+        </button>
+      </div>
+
+      <div class="table-loading" *ngIf="loading">
+        <mat-spinner diameter="40"></mat-spinner>
+      </div>
+
+      <div class="responsive_table" *ngIf="!loading">
+        <table mat-table [dataSource]="dataSource" class="mat-cell">
+          <ng-container matColumnDef="travelRequestNo">
+            <mat-header-cell *matHeaderCellDef>Travel Request No.</mat-header-cell>
+            <mat-cell *matCellDef="let row">{{ row.customerTravelRequestNumber || 'N/A' }}</mat-cell>
+          </ng-container>
+
+          <ng-container matColumnDef="reservationNo">
+            <mat-header-cell *matHeaderCellDef>Reservation No.</mat-header-cell>
+            <mat-cell *matCellDef="let row">{{ row.reservationID || 'N/A' }}</mat-cell>
+          </ng-container>
+
+          <ng-container matColumnDef="customerName">
+            <mat-header-cell *matHeaderCellDef>Customer Name</mat-header-cell>
+            <mat-cell *matCellDef="let row">{{ row.customerName || 'N/A' }}</mat-cell>
+          </ng-container>
+
+          <ng-container matColumnDef="pickupDateTime">
+            <mat-header-cell *matHeaderCellDef>Pickup Date &amp; Time</mat-header-cell>
+            <mat-cell *matCellDef="let row">{{ formatPickup(row) }}</mat-cell>
+          </ng-container>
+
+          <ng-container matColumnDef="failureReason">
+            <mat-header-cell *matHeaderCellDef>Status</mat-header-cell>
+            <mat-cell *matCellDef="let row">
+              <span class="badge-missing" *ngIf="row.failureReason === 'Missing'">Missing</span>
+              <span class="badge-failed" *ngIf="row.failureReason === 'Failed'">Failed</span>
+            </mat-cell>
+          </ng-container>
+
+          <ng-container matColumnDef="actions">
+            <mat-header-cell *matHeaderCellDef>Action</mat-header-cell>
+            <mat-cell *matCellDef="let row">
+              <button
+                mat-stroked-button
+                color="primary"
+                type="button"
+                (click)="send(row)"
+                [disabled]="sendingId === row.integrationRequestID"
+              >
+                Send
+              </button>
+              <button mat-stroked-button type="button" (click)="view(row)">View</button>
+            </mat-cell>
+          </ng-container>
+
+          <mat-header-row *matHeaderRowDef="displayedColumns"></mat-header-row>
+          <mat-row *matRowDef="let row; columns: displayedColumns"></mat-row>
+        </table>
+
+        <p *ngIf="!dataSource.length" class="no-data">Run Search to load bookings with failed or missing acceptance events.</p>
+      </div>
+
+      <div class="pager" *ngIf="totalCount > pageSize">
+        <button mat-stroked-button type="button" (click)="previousPage()" [disabled]="pageNumber === 0">Previous</button>
+        <span>Page {{ pageNumber + 1 }}</span>
+        <button mat-stroked-button type="button" (click)="nextPage()" [disabled]="(pageNumber + 1) * pageSize >= totalCount">Next</button>
+      </div>
+    </div>
+  </div>
+</section>

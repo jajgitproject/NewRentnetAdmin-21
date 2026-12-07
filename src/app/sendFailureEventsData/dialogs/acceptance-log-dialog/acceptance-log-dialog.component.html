@@ -1,0 +1,39 @@
+<h2 mat-dialog-title class="dialog-header d-flex justify-content-between align-items-center">
+  <span>
+    Acceptance Event Log
+    <ng-container *ngIf="reservationID">
+      (Reservation: {{ reservationID }} | TR: {{ travelRequestNo || 'N/A' }})
+    </ng-container>
+  </span>
+  <button mat-icon-button type="button" (click)="dialogRef.close()">
+    <mat-icon>close</mat-icon>
+  </button>
+</h2>
+
+<div mat-dialog-content>
+  <div *ngIf="loading" class="loading-row">
+    <mat-spinner diameter="36"></mat-spinner>
+  </div>
+
+  <ng-container *ngIf="!loading">
+    <p *ngIf="!logs.length" class="empty-msg">No acceptance event logs found for this booking.</p>
+
+    <div class="log-card" *ngFor="let item of logs">
+      <div class="log-card-header">
+        <span>{{ item.eventName }} — {{ item.aggregator }}</span>
+        <span [ngClass]="getStatusClass(item.eventStatus)">{{ item.eventStatus || 'N/A' }}</span>
+        <span>{{ item.sendDateTime | date:'dd/MM/yyyy HH:mm:ss' }}</span>
+      </div>
+      <div class="log-card-body">
+        <div class="half">
+          <div class="section-title">Request</div>
+          <pre class="json-box">{{ parseJson(item.request) | json }}</pre>
+        </div>
+        <div class="half">
+          <div class="section-title">Response</div>
+          <pre class="json-box">{{ parseJson(item.response) | json }}</pre>
+        </div>
+      </div>
+    </div>
+  </ng-container>
+</div>

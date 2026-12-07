@@ -106,6 +106,18 @@ const routes: Routes = [
         },
       },
 
+       {
+        path: 'sendFailureEventsData',
+        loadChildren: () =>
+          import('./sendFailureEventsData/sendFailureEventsData.module').then(
+            (m) => m.SendFailureEventsDataModule
+          ),
+        data: {
+          requiredPageKey: 'Send Failure Events Data',
+          alternatePageKeys: ['sendFailureEventsData', 'Send Failure Events Data']
+        }
+      },
+
       {
         path: 'integrationLogDetail',
         loadChildren: () =>
