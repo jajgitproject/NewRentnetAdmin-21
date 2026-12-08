@@ -35,14 +35,12 @@ export class ClosingModel {
       closingModel.ClosingDutySlipModel ??
       {};
 
-    // Prefer billing flags; fall back to DutySlip flags (both tables are updated by BillingHistoryProc).
+    // Good for Billing stays checked when either table stored 1.
     const billingWithFallback = {
       ...billingRaw,
       goodForBilling:
-        billingRaw.goodForBilling ??
-        billingRaw.GoodForBilling ??
-        dutySlipRaw.goodForBilling ??
-        dutySlipRaw.GoodForBilling,
+        ClosingDutySlipForBillingModel.toBool(billingRaw.goodForBilling ?? billingRaw.GoodForBilling)
+        || ClosingDutySlipForBillingModel.toBool(dutySlipRaw.goodForBilling ?? dutySlipRaw.GoodForBilling),
       verifyDuty:
         billingRaw.verifyDuty ??
         billingRaw.VerifyDuty ??
