@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { Component, ElementRef, Inject, Input, OnInit, ViewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, Inject, Input, OnInit, ViewChild } from '@angular/core';
 import { ReservationLocationTransferLogService } from './reservationLocationTransferLog.service';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
@@ -35,7 +35,9 @@ export class ReservationLocationTransferLogComponent implements OnInit {
     'status',
     'actions'
   ];
-  dataSource: ReservationLocationTransferLogModel[] | null;
+  dataSource: ReservationLocationTransferLogModel[] = [];
+  historyLoading = true;
+  historyLoadError = '';
   bankID: number;
   advanceTable: ReservationLocationTransferLogModel | null;
   SearchReservationLocationTransferLog: string = '';
@@ -57,12 +59,12 @@ export class ReservationLocationTransferLogComponent implements OnInit {
     public reservationLocationTransferLogService: ReservationLocationTransferLogService,
     private snackBar: MatSnackBar,
     public _generalService: GeneralService,
+    private cdr: ChangeDetectorRef,
     @Inject(MAT_DIALOG_DATA) public data: any
   ) 
   {
     this.dialogTitle = 'Transfer Location History';
-    this.ReservationID = data.reservationID;
-  
+    this.ReservationID = data?.reservationID;
   }
   @ViewChild(MatPaginator, { static: true }) paginator: MatPaginator;
   @ViewChild(MatSort, { static: true }) sort: MatSort;
@@ -72,8 +74,35 @@ export class ReservationLocationTransferLogComponent implements OnInit {
   contextMenuPosition = { x: '0px', y: '0px' };
   ngOnInit() 
   {
+    this.ReservationID = Number(this.ReservationID ?? this.reservationID ?? this.data?.reservationID);
+    if (!this.ReservationID) {
+      this.historyLoading = false;
+      this.historyLoadError = 'Reservation is missing. Cannot load transfer history.';
+      this.cdr.detectChanges();
+      return;
+    }
+    if (this.data?.deferLoad) {
+      this.SubscribeUpdateService();
+      return;
+    }
     this.loadData();
     this.SubscribeUpdateService();
+  }
+
+  completeHistoryLoad(rows: any, err?: unknown): void {
+    if (err) {
+      const httpErr = err as HttpErrorResponse;
+      this.historyLoadError =
+        typeof httpErr?.error === 'string' && httpErr.error.trim()
+          ? httpErr.error.trim()
+          : 'Could not load transfer history. Check that the API is running and you are logged in.';
+      this.dataSource = [];
+    } else {
+      this.dataSource = Array.isArray(rows) ? rows : [];
+      this.historyLoadError = '';
+    }
+    this.historyLoading = false;
+    this.cdr.detectChanges();
   }
 
   refresh() 
@@ -142,14 +171,25 @@ shouldShowDeleteButton(item: any): boolean {
   
   public loadData() 
   {
-      this.reservationLocationTransferLogService.getTableData(this.ReservationID).subscribe
-      (
-        data =>   
-        {
-          this.dataSource = data;
+      this.historyLoading = true;
+      this.historyLoadError = '';
+      this.cdr.detectChanges();
+      const loadTimeout = setTimeout(() => {
+        if (this.historyLoading) {
+          this.completeHistoryLoad([], new HttpErrorResponse({ error: 'Request timed out while loading transfer history.' }));
+        }
+      }, 60000);
+
+      this.reservationLocationTransferLogService.getTableData(this.ReservationID).subscribe({
+        next: (data) => {
+          clearTimeout(loadTimeout);
+          this.completeHistoryLoad(data);
         },
-        (error: HttpErrorResponse) => { this.dataSource = null;}
-      );
+        error: (err) => {
+          clearTimeout(loadTimeout);
+          this.completeHistoryLoad([], err);
+        },
+      });
   }
 
   showNotification(colorName, text, placementFrom, placementAlign) {

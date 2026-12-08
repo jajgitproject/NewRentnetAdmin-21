@@ -3418,14 +3418,17 @@ openDropOffByExectiveGPS(item: any)
    }
 
   //--------- Transfer Location Popup ----------
-  TransferLocation(reservationID:number,i:any)
+  TransferLocation(reservationID:number,i:any,item?: any)
   {
     const dialogRef = this.dialog.open(FormDialogComponentTransferLocation, 
     {
       data: 
       {
         reservationID:reservationID,     
-        action: 'edit'
+        action: 'edit',
+        transferedLocationID: item?.transferedLocationID,
+        transferedLocation: item?.transferedLocation,
+        allotmentStatus: item?.allotmentStatus,
       }
     });
     dialogRef.afterClosed().subscribe((res: any) => {
@@ -3436,13 +3439,18 @@ openDropOffByExectiveGPS(item: any)
   //---------- Transfer Location History ----------
   TransferLocationHistory(reservationID:number) 
   {
-    this.dialog.open(ReservationLocationTransferLogComponent, 
+    const dialogRef = this.dialog.open(ReservationLocationTransferLogComponent, 
     {
       width: '500px',
       data: 
       {
-        reservationID:reservationID, 
+        reservationID:reservationID,
+        deferLoad: true,
       }
+    });
+    this.reservationLocationTransferLogService.getTableData(reservationID).subscribe({
+      next: (rows) => dialogRef.componentInstance?.completeHistoryLoad(rows),
+      error: (err) => dialogRef.componentInstance?.completeHistoryLoad([], err),
     });
   }
 

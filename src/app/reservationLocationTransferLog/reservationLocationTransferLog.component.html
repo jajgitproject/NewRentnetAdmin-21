@@ -12,13 +12,22 @@
     <mat-icon class="small-close-icon">close</mat-icon>
   </button>
 </div>
-<div *ngIf="!dataSource" class="alert alert-primary" style="background-color:#E8E8E8; text-align: center;width: 100%;margin-top: 10px;">
-  No Records Found
-</div>
 
-<ng-container *ngIf="dataSource !== undefined">
-  <mat-dialog-content class="mat-typography">
-  <ng-container  *ngFor="let dataSourceDetails of dataSource" >
+<mat-dialog-content class="mat-typography transfer-location-history-content">
+  <div *ngIf="historyLoading" class="alert alert-primary history-status">
+    Loading...
+  </div>
+
+  <div *ngIf="!historyLoading && !dataSource.length && !historyLoadError" class="alert alert-primary history-status">
+    No Records Found
+  </div>
+
+  <div *ngIf="!historyLoading && historyLoadError" class="alert alert-warning history-status">
+    {{ historyLoadError }}
+  </div>
+
+  <ng-container *ngIf="!historyLoading && dataSource.length">
+  <ng-container *ngFor="let dataSourceDetails of dataSource">
   <mat-card >
     <mat-card-content>
       
@@ -36,11 +45,11 @@
       <div class="row">
         <div class="col-xl-6 col-lg-6 col-md-12 col-sm-12 mb-2">
           <span class="TDValueBold">Transfer Location Date</span> <br />
-          <span class="TDValue"> {{ (dataSourceDetails?.transferDate | date: 'dd-MM-yyyy') || 'N/A' }}</span> 
+          <span class="TDValue"> {{ dataSourceDetails?.transferDateDisplay || 'N/A' }}</span> 
         </div>
         <div class="col-xl-6 col-lg-6 col-md-12 col-sm-12 mb-2">
           <span class="TDValueBold">Transfer Location Time</span> <br />
-          <span class="TDValue"> {{ (dataSourceDetails?.transferTime | date:'HH:mm:ss') || 'N/A' }}</span> 
+          <span class="TDValue"> {{ dataSourceDetails?.transferTimeDisplay || 'N/A' }}</span> 
         </div>
       </div>
       <div class="row">
@@ -59,4 +68,6 @@
    
   <br>
   
-</ng-container>
+  </ng-container>
+  </ng-container>
+</mat-dialog-content>

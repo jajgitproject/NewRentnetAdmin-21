@@ -788,14 +788,19 @@ export class ControlPanelDialogeComponent {
 
   //---------- Transfer Location History ----------
   TransferLocationHistory(reservationID: number) {
-    this.dialog.open(ReservationLocationTransferLogComponent,
+    const dialogRef = this.dialog.open(ReservationLocationTransferLogComponent,
       {
         width: '500px',
         data:
         {
           reservationID: reservationID,
+          deferLoad: true,
         }
       });
+    this.reservationLocationTransferLogService.getTableData(reservationID).subscribe({
+      next: (rows) => dialogRef.componentInstance?.completeHistoryLoad(rows),
+      error: (err) => dialogRef.componentInstance?.completeHistoryLoad([], err),
+    });
   }
 
   //---------- Transfer Location Data ----------

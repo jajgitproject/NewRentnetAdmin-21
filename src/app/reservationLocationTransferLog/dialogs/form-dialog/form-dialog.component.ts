@@ -57,7 +57,6 @@ export class FormDialogComponent
   {
         // Set the defaults
         this.action = data.action;
-        console.log(data)
         if (this.action === 'edit') 
         {
           //this.dialogTitle ='Reservation Location Transfer';       
@@ -99,6 +98,7 @@ export class FormDialogComponent
   {
     if(this.action === 'edit')
     {
+      this.applyCurrentTransferFromLocation();
       this.GetTransferedByEmployee();
       this.InitTransferToLocation();
       this.advanceTableForm?.controls["transferDate"].disable();
@@ -220,33 +220,51 @@ InitTransferToLocation() {
     return isValid ? null : { 'whitespace': true };
   }
 
+  private applyCurrentTransferFromLocation(): void {
+    if (!this.TransferedFromLocationID) {
+      return;
+    }
+    const locationName = this.data?.transferedLocation ?? '';
+    this.LocationFrom = locationName;
+    this.advanceTableForm.patchValue({
+      transferedFromLocationID: this.TransferedFromLocationID,
+      transferedFromLocationName: locationName,
+    });
+  }
+
   public loadData() 
   {
     this.advanceTableService.getTransferLocationFromReservation(this.ReservationID).subscribe
     (
       data =>   
       {
+        if (!data) {
+          this.dataSource = null;
+          this.applyCurrentTransferFromLocation();
+          return;
+        }
+
         this.dataSource = data;
         this.advanceTableForm.patchValue({reservationLocationTransferLogID:this.dataSource.reservationLocationTransferLogID});
         this.advanceTableForm.patchValue({transferedByEmployeeID:this.dataSource.transferedByEmployeeID});
         this.advanceTableForm.patchValue({transferedByEmployeeName:this.dataSource.transferedByEmployeeName});
         
-        this.advanceTableForm.patchValue({transferedFromLocationID:this.dataSource.transferedFromLocationID});
-        this.advanceTableForm.patchValue({transferedFromLocationName:this.dataSource.transferedFromLocationName});  
-        this.LocationFrom = this.dataSource.transferedToLocationName;
+        const currentLocationId =
+          this.dataSource.transferedToLocationID ?? this.TransferedFromLocationID;
+        const currentLocationName =
+          this.dataSource.transferedToLocationName ?? this.data?.transferedLocation ?? '';
+        this.TransferedFromLocationID = currentLocationId;
+        this.advanceTableForm.patchValue({transferedFromLocationID: currentLocationId});
+        this.advanceTableForm.patchValue({transferedFromLocationName: currentLocationName});
+        this.LocationFrom = currentLocationName;
 
-        // this.advanceTableForm.patchValue({transferedToLocationID:this.dataSource.transferedToLocationID});
-        // this.advanceTableForm.patchValue({transferedToLocationName:this.dataSource.transferedToLocationName});
-
-        ////const transferDate = this.datePipe.transform(this.dataSource.transferDate, 'yyyy/MM/dd');
         this.advanceTableForm.patchValue({transferDate:this.dataSource.transferDate});
-
-        ////const transferTime = this.datePipe.transform(this.dataSource.transferTime, 'HH:mm');
         this.advanceTableForm.patchValue({transferTime:this.dataSource.transferTime});
-        //this.advanceTableForm.patchValue({transferRemark:this.dataSource.transferRemark});
-        
       },
-      (error: HttpErrorResponse) => { this.dataSource = null;}
+      (_error: HttpErrorResponse) => {
+        this.dataSource = null;
+        this.applyCurrentTransferFromLocation();
+      }
     );
   }
 
@@ -275,8 +293,11 @@ InitTransferToLocation() {
 
   public Put(): void
   {
+    const raw = this.advanceTableForm.getRawValue();
+    const transferFromLocationID =
+      raw.transferedFromLocationID ?? this.TransferedFromLocationID;
     this.advanceTableForm.patchValue({reservationID:this.ReservationID});
-    this.advanceTableForm.patchValue({transferedFromLocationID:this.TransferedFromLocationID});
+    this.advanceTableForm.patchValue({transferedFromLocationID: transferFromLocationID});
     this.advanceTableForm.patchValue({transferedToLocationID:this.TransferedToLocationID});
     //this.advanceTableForm.patchValue({transferedByEmployeeID:this.dataSource.transferedByEmployeeID});
     this.advanceTableService.update(this.advanceTableForm.getRawValue())  
