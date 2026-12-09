@@ -11,7 +11,10 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { EmailInfoService } from 'src/app/EmailInfo/EmailInfo.service';
 import { EmailInfoModel } from 'src/app/EmailInfo/EmailInfo.model';
 import { SupplierEmailService } from 'src/app/supplierEmail/supplier-email.service';
-import { buildSupplierEmailSendHtml } from 'src/app/supplierEmail/supplier-email-html.builder';
+import {
+  applySupplierEmailPreviewLogoDisplay,
+  buildSupplierEmailSendHtml,
+} from 'src/app/supplierEmail/supplier-email-html.builder';
 import { PassToSupplierService } from 'src/app/passToSupplier/passToSupplier.service';
 import {
   filterSuppliersByDisplay,
@@ -329,7 +332,9 @@ export class MTSFormDialogComponent implements OnInit
   }
 
   this.isSendingMail = true;
-  const mailBody = buildSupplierEmailSendHtml(this.mailPreviewRows || []);
+  const mailBody = buildSupplierEmailSendHtml(this.mailPreviewRows || [], {
+    signatoryName: this.loggedInUserName,
+  });
   const formValue = this.advanceTableForm.getRawValue();
 
   const payload = {
@@ -431,8 +436,12 @@ export class MTSFormDialogComponent implements OnInit
 }
 
   getPreviewSafeHtml(): SafeHtml {
-    const tableHtml = this.buildMailTableHtml();
-    const bodyHtml = this.buildSupplierEmailHtml(tableHtml, true);
+    const bodyHtml = applySupplierEmailPreviewLogoDisplay(
+      buildSupplierEmailSendHtml(this.mailPreviewRows || [], {
+        signatoryName: this.loggedInUserName,
+        fragment: true,
+      })
+    );
     const headerHtml = this.buildPreviewHeaderHtml();
     return this.sanitizer.bypassSecurityTrustHtml(`${headerHtml}${bodyHtml}`);
   }
@@ -469,50 +478,6 @@ export class MTSFormDialogComponent implements OnInit
       return `${this.reservationIds.length} Bookings for Local Dated ${first.pickupDate}, at ${first.city}`;
     }
     return `${first.guestName} Booking for Local Dated ${first.pickupDate}, at ${first.city}`;
-  }
-
-  private buildMailTableHtml(): string {
-    const rows = this.getMailTableRows();
-    const body = rows
-      .map((row) => {
-        return `<tr>
-          <td>${this.escapeHtml(row.reservationId)}</td>
-          <td>${this.escapeHtml(row.guestName)}</td>
-          <td>${this.escapeHtml(row.guestMobile)}</td>
-          <td>${this.escapeHtml(row.pickupDate)}</td>
-          <td>${this.escapeHtml(row.releasingDate)}</td>
-          <td>${this.escapeHtml(row.reportTime)}</td>
-          <td>${this.escapeHtml(row.city)}</td>
-          <td>${this.escapeHtml(row.carBooked)}</td>
-          <td>${this.escapeHtml(row.package)}</td>
-          <td>${this.escapeHtml(row.pickupAddress)}</td>
-          <td>${this.escapeHtml(row.dropAddress)}</td>
-          <td>${this.escapeHtml(row.refNo)}</td>
-          <td>${this.escapeHtml(row.requestNo)}</td>
-        </tr>`;
-      })
-      .join('');
-
-    return `<table class="mail-table">
-      <thead>
-        <tr>
-          <th>Reservation No.</th>
-          <th>Guest Name</th>
-          <th>Guest Mobile</th>
-          <th>Pickup Date</th>
-          <th>Releasing Date</th>
-          <th>Report Time</th>
-          <th>City</th>
-          <th>Car Booked</th>
-          <th>Package</th>
-          <th>Pickup Address</th>
-          <th>Drop Address</th>
-          <th>Ref No</th>
-          <th>Request No</th>
-        </tr>
-      </thead>
-      <tbody>${body}</tbody>
-    </table>`;
   }
 
   private getMailTableRows(): Array<{
@@ -621,81 +586,6 @@ export class MTSFormDialogComponent implements OnInit
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;')
       .replace(/'/g, '&#39;');
-  }
-
-  private buildSupplierEmailHtml(tableHtml: string, previewFragment: boolean): string {
-    const styles = this.getSupplierEmailTemplateStyles();
-    const bodyContent = `
-  <div class="mail-wrap">
-    <p>Namaste, Dear Service Partner,</p>
-    <p>Greetings from ECO Mobility!</p>
-    <p>Kindly arrange the vehicle as per the below reservation details and confirm your acceptance by return email.</p>
-    ${tableHtml}
-    <p>Thank you for your continued support and partnership.</p>
-    <p>Thanks &amp; Regards,<br />ECO Mobility</p>
-  </div>`;
-
-    if (previewFragment) {
-      return `${styles}${bodyContent}`;
-    }
-
-    return `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <title>Email To Supplier</title>
-  ${styles}
-</head>
-<body>
-${bodyContent}
-</body>
-</html>`;
-  }
-
-  /** Matches RententAPI/templates/SendEmailToSupplier.html and supplier email prototype. */
-  private getSupplierEmailTemplateStyles(): string {
-    return `<style>
-    body {
-      margin: 0;
-      padding: 16px;
-      font-family: Arial, Helvetica, sans-serif;
-      color: #111;
-      background: #ffffff;
-      line-height: 1.45;
-      font-size: 14px;
-    }
-    .mail-wrap {
-      max-width: 1100px;
-      margin: 0 auto;
-    }
-    .preview-meta p {
-      margin: 8px 0;
-    }
-    .preview-meta hr {
-      border: 0;
-      border-top: 1px solid #ccc;
-      margin: 16px 0;
-    }
-    .mail-table {
-      width: 100%;
-      border-collapse: collapse;
-      table-layout: fixed;
-      font-size: 12px;
-      margin: 16px 0;
-    }
-    .mail-table th,
-    .mail-table td {
-      border: 1px solid #ddd;
-      padding: 8px 6px;
-      text-align: left;
-      vertical-align: top;
-      word-break: break-word;
-    }
-    .mail-table th {
-      background: #eeeeee;
-      font-weight: 700;
-    }
-  </style>`;
   }
 
   showNotification(colorName, text, placementFrom, placementAlign) {
