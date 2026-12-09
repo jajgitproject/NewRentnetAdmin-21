@@ -26,6 +26,9 @@ import { MailSupplierService } from './mailSupplier.service';
 import { MailSupplierRoutingModule } from './mailSupplier-routing.module';
 import { MyUploadComponent } from '../myupload/myupload.component';
 import { MyUploadModule } from '../myupload/myupload.module';
+import { MatAutocompleteModule } from '@angular/material/autocomplete';
+import { MatChipsModule } from '@angular/material/chips';
+import { PassToSupplierService } from '../passToSupplier/passToSupplier.service';
 @NgModule({
   declarations: [
     MailSupplierComponent,
@@ -54,10 +57,12 @@ import { MyUploadModule } from '../myupload/myupload.module';
     MatToolbarModule,
     MatMenuModule,
     MatProgressSpinnerModule,
-    MyUploadModule
+    MyUploadModule,
+    MatAutocompleteModule,
+    MatChipsModule
   ],
   exports: [advanceTableForm],
-  providers: [MailSupplierService]
+  providers: [MailSupplierService, PassToSupplierService]
 })
 export class MailSupplierModule {}
 

@@ -1,0 +1,44 @@
+<section class="content">
+  <div class="container-fluid">
+    <h2>Supplier Email History</h2>
+    <div class="card">
+      <table class="table table-bordered table-sm">
+        <thead>
+          <tr>
+            <th>Transaction ID</th>
+            <th>Reservation No.</th>
+            <th>Supplier</th>
+            <th>To</th>
+            <th>CC</th>
+            <th>Sent By</th>
+            <th>Date &amp; Time</th>
+            <th>Status</th>
+            <th>Type</th>
+            <th>Attachments</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let item of items">
+            <td>{{ item.transactionDisplayId }}</td>
+            <td>{{ item.reservationId }}</td>
+            <td>{{ item.supplierName }}</td>
+            <td>{{ item.toEmail }}</td>
+            <td>{{ item.ccCombined }}</td>
+            <td>{{ item.sentByName }}</td>
+            <td>{{ item.sentDate | date:'dd-MMM-yy' }} {{ item.sentTime | date:'shortTime' }}</td>
+            <td>{{ item.emailStatus }}</td>
+            <td>{{ item.emailType }}</td>
+            <td>{{ formatAttachmentCount(item) }}</td>
+          </tr>
+          <tr *ngIf="!items?.length">
+            <td colspan="10">No email communication recorded.</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="d-flex justify-content-end gap-2 p-2">
+        <button mat-raised-button (click)="previousPage()">Previous</button>
+        <button mat-raised-button (click)="nextPage()">Next</button>
+      </div>
+    </div>
+  </div>
+</section>

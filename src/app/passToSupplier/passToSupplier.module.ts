@@ -27,6 +27,7 @@ import { PassToSupplierRoutingModule } from './passToSupplier-routing.module';
 import { MyUploadComponent } from '../myupload/myupload.component';
 import { MyUploadModule } from '../myupload/myupload.module';
 import { MatAutocompleteModule } from '@angular/material/autocomplete';
+import { MailSupplierModule } from '../mailSupplier/mailSupplier.module';
 @NgModule({
   declarations: [
     PassToSupplierComponent,
@@ -56,7 +57,8 @@ import { MatAutocompleteModule } from '@angular/material/autocomplete';
     MatMenuModule,
     MatProgressSpinnerModule,
     MyUploadModule,
-    MatAutocompleteModule
+    MatAutocompleteModule,
+    MailSupplierModule
   ],
   exports: [advanceTableForm],
   providers: [PassToSupplierService]

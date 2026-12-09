@@ -202,6 +202,19 @@ export const ROUTES: RouteInfo[] = [
       },
 
       {
+        path: 'sendFailureEventsData',
+        title: 'Send Failure Events Data',
+        pageKey: 'Send Failure Events Data',
+        moduleName: 'sendFailureEventsData',
+        alternateAccessPageKeys: ['sendFailureEventsData', 'Send Failure Events Data'],
+        icon: 'fas fa-paper-plane',
+        class: '',
+        groupTitle: false,
+        submenu: [],
+        isAccess: false
+      },
+
+      {
         path: 'addB2CServiceLocation',
         title: 'Add B2C Service Location',
         moduleName: 'addB2CServiceLocation',
@@ -2018,6 +2031,17 @@ export const ROUTES: RouteInfo[] = [
         path: 'organizationalEntityStakeHolders',
         title: 'Organizational Entity Stake Holders',
         moduleName: 'organizationalEntityStakeHolders',
+        icon: 'fas fa-tachometer-alt',
+        class: '',
+        groupTitle: false,
+        submenu: [],
+        isAccess: false
+      },
+
+      {
+        path: 'supplierEmailHistory',
+        title: 'Supplier Email History',
+        moduleName: 'supplierEmailHistory',
         icon: 'fas fa-tachometer-alt',
         class: '',
         groupTitle: false,

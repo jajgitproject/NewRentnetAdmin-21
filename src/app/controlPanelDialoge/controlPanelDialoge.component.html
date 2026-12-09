@@ -350,7 +350,7 @@
 
                 <td class="TDValue col-lg-1 col-md-1 col-sm-1 col-xs-1">
                   <b class="pass-to-supplier-row">
-                    <button class="BoldButton" mat-button (click)="locationDetailsInfo(item)">
+                    <button class="BoldButton" mat-button (click)="PassToSupplier(item.reservationID)">
                       Pass To Supplier
                     </button>
                     <mat-icon class="pass-to-supplier-dots" [matMenuTriggerFor]="menu73">
@@ -366,9 +366,13 @@
                       rel="noreferrer noopener" [disabled]="ReservationStatus === 'Cancelled'">
                       Mail To Supplier
                     </a>
+                    <a mat-menu-item (click)="openSupplierEmailHistory(item.reservationID)">
+                      Email History
+                    </a>
                   </mat-menu>
 
                   <br>
+                  <div>{{ ptsSupplierNameByReservation[item.reservationID] || 'Pending' }}</div>
 
                   <b class="location-details-row">
                     <button class="BoldButton" mat-button (click)="locationDetailsInfo(item)">

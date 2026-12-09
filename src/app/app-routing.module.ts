@@ -106,6 +106,18 @@ const routes: Routes = [
         },
       },
 
+       {
+        path: 'sendFailureEventsData',
+        loadChildren: () =>
+          import('./sendFailureEventsData/sendFailureEventsData.module').then(
+            (m) => m.SendFailureEventsDataModule
+          ),
+        data: {
+          requiredPageKey: 'Send Failure Events Data',
+          alternatePageKeys: ['sendFailureEventsData', 'Send Failure Events Data']
+        }
+      },
+
       {
         path: 'integrationLogDetail',
         loadChildren: () =>
@@ -4032,6 +4044,14 @@ const routes: Routes = [
         loadChildren: () =>
           import('./organizationalEntityStakeHolders/organizationalEntityStakeHolders.module').then(
             (m) => m.OrganizationalEntityStakeHoldersModule
+          )
+      },
+
+      {
+        path: 'supplierEmailHistory',
+        loadChildren: () =>
+          import('./supplierEmailHistory/supplier-email-history.module').then(
+            (m) => m.SupplierEmailHistoryModule
           )
       },
 

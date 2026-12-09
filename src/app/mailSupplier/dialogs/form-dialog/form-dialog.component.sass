@@ -1,1 +1,62 @@
+.supplier-mail-template
+  padding: 16px
+  width: 100%
+  font-family: Arial, Helvetica, sans-serif
+  color: #111
+  line-height: 1.45
+  font-size: 14px
 
+  p
+    margin: 10px 0
+
+  .mail-table
+    width: 100%
+    border-collapse: collapse
+    table-layout: fixed
+    font-size: 12px
+    margin: 16px 0
+
+    th,
+    td
+      border: 1px solid #ddd
+      padding: 8px 6px
+      text-align: left
+      vertical-align: top
+      word-break: break-word
+
+    th
+      background: #eeeeee
+      font-weight: 700
+
+.email-preview-panel
+  margin-top: 16px
+  border-top: 1px solid #ddd
+  padding-top: 16px
+
+.attachments-row
+  .attachments-label
+    display: inline-block
+    margin-right: 8px
+    font-weight: 600
+    color: #333
+
+.attachment-chip.attachment-download
+  display: inline-block
+  margin: 4px 8px 4px 0
+  padding: 6px 14px
+  border: 1px solid #1976d2
+  border-radius: 16px
+  background: #e3f2fd
+  color: #1565c0
+  font-size: 13px
+  font-weight: 600
+  cursor: pointer
+  text-decoration: none
+
+  &:hover:not(:disabled)
+    background: #bbdefb
+    text-decoration: underline
+
+  &:disabled
+    opacity: 0.6
+    cursor: wait

@@ -1,0 +1,44 @@
+<h2 mat-dialog-title>Email Communication History - {{ data?.reservationId }}</h2>
+<mat-dialog-content>
+  <div class="email-history-table-wrap">
+  <table class="table table-bordered table-sm email-history-table">
+    <thead>
+      <tr>
+        <th class="col-transaction">Transaction ID</th>
+        <th class="col-reservation">Reservation No.</th>
+        <th class="col-supplier">Supplier</th>
+        <th class="col-to">To</th>
+        <th class="col-cc">CC</th>
+        <th class="col-sent-by">Sent By</th>
+        <th class="col-date">Date &amp; Time</th>
+        <th class="col-status">Status</th>
+        <th class="col-type">Type</th>
+        <th class="col-attachments">Attachments</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let item of items">
+        <td class="col-transaction">{{ item.transactionDisplayId }}</td>
+        <td class="col-reservation">{{ item.reservationId }}</td>
+        <td class="col-supplier">{{ item.supplierName }}</td>
+        <td class="col-to">{{ item.toEmail }}</td>
+        <td class="col-cc">{{ item.ccCombined }}</td>
+        <td class="col-sent-by">{{ item.sentByName }}</td>
+        <td class="col-date">{{ item.sentDate | date:'dd-MMM-yy' }} {{ item.sentTime | date:'shortTime' }}</td>
+        <td class="col-status">{{ item.emailStatus }}</td>
+        <td class="col-type">{{ item.emailType }}</td>
+        <td class="col-attachments">{{ formatAttachmentCount(item) }}</td>
+      </tr>
+      <tr *ngIf="loadError">
+        <td colspan="10">{{ loadError }}</td>
+      </tr>
+      <tr *ngIf="!loadError && !items?.length">
+        <td colspan="10">No email communication recorded.</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button (click)="dialogRef.close()">Close</button>
+</mat-dialog-actions>

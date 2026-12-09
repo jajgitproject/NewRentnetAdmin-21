@@ -29,9 +29,9 @@ import { TimeAndAddressInfoComponent } from '../TimeAndAddressInfo/TimeAndAddres
 import { StopDetailsInfoComponent } from '../StopDetailsInfo/StopDetailsInfo.component';
 import { StopOnMapInfoComponent } from '../StopOnMapInfo/StopOnMapInfo.component';
 import { FormBuilder, FormControl, FormGroup } from '@angular/forms';
-import { Observable, of, Subject, Subscription } from 'rxjs';
+import { forkJoin, Observable, of, Subject, Subscription } from 'rxjs';
 import { VehicleDropDown } from '../vehicle/vehicleDropDown.model';
-import { debounceTime, distinctUntilChanged, switchMap, takeUntil } from 'rxjs/operators';
+import { catchError, debounceTime, distinctUntilChanged, map, switchMap, takeUntil } from 'rxjs/operators';
 import { FormDialogComponent } from '../feedBack/dialogs/form-dialog/form-dialog.component';
 import { FormDialogComponent as DutySlipQualityCheckFormDialogComponent} from '../dutySlipQualityCheck/dialogs/form-dialog/form-dialog.component';
 import { FormDialogComponent as DutySlipQualityCheckedByExecutive } from '../dutySlipQualityCheckedByExecutive/dialogs/form-dialog/form-dialog.component';
@@ -255,6 +255,7 @@ export class ControlPanelDesignComponent implements OnInit {
   
   dataSourceForInterstateTax: InterstateTaxEntry[] | null;
   dataSourceForPassToSupplier: PassToSupplierModel | null;
+  selectedReservationIds = new Set<number>();
   public DutyPostPickUPCall:DutyPostPickUPCallModel | null;
 
   public OrganizationalEntityList?: OrganizationalEntityDropDown[] = [];
@@ -1990,11 +1991,15 @@ reachedByExecutiveGPS(item:any){
   {
     const dialogRef = this.dialog.open(MTSFormDialogComponent, 
         {
-          width:'60%',
+          width:'80%',
           height:'85%',
           data: 
             {
-              reservationID: reservationID
+              reservationID: reservationID,
+              reservationIds: [Number(reservationID)],
+              mode: 'MappedPassToSupplier',
+              usePassToSupplierMapping: true,
+              autoTagPassToSupplier: false,
             }
         });
   }
@@ -2174,6 +2179,180 @@ reachedByExecutiveGPS(item:any){
         
       }
     });
+  }
+
+  toggleReservationSelection(reservationId: number, checked: boolean): void {
+    if (!reservationId) {
+      return;
+    }
+    if (checked) {
+      this.selectedReservationIds.add(reservationId);
+    } else {
+      this.selectedReservationIds.delete(reservationId);
+    }
+  }
+
+  toggleSelectAllVisible(checked: boolean): void {
+  (this.reservationHeaderInfo || []).forEach((row) => {
+      const id = Number(row?.reservationID);
+      if (!id) {
+        return;
+      }
+      if (checked) {
+        this.selectedReservationIds.add(id);
+      } else {
+        this.selectedReservationIds.delete(id);
+      }
+    });
+  }
+
+  isReservationSelected(reservationId: number): boolean {
+    return this.selectedReservationIds.has(reservationId);
+  }
+
+  bulkPassToSupplier(): void {
+    const ids = Array.from(this.selectedReservationIds);
+    if (!ids.length) {
+      return;
+    }
+    const requests = ids.map((reservationId) =>
+      this.passToSupplierService.getData(reservationId).pipe(
+        map((pts) => ({ reservationId, pts: pts || null })),
+        catchError(() => of({ reservationId, pts: null }))
+      )
+    );
+    forkJoin(requests).subscribe((results) => {
+      const withPts = results.filter((row) => this.resolvePtsSupplierId(row.pts));
+      if (withPts.length > 0) {
+        const uniqueSupplierIds = Array.from(
+          new Set(withPts.map((row) => this.resolvePtsSupplierId(row.pts)))
+        );
+        if (uniqueSupplierIds.length > 1) {
+          const detailHtml = withPts
+            .map((row) => {
+              const supplierLabel =
+                row.pts?.supplierName ||
+                row.pts?.SupplierName ||
+                `Supplier ID ${this.resolvePtsSupplierId(row.pts)}`;
+              return `<div>Booking <strong>${row.reservationId}</strong>: ${supplierLabel}</div>`;
+            })
+            .join('');
+          Swal.fire({
+            icon: 'error',
+            title: 'Different suppliers',
+            html:
+              '<p>All selected bookings must be passed to the <strong>same</strong> supplier for bulk Pass to Supplier.</p>' +
+              `<div style="text-align:left;margin-top:12px;">${detailHtml}</div>`,
+          });
+          return;
+        }
+      }
+
+      const bulkPtsByReservationId: Record<number, any> = {};
+      results.forEach((row) => {
+        if (row.pts && this.resolvePtsSupplierId(row.pts)) {
+          bulkPtsByReservationId[row.reservationId] = row.pts;
+        }
+      });
+
+      this.dialog.open(PassToSupplierFormDialogComponent, {
+        width: '700px',
+        data: {
+          reservationID: ids[0],
+          reservationIds: ids,
+          action: 'add',
+          bulkPtsByReservationId,
+        },
+      });
+    });
+  }
+
+  bulkMailToSupplier(): void {
+    const ids = Array.from(this.selectedReservationIds);
+    if (!ids.length) {
+      return;
+    }
+    const requests = ids.map((reservationId) =>
+      this.passToSupplierService.getData(reservationId).pipe(
+        map((pts) => ({ reservationId, pts: pts || null })),
+        catchError(() => of({ reservationId, pts: null }))
+      )
+    );
+    forkJoin(requests).subscribe((results) => {
+      const missingPts = results.filter((row) => !this.resolvePtsSupplierId(row.pts));
+      if (missingPts.length) {
+        const bookingList = missingPts.map((row) => row.reservationId).join(', ');
+        Swal.fire({
+          icon: 'warning',
+          title: 'Pass to Supplier required',
+          text:
+            `Booking(s) ${bookingList} are not passed to a supplier. ` +
+            'Pass all selected bookings to the same supplier before using Bulk Mail To Supplier.',
+        });
+        return;
+      }
+
+      const supplierIds = results.map((row) => this.resolvePtsSupplierId(row.pts));
+      const uniqueSupplierIds = Array.from(new Set(supplierIds));
+      if (uniqueSupplierIds.length > 1) {
+        const detailHtml = results
+          .map((row) => {
+            const supplierLabel =
+              row.pts?.supplierName ||
+              row.pts?.SupplierName ||
+              `Supplier ID ${this.resolvePtsSupplierId(row.pts)}`;
+            return `<div>Booking <strong>${row.reservationId}</strong>: ${supplierLabel}</div>`;
+          })
+          .join('');
+        Swal.fire({
+          icon: 'error',
+          title: 'Different suppliers',
+          html:
+            '<p>All selected bookings must be passed to the <strong>same</strong> supplier.</p>' +
+            `<div style="text-align:left;margin-top:12px;">${detailHtml}</div>`,
+        });
+        return;
+      }
+
+      const primaryPts = results[0].pts;
+      const supplierId = uniqueSupplierIds[0];
+      const reservationNumbers = results
+        .map((row) => (row.pts?.supplierReservationNumber || '').trim())
+        .filter((value) => !!value);
+      const ptsSupplier = {
+        ...primaryPts,
+        supplierReservationNumber: reservationNumbers.length
+          ? reservationNumbers.join(', ')
+          : primaryPts?.supplierReservationNumber,
+      };
+
+      this.dialog.open(MTSFormDialogComponent, {
+        width: '80%',
+        height: '85%',
+        data: {
+          reservationIds: ids,
+          reservationID: ids[0],
+          mode: 'MappedPassToSupplier',
+          usePassToSupplierMapping: true,
+          allowSupplierPicker: false,
+          autoTagPassToSupplier: false,
+          lockSupplier: true,
+          supplierId,
+          supplierName: primaryPts?.supplierName || primaryPts?.SupplierName,
+          supplierEmail: primaryPts?.supplierEmail || primaryPts?.SupplierEmail,
+          ptsSupplier,
+        },
+      });
+    });
+  }
+
+  private resolvePtsSupplierId(pts: any): number {
+    if (!pts) {
+      return 0;
+    }
+    const raw = pts.supplierID ?? pts.supplierId ?? pts.SupplierID ?? 0;
+    const id = Number(raw);
+    return Number.isFinite(id) && id > 0 ? id : 0;
   }
 
   PassToSupplier(reservationID: number)
@@ -3239,14 +3418,17 @@ openDropOffByExectiveGPS(item: any)
    }
 
   //--------- Transfer Location Popup ----------
-  TransferLocation(reservationID:number,i:any)
+  TransferLocation(reservationID:number,i:any,item?: any)
   {
     const dialogRef = this.dialog.open(FormDialogComponentTransferLocation, 
     {
       data: 
       {
         reservationID:reservationID,     
-        action: 'edit'
+        action: 'edit',
+        transferedLocationID: item?.transferedLocationID,
+        transferedLocation: item?.transferedLocation,
+        allotmentStatus: item?.allotmentStatus,
       }
     });
     dialogRef.afterClosed().subscribe((res: any) => {
@@ -3257,13 +3439,18 @@ openDropOffByExectiveGPS(item: any)
   //---------- Transfer Location History ----------
   TransferLocationHistory(reservationID:number) 
   {
-    this.dialog.open(ReservationLocationTransferLogComponent, 
+    const dialogRef = this.dialog.open(ReservationLocationTransferLogComponent, 
     {
       width: '500px',
       data: 
       {
-        reservationID:reservationID, 
+        reservationID:reservationID,
+        deferLoad: true,
       }
+    });
+    this.reservationLocationTransferLogService.getTableData(reservationID).subscribe({
+      next: (rows) => dialogRef.componentInstance?.completeHistoryLoad(rows),
+      error: (err) => dialogRef.componentInstance?.completeHistoryLoad([], err),
     });
   }
 

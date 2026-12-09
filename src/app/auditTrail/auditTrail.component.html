@@ -16,7 +16,7 @@
             </li>
           </ul>
           <p class="page-subtitle">
-            Reservation and Allotment changes — old value, new value, and who made the change.
+            Reservation, Allotment, and ClosingOne changes — old value, new value, and who made the change.
           </p>
         </div>
       </div>
@@ -60,6 +60,7 @@
                 <mat-option value="">All</mat-option>
                 <mat-option value="Reservation">Reservation</mat-option>
                 <mat-option value="Allotment">Allotment</mat-option>
+                <mat-option value="ClosingOne">ClosingOne</mat-option>
               </mat-select>
             </mat-form-field>
           </div>
@@ -156,6 +157,7 @@
               <th>Operation</th>
               <th>Reservation</th>
               <th>Allotment</th>
+              <th>Verify Duty</th>
               <th></th>
             </tr>
           </thead>
@@ -168,6 +170,7 @@
               <td>{{ operationLabel(evt.operation) }}</td>
               <td>{{ evt.reservationId || '-' }}</td>
               <td>{{ evt.allotmentId || '-' }}</td>
+              <td>{{ evt.verifyDuty || '-' }}</td>
               <td>
                 <button mat-stroked-button color="primary" type="button" (click)="openEvent(evt, $event)">
                   Details
@@ -175,7 +178,7 @@
               </td>
             </tr>
             <tr *ngIf="events.length === 0">
-              <td colspan="8">No audit events in this date range.</td>
+              <td colspan="9">No audit events in this date range.</td>
             </tr>
           </tbody>
         </table>

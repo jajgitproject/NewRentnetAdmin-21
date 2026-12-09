@@ -38,6 +38,7 @@ export class OrganizationalEntityStakeHoldersComponent implements OnInit {
     'startDate',
     'endDate',
     'activationStatus',
+    'includeInSupplierEmailCC',
     'actions'
   ];
   dataSource: OrganizationalEntityStakeHolders[] | null;

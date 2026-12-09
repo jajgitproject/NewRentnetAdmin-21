@@ -76,6 +76,13 @@ export function resolveCustomerFromAutocomplete<T extends CustomerAutocompleteIt
       }
     }
 
+    if (!customerId && name && tallyId && /^\d+$/.test(tallyId)) {
+      const byCompactCustomerId = list.find((c) => getCustomerIdValue(c) === tallyId);
+      if (byCompactCustomerId) {
+        return byCompactCustomerId;
+      }
+    }
+
     if (name && tallyId) {
       const byNameTally = list.find(
         (c) =>

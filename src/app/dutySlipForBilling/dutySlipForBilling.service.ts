@@ -26,6 +26,18 @@ export class DutySlipForBillingService
     return this.httpClient.post<any>(this.API_URL + '/SaveBillingHistory', advanceTable);
   }
 
+  logVerifyDutyOutcome(payload: {
+    dutySlipID: number;
+    reservationID?: number | null;
+    userID?: number | null;
+    outcome: 'Success' | 'Failure';
+    failureReason?: string | null;
+    source?: string;
+  })
+  {
+    return this.httpClient.post<any>(this.API_URL + '/VerifyDutyOutcome', payload);
+  }
+
   setReadyForBulkBilling(dutySlipID: number, readyForBulkBilling: boolean, performedBy: number)
   {
     return this.httpClient.put<any>(this.API_URL + '/ReadyForBulkBilling', {

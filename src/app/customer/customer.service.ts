@@ -202,6 +202,7 @@ export class CustomerService
       showDistanceOnDutySlipPdf: toBool(raw.showDistanceOnDutySlipPdf, false),
       geocage: toBool(raw.geocage, false),
       showOdometerFromZero: toBool(raw.showOdometerFromZero ?? raw.ShowOdometerFromZero, false),
+      showRatesOnB2B: toBool(raw.showRatesOnB2B ?? raw.ShowRatesOnB2B, false),
       isBookerAllowedToBeCreatedFromReservation: toBool(raw.isBookerAllowedToBeCreatedFromReservation, false),
       isPostPickUpCallAllowed: toBool(raw.isPostPickUpCallAllowed, false),
       isFeedbackEmailAllowed: raw.isFeedbackEmailAllowed === null || raw.isFeedbackEmailAllowed === undefined || raw.isFeedbackEmailAllowed === ''

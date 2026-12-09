@@ -47,14 +47,15 @@
                 </div>
             </div>
 
+            <p *ngIf="isBulkMode" class="bulk-pts-hint text-muted mb-2">
+              Supplier reservation number: leave empty, or enter {{ bulkReservationIds.length }} value(s) separated by commas (one per selected booking).
+            </p>
             <div class="row">
                 <div class="col-xl-6 col-lg-6 col-md-6 col-sm-12 mb-2">
-                    <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
+                    <mat-form-field class="example-full-width" appearance="outline" floatLabel="always" subscriptSizing="dynamic">
                         <mat-label>Supplier Reservation Number</mat-label>
-                        <input matInput formControlName="supplierReservationNumber">
-                        <!-- <mat-error *ngIf="advanceTableForm.get('supplierReservationNumber').hasError('required')">
-                            Supplier Reservation Number is required
-                        </mat-error> -->
+                        <input matInput formControlName="supplierReservationNumber"
+                          [placeholder]="isBulkMode ? 'Optional: one value per booking, comma-separated' : ''">
                     </mat-form-field>
                 </div>
 
@@ -112,9 +113,14 @@
                         </div>
                     </div> -->
                 <div class="col-xl-12 col-lg-12 col-md-12 col-sm-12 mb-2">
-                    <div class="example-button-row">
-                        <button mat-raised-button color="primary" *ngIf="saveDisabled" [type]="submit" [disabled]="!advanceTableForm.valid || buttonDisabled"  (click)="confirmAdd()">Save</button>
-                        <mat-spinner *ngIf="!saveDisabled" diameter="30"></mat-spinner>
+                    <div class="pts-operation-progress" *ngIf="operationInProgress">
+                        <mat-spinner diameter="44"></mat-spinner>
+                        <p class="pts-operation-progress-text">{{ operationStatusText || 'Please wait...' }}</p>
+                    </div>
+                    <div class="example-button-row" *ngIf="!operationInProgress">
+                        <button mat-raised-button color="primary" [type]="submit" [disabled]="!advanceTableForm.valid || buttonDisabled"  (click)="confirmAdd()">Save</button>
+                        <button mat-raised-button color="accent" *ngIf="!isBulkFromGrid" type="button" [disabled]="!advanceTableForm.valid || buttonDisabled" (click)="confirmSaveAndEmail()">Save &amp; Email</button>
+                        <button mat-raised-button color="accent" *ngIf="isBulkFromGrid" type="button" [disabled]="!advanceTableForm.valid || buttonDisabled" (click)="confirmSaveAndMail()">Save &amp; Mail</button>
                         <button *ngIf="action==='add'" mat-raised-button color="warn" (click)="onNoClick()"
                             tabindex="-1">Reset</button>
                         <button *ngIf="action==='edit'" mat-raised-button color="warn" (click)="onNoClick()"

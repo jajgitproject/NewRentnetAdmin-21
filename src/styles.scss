@@ -367,6 +367,38 @@ form.customer-form-four-col mat-form-field {
   max-width: min(480px, calc(100vw - 48px)) !important;
 }
 
+/* Control panel — Email Communication History */
+.cdk-global-overlay-wrapper:has(> .cdk-overlay-pane.supplier-email-history-dialog-panel) {
+  justify-content: center !important;
+  align-items: center !important;
+}
+.cdk-overlay-container .cdk-overlay-pane.supplier-email-history-dialog-panel.mat-mdc-dialog-panel {
+  position: fixed !important;
+  left: 50% !important;
+  top: 50% !important;
+  margin: 0 !important;
+  width: min(1280px, calc(100vw - 32px)) !important;
+  min-width: min(320px, calc(100vw - 32px)) !important;
+  max-width: calc(100vw - 32px) !important;
+  max-height: 90vh !important;
+  transform: translate(-50%, -50%) !important;
+  flex-shrink: 0 !important;
+  box-sizing: border-box !important;
+  --mat-dialog-container-max-width: min(1280px, calc(100vw - 32px));
+}
+.cdk-overlay-container .cdk-overlay-pane.supplier-email-history-dialog-panel > .mat-mdc-dialog-container,
+.cdk-overlay-container .cdk-overlay-pane.supplier-email-history-dialog-panel .mdc-dialog__surface {
+  width: 100% !important;
+  max-width: 100% !important;
+  max-height: 90vh !important;
+}
+.cdk-overlay-container .cdk-overlay-pane.supplier-email-history-dialog-panel .mat-mdc-dialog-content,
+.cdk-overlay-container .cdk-overlay-pane.supplier-email-history-dialog-panel .mdc-dialog__content {
+  max-height: calc(90vh - 120px) !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+}
+
 /* Booking screen — KAM pickup address correction history */
 .cdk-overlay-container .cdk-overlay-pane.kam-pickup-address-history-dialog-panel.mat-mdc-dialog-panel {
   width: min(760px, 96vw) !important;

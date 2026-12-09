@@ -42,16 +42,9 @@ export class FormDialogComponentHolder {
   searchEmployee: FormControl = new FormControl();
   filteredOrganizationalEntityOptions: Observable<OrganizationalEntityDropDown[]>;
   searchOrganizationalEntity: FormControl = new FormControl();
-  filteredDepartmentOptions: Observable<DepartmentDropDown[]>;
-  searchDepartmentEntity: FormControl = new FormControl();
-  filteredDesginationOptions: Observable<DesignationDropDown[]>;
-  searchDesgination: FormControl = new FormControl();
-
   image: any;
   advanceTable: OrganizationalEntityStakeHolders;
   organizationalEntityID: any;
-  departmentID: any;
-  designationID: any;
   OrganizationalEntityID: any;
   OrganizationalEntityName: any;
   isLoading: boolean = false;  
@@ -71,10 +64,9 @@ export class FormDialogComponentHolder {
       //this.dialogTitle = 'Edit Organizational Entity Stake Holders';
       this.dialogTitle = 'Stake Holders';
       this.advanceTable = data.advanceTable;
-      this.searchEmployee.setValue(this.advanceTable.firstName+" "+this.advanceTable.lastName);
+      this.searchEmployee.setValue(this.getEmployeeDisplayLabel(this.advanceTable.firstName, this.advanceTable.lastName));
       this.searchOrganizationalEntity.setValue(this.advanceTable.organizationalEntityName);
-      this.searchDepartmentEntity.setValue(this.advanceTable.department);
-      this.searchDesgination.setValue(this.advanceTable.designation);
+      this.employeeID = this.advanceTable.employeeID;
       let startDate=moment(this.advanceTable.startDate).format('DD/MM/yyyy');
     let endDate=moment(this.advanceTable.endDate).format('DD/MM/yyyy');
       this.onBlurUpdateStartDateEdit(startDate);
@@ -99,6 +91,7 @@ export class FormDialogComponentHolder {
     this.InitDesignations();
     if (this.data.lastid) {
       this.advanceTableForm.patchValue({ employeeID: this.data.lastid });
+      this.employeeID = this.data.lastid;
     }
   
   }
@@ -116,11 +109,31 @@ export class FormDialogComponentHolder {
           startWith(""),
           map(value => this._filter(value || ''))
         );
+        if (this.employeeID) {
+          this.setEmployeeDisplayName(this.employeeID);
+          if (this.action !== 'edit') {
+            this.applyEmployeeDepartmentAndDesignation(this.employeeID);
+          }
+        }
       });
   }
 
+  private getEmployeeDisplayLabel(firstName?: string, lastName?: string): string {
+    return [firstName, lastName].filter(part => part?.trim()).join(' ').trim();
+  }
+
+  private setEmployeeDisplayName(employeeID: number): void {
+    const employee = this.EmployeeList?.find(e => e.employeeID === employeeID);
+    if (employee) {
+      this.advanceTableForm.patchValue({
+        employee: this.getEmployeeDisplayLabel(employee.firstName, employee.lastName),
+        employeeID
+      });
+    }
+  }
+
   private _filter(value: string): any {
-    const filterValue = value.toLowerCase();
+    const filterValue = (value || '').trim().toLowerCase();
     if (filterValue.length < 3) {
       return [];
     }
@@ -143,12 +156,51 @@ export class FormDialogComponentHolder {
 
   getTitles(employeeID: any) {
     this.employeeID = employeeID;
-    // this.searchEmployee.setValue(this.employeeID);
+    this.advanceTableForm.patchValue({ employeeID });
+    this.applyEmployeeDepartmentAndDesignation(employeeID);
+  }
+
+  private applyEmployeeDepartmentAndDesignation(employeeID: number): void {
+    if (!employeeID) {
+      return;
+    }
+    this.advanceTableService.GetEmployeeData(employeeID).subscribe(employee => {
+      if (!employee) {
+        return;
+      }
+      let departmentID = employee.departmentID;
+      let designationID = employee.designationID;
+      if (!departmentID && employee.department && this.DepartmentList?.length) {
+        departmentID = this.DepartmentList.find(
+          d => d.department?.toLowerCase() === employee.department?.toLowerCase()
+        )?.departmentID;
+      }
+      if (!designationID && employee.designation && this.DesginationList?.length) {
+        designationID = this.DesginationList.find(
+          d => d.designation?.toLowerCase() === employee.designation?.toLowerCase()
+        )?.designationID;
+      }
+      const patch: { departmentID?: number; designationID?: number } = {};
+      if (departmentID) {
+        patch.departmentID = departmentID;
+      }
+      if (designationID) {
+        patch.designationID = designationID;
+      }
+      if (Object.keys(patch).length) {
+        this.advanceTableForm.patchValue(patch);
+      }
+    });
   }
   employeeValidator(EmployeesList: any[]): ValidatorFn {
     return (control: AbstractControl): ValidationErrors | null => {
-      const value = control.value?.toLowerCase();
-      const match = EmployeesList.some(employee => (employee.firstName + ' '+ employee.lastName).toLowerCase() === value);
+      const value = (control.value || '').trim().toLowerCase();
+      if (!value) {
+        return null;
+      }
+      const match = EmployeesList.some(
+        employee => this.getEmployeeDisplayLabel(employee.firstName, employee.lastName).toLowerCase() === value
+      );
       return match ? null : { employeeInvalid: true };
     };
   }
@@ -207,98 +259,20 @@ export class FormDialogComponentHolder {
     this._generalService.GetDepartments().subscribe(
       data => {
         this.DepartmentList = data;
-        this.advanceTableForm.controls['department'].setValidators([Validators.required,
-          this.departmentTypeValidator(this.DepartmentList)
-        ]);
-        this.advanceTableForm.controls['department'].updateValueAndValidity();
-        this.filteredDepartmentOptions =  this.advanceTableForm.controls['department'].valueChanges.pipe(
-          startWith(""),
-          map(value => this._filterDepartment(value || ''))
-        );
+        if (this.employeeID && this.action !== 'edit') {
+          this.applyEmployeeDepartmentAndDesignation(this.employeeID);
+        }
       });
-  }
-
-  private _filterDepartment(value: string): any {
-    const filterValue = value.toLowerCase();
-    if (filterValue.length < 3) {
-      return [];
-    }
-    return this.DepartmentList.filter(
-      customer => {
-        return customer.department.toLowerCase().includes(filterValue);
-      }
-    );
-  }
-
-  onDepartment(selectedDepartment: string) {
-    const selectdepartment = this.DepartmentList.find(
-      department => department.department === selectedDepartment
-    );
-  
-    if (selectdepartment) {
-      this.getdepartmentID(selectdepartment.departmentID);
-    }
-  }
-
-  getdepartmentID(departmentID: any) {
-    this.departmentID = departmentID;
-  }
-
-  departmentTypeValidator(DepartmentList: any[]): ValidatorFn {
-    return (control: AbstractControl): ValidationErrors | null => {
-      const value = control.value?.toLowerCase();
-      const match = DepartmentList.some(group => group.department.toLowerCase() === value);
-      return match ? null : { departmentInvalid: true };
-    };
   }
 
   InitDesignations() {
     this._generalService.GetDesignations().subscribe(
       data => {
         this.DesginationList = data;
-        this.advanceTableForm.controls['designation'].setValidators([Validators.required,
-          this.designationsTypeValidator(this.DesginationList)
-        ]);
-        this.advanceTableForm.controls['designation'].updateValueAndValidity();
-        this.filteredDesginationOptions =  this.advanceTableForm.controls['designation'].valueChanges.pipe(
-          startWith(""),
-          map(value => this._filterDesgination(value || ''))
-        );
+        if (this.employeeID && this.action !== 'edit') {
+          this.applyEmployeeDepartmentAndDesignation(this.employeeID);
+        }
       });
-  }
-
-  private _filterDesgination(value: string): any {
-    const filterValue = value.toLowerCase();
-    if (filterValue.length < 3) {
-      return [];
-    }
-    return this.DesginationList.filter(
-      customer => {
-        return customer.designation.toLowerCase().includes(filterValue);
-      }
-    );
-  }
-
-  ondesignation(selectedDesignation: string) {
-    const selectdesgination = this.DesginationList.find(
-      desgination => desgination.designation === selectedDesignation
-    );
-  
-    if (selectdesgination) {
-      this.getdesignationID(selectdesgination.designationID);
-    }
-  }
-
-  getdesignationID(designationID: any) {
-    this.designationID = designationID;
-  }
-
-  designationsTypeValidator(DesginationList: any[]): ValidatorFn {
-    return (control: AbstractControl): ValidationErrors | null => {
-      const value = control.value?.toLowerCase();
-      const match = DesginationList.some(group => group.designation.toLowerCase() === value);
-      return match ? null : { desginationInvalid: true };
-    };
   }
   formControl = new FormControl('',
     [
@@ -318,19 +292,18 @@ export class FormDialogComponentHolder {
       {
         organizationalEntityStakeHoldersID: [this.advanceTable.organizationalEntityStakeHoldersID],
         employeeID: [this.advanceTable.employeeID],
-        designationID: [this.advanceTable.designationID,],
-        departmentID: [this.advanceTable.departmentID],
+        designationID: [this.advanceTable.designationID || null, Validators.required],
+        departmentID: [this.advanceTable.departmentID || null, Validators.required],
         organizationalEntityID: [this.advanceTable.organizationalEntityID || this.OrganizationalEntityID],
         startDate: [this.advanceTable.startDate,[Validators.required, this._generalService.dateValidator()]],
         endDate: [this.advanceTable.endDate,[Validators.required, this._generalService.dateValidator()]],
         isHOD: [this.advanceTable.isHOD,],
         isResponsibleForChildEntities: [this.advanceTable.isResponsibleForChildEntities],
         activationStatus: [this.advanceTable.activationStatus],
+        includeInSupplierEmailCC: [this.advanceTable.includeInSupplierEmailCC || false],
         positionType: [this.advanceTable.positionType],
-        employee: [this.advanceTable.firstName+" "+this.advanceTable.lastName],
+        employee: [this.getEmployeeDisplayLabel(this.advanceTable.firstName, this.advanceTable.lastName)],
         organizationalEntityName:[this.advanceTable.organizationalEntityName],
-        department:[this.advanceTable.department],
-        designation:[this.advanceTable.designation]
       });
   }
 //start date
@@ -418,8 +391,6 @@ this.advanceTableForm.get('endDate')?.setErrors({ invalidDate: true });
     const formData = this.advanceTableForm.getRawValue();
     formData.employeeID = this.employeeID;
     formData.organizationalEntityID = this.OrganizationalEntityID || this.advanceTable.organizationalEntityID;
-    formData.departmentID = this.departmentID;
-    formData.designationID = this.designationID;
 
 
     this.advanceTableService.add(formData)
@@ -452,8 +423,6 @@ this.advanceTableForm.get('endDate')?.setErrors({ invalidDate: true });
     this.advanceTableForm.patchValue({ 
       employeeID: this.employeeID || this.advanceTable.employeeID, 
       organizationalEntityID: this.OrganizationalEntityID || this.advanceTable.organizationalEntityID, 
-      departmentID: this.departmentID || this.advanceTable.departmentID, 
-      designationID: this.designationID || this.advanceTable.designationID 
     });
 
     this.advanceTableService.update(this.advanceTableForm.getRawValue())

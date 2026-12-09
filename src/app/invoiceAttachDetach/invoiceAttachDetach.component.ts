@@ -408,6 +408,55 @@ export class InvoiceAttachDetachComponent implements OnInit {
   }
 
   /** Prefer customer ID from autocomplete; fall back to encoded name search. */
+  private formatSearchDate(value: any): string {
+    if (value === null || value === undefined || value === '') {
+      return '';
+    }
+    const parsed = moment(value);
+    return parsed.isValid() ? parsed.format('YYYY-MM-DD') : '';
+  }
+
+  private trimPopupText(value: any): string {
+    if (value === null || value === undefined) {
+      return '';
+    }
+    return String(value).trim();
+  }
+
+  private normalizePackageSearchValue(value: any): string {
+    const text = this.trimPopupText(value);
+    if (!text) {
+      return '';
+    }
+    return text.includes('/') ? text.replace(/\//g, '-') : text;
+  }
+
+  private buildPopupSearchParams() {
+    return {
+      customer: this.getCustomerSearchParam(),
+      branch: this.trimPopupText(this.SearchBranch.value),
+      dutySlipId: this.trimPopupText(this.SearchDutySlipID),
+      reservationId: this.trimPopupText(this.SearchReservationID),
+      gstType: this.trimPopupText(this.SearchGSTType),
+      dutyFromDate: this.formatSearchDate(this.SearchDutyFromDate),
+      dutyToDate: this.formatSearchDate(this.SearchDutyToDate),
+      passengerName: this.trimPopupText(this.SearchPassengerName),
+      passengerMobile: this.trimPopupText(this.SearchPassengerMobile),
+      packageType: this.trimPopupText(this.SearchPackageType.value),
+      package: this.normalizePackageSearchValue(this.SearchPackage.value),
+      dsStatus: this.trimPopupText(this.SearchDSStatus),
+      billingStatus: this.SearchBillingStatus,
+      verifyDuty: this.SearchVerifyDuty,
+      goodForBilling: this.SearchGoodForBilling,
+    };
+  }
+
+  private hasInvalidNumericIdFilter(dutySlipId: string, reservationId: string): boolean {
+    const dutyInvalid = dutySlipId !== '' && !/^\d+(?:[,;~\s-]+\d+)*$/.test(dutySlipId);
+    const reservationInvalid = reservationId !== '' && !/^\d+(?:[,;~\s-]+\d+)*$/.test(reservationId);
+    return dutyInvalid || reservationInvalid;
+  }
+
   private getCustomerSearchParam(): string {
     const typed = (this.customer.value || '').trim();
     if (!typed) {
@@ -487,10 +536,12 @@ export class InvoiceAttachDetachComponent implements OnInit {
     const selectedPackage = this.PackageTypeList.find(
       data => data.packageType === selectedPackageType
     ); 
-    if (selectedPackageType) 
+    if (selectedPackage?.packageTypeID) 
     {
       this.getTitles(selectedPackage.packageTypeID);
     }
+    this.SearchPackage.setValue('');
+    this.PackageList = [];
   }
   getTitles(packageTypeID: any) 
   {
@@ -606,21 +657,16 @@ export class InvoiceAttachDetachComponent implements OnInit {
   public loadData() 
   {
     this.hasSearched = true;
-    if(this.SearchDutyFromDate!=="")
-    {
-      this.SearchDutyFromDate=moment(this.SearchDutyFromDate).format('yyyy-MM-DD');
+    const search = this.buildPopupSearchParams();
+    if (this.hasInvalidNumericIdFilter(search.dutySlipId, search.reservationId)) {
+      this.dataSource = [];
+      this.buildGroupedDutySections();
+      this.showNotification('snackbar-warning', 'Duty Slip No. and Reservation No. must be numeric (comma-separated).', 'top', 'center');
+      return;
     }
-    if(this.SearchDutyToDate!=="")
-    {
-      this.SearchDutyToDate=moment(this.SearchDutyToDate).format('yyyy-MM-DD');
-    }
-    if( this.SearchPackage.value && this.SearchPackage.value.includes('/'))
-    {
-      this.SearchPackage.setValue(this.SearchPackage.value.replace("/","-"));
-    }
-    this.invoiceAttachDetachService.getTableData(this.getCustomerSearchParam(),this.SearchBranch.value,this.SearchDutySlipID,this.SearchReservationID,this.SearchGSTType,this.SearchDutyFromDate,
-      this.SearchDutyToDate,this.SearchPassengerName,this.SearchPassengerMobile,this.SearchPackageType.value,this.SearchPackage.value,
-      this.SearchDSStatus,this.SearchBillingStatus,this.SearchVerifyDuty,this.SearchGoodForBilling,0).subscribe
+    this.invoiceAttachDetachService.getTableData(search.customer, search.branch, search.dutySlipId, search.reservationId, search.gstType, search.dutyFromDate,
+      search.dutyToDate, search.passengerName, search.passengerMobile, search.packageType, search.package,
+      search.dsStatus, search.billingStatus, search.verifyDuty, search.goodForBilling, 0).subscribe
       (
         data => 
         {
@@ -647,9 +693,13 @@ export class InvoiceAttachDetachComponent implements OnInit {
       this.sortingData = 1;
       this.sortType = "Descending";
     }
-    this.invoiceAttachDetachService.getTableDataSort(this.getCustomerSearchParam(),this.SearchBranch.value,this.SearchDutySlipID,this.SearchReservationID,this.SearchGSTType,this.SearchDutyFromDate,
-      this.SearchDutyToDate,this.SearchPassengerName,this.SearchPassengerMobile,this.SearchPackageType.value,this.SearchPackage.value,
-      this.SearchDSStatus,this.SearchBillingStatus,this.SearchVerifyDuty,this.SearchGoodForBilling,0, coloumName.active, this.sortType).subscribe
+    const search = this.buildPopupSearchParams();
+    if (this.hasInvalidNumericIdFilter(search.dutySlipId, search.reservationId)) {
+      return;
+    }
+    this.invoiceAttachDetachService.getTableDataSort(search.customer, search.branch, search.dutySlipId, search.reservationId, search.gstType, search.dutyFromDate,
+      search.dutyToDate, search.passengerName, search.passengerMobile, search.packageType, search.package,
+      search.dsStatus, search.billingStatus, search.verifyDuty, search.goodForBilling, 0, coloumName.active, this.sortType).subscribe
     (
       data => 
         {
@@ -666,21 +716,16 @@ export class InvoiceAttachDetachComponent implements OnInit {
   public loadDataForEdit() 
   {
     this.hasSearched = true;
-    if(this.SearchDutyFromDate!=="")
-    {
-      this.SearchDutyFromDate=moment(this.SearchDutyFromDate).format('yyyy-MM-DD');
+    const search = this.buildPopupSearchParams();
+    if (this.hasInvalidNumericIdFilter(search.dutySlipId, search.reservationId)) {
+      this.dataSource = [];
+      this.buildGroupedDutySections();
+      this.showNotification('snackbar-warning', 'Duty Slip No. and Reservation No. must be numeric (comma-separated).', 'top', 'center');
+      return;
     }
-    if(this.SearchDutyToDate!=="")
-    {
-      this.SearchDutyToDate=moment(this.SearchDutyToDate).format('yyyy-MM-DD');
-    }
-    if( this.SearchPackage.value && this.SearchPackage.value.includes('/'))
-    {
-      this.SearchPackage.setValue(this.SearchPackage.value.replace("/","-"));
-    }
-    this.invoiceAttachDetachService.getTableDataForEdit(Number(this.InvoiceID) || 0, (this.InvoiceNumberWithPrefix || '').replace("/","-"),this.getCustomerSearchParam(),this.SearchBranch.value,this.SearchDutySlipID,this.SearchReservationID,this.SearchGSTType,this.SearchDutyFromDate,
-      this.SearchDutyToDate,this.SearchPassengerName,this.SearchPassengerMobile,this.SearchPackageType.value,this.SearchPackage.value,
-      this.SearchDSStatus,this.SearchBillingStatus,0).subscribe
+    this.invoiceAttachDetachService.getTableDataForEdit(Number(this.InvoiceID) || 0, (this.InvoiceNumberWithPrefix || '').replace("/", "-"), search.customer, search.branch, search.dutySlipId, search.reservationId, search.gstType, search.dutyFromDate,
+      search.dutyToDate, search.passengerName, search.passengerMobile, search.packageType, search.package,
+      search.dsStatus, search.billingStatus, search.verifyDuty, search.goodForBilling, 0).subscribe
       (
         data => 
         {
@@ -707,9 +752,13 @@ export class InvoiceAttachDetachComponent implements OnInit {
       this.sortingData = 1;
       this.sortType = "Descending";
     }
-    this.invoiceAttachDetachService.getTableDataSortForEdit(Number(this.InvoiceID) || 0, (this.InvoiceNumberWithPrefix || '').replace("/","-"),this.getCustomerSearchParam(),this.SearchBranch.value,this.SearchDutySlipID,this.SearchReservationID,this.SearchGSTType,this.SearchDutyFromDate,
-      this.SearchDutyToDate,this.SearchPassengerName,this.SearchPassengerMobile,this.SearchPackageType.value,this.SearchPackage.value,
-      this.SearchDSStatus,this.SearchBillingStatus,0, coloumName.active, this.sortType).subscribe
+    const search = this.buildPopupSearchParams();
+    if (this.hasInvalidNumericIdFilter(search.dutySlipId, search.reservationId)) {
+      return;
+    }
+    this.invoiceAttachDetachService.getTableDataSortForEdit(Number(this.InvoiceID) || 0, (this.InvoiceNumberWithPrefix || '').replace("/", "-"), search.customer, search.branch, search.dutySlipId, search.reservationId, search.gstType, search.dutyFromDate,
+      search.dutyToDate, search.passengerName, search.passengerMobile, search.packageType, search.package,
+      search.dsStatus, search.billingStatus, search.verifyDuty, search.goodForBilling, 0, coloumName.active, this.sortType).subscribe
     (
       data => 
         {
