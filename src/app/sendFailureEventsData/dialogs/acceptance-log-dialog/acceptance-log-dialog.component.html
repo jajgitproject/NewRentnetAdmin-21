@@ -16,7 +16,7 @@
   </div>
 
   <ng-container *ngIf="!loading">
-    <p *ngIf="!logs.length" class="empty-msg">No acceptance event logs found for this booking.</p>
+    <p *ngIf="!logs.length" class="empty-msg">No record found</p>
 
     <div class="log-card" *ngFor="let item of logs">
       <div class="log-card-header">
@@ -27,11 +27,11 @@
       <div class="log-card-body">
         <div class="half">
           <div class="section-title">Request</div>
-          <pre class="json-box">{{ parseJson(item.request) | json }}</pre>
+          <pre class="json-box">{{ item.requestDisplay }}</pre>
         </div>
         <div class="half">
           <div class="section-title">Response</div>
-          <pre class="json-box">{{ parseJson(item.response) | json }}</pre>
+          <pre class="json-box">{{ item.responseDisplay }}</pre>
         </div>
       </div>
     </div>

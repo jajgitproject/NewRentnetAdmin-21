@@ -27,8 +27,29 @@ export class SendFailureEventsDataService {
     });
   }
 
-  getAcceptanceLogs(reservationId: number): Observable<any> {
-    return this.httpClient.get(this.baseUrl + 'acceptanceLogs/' + reservationId);
+  getAcceptanceLogs(
+    reservationId: number,
+    options: {
+      failureReason: string;
+      apiIntegrationLogId?: number;
+      travelRequestNo?: string;
+      aggregatorName?: string;
+    }
+  ): Observable<any> {
+    const params: Record<string, string | number> = {};
+    if (options.failureReason) {
+      params.failureReason = options.failureReason;
+    }
+    if (options.apiIntegrationLogId && options.apiIntegrationLogId > 0) {
+      params.apiIntegrationLogId = options.apiIntegrationLogId;
+    }
+    if (options.travelRequestNo) {
+      params.travelRequestNo = options.travelRequestNo;
+    }
+    if (options.aggregatorName) {
+      params.aggregatorName = options.aggregatorName;
+    }
+    return this.httpClient.get(this.baseUrl + 'acceptanceLogs/' + reservationId, { params });
   }
 
   getCustomersForAutocomplete(prefix: string): Observable<any[]> {
