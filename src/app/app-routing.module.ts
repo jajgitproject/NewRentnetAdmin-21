@@ -2933,6 +2933,14 @@ const routes: Routes = [
       },
 
       {
+        path: 'customerGroupInvoiceTemplate',
+        loadChildren: () =>
+          import('./customerGroupInvoiceTemplate/customerGroupInvoiceTemplate.module').then(
+            (m) => m.CustomerGroupInvoiceTemplateModule
+          )
+      },
+
+      {
         path: 'cardType',
         loadChildren: () =>
           import('./cardType/cardType.module').then(
