@@ -110,10 +110,25 @@ export class FeedbackEmailMISComponent implements OnInit, OnDestroy {
     this.loadData();
   }
 
+  /** Latest selectable To Date (yesterday; today is not allowed). */
+  get maxSearchToDate(): Date {
+    return moment().subtract(1, 'days').startOf('day').toDate();
+  }
+
   private initDefaultDates() {
-    const today = moment();
+    const today = moment().startOf('day');
     this.searchFromDate = today.clone().subtract(7, 'days').toDate();
-    this.searchToDate = today.toDate();
+    this.searchToDate = this.maxSearchToDate;
+    // #region agent log
+    fetch('http://127.0.0.1:7261/ingest/9371b8d9-0748-460e-9812-feee7462ba73',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'3ec9b2'},body:JSON.stringify({sessionId:'3ec9b2',location:'feedbackEmailMIS.component.ts:initDefaultDates',message:'default dates set',data:{from:moment(this.searchFromDate).format('YYYY-MM-DD'),to:moment(this.searchToDate).format('YYYY-MM-DD'),maxTo:moment(this.maxSearchToDate).format('YYYY-MM-DD'),today:moment().format('YYYY-MM-DD')},timestamp:Date.now(),hypothesisId:'A',runId:'verify'})}).catch(()=>{});
+    // #endregion
+  }
+
+  private isToDateOnOrAfterToday(): boolean {
+    if (!this.searchToDate) {
+      return false;
+    }
+    return moment(this.searchToDate).startOf('day').isSameOrAfter(moment().startOf('day'));
   }
 
   private setupCustomerAutocomplete() {
@@ -200,9 +215,27 @@ export class FeedbackEmailMISComponent implements OnInit, OnDestroy {
   }
 
   public SearchData() {
-    if (!this.isDutySlipIdSearchActive() && (!this.searchFromDate || !this.searchToDate)) {
-      this.showNotification('snackbar-danger', 'From Date and To Date are required.', 'bottom', 'center');
-      return;
+    // #region agent log
+    fetch('http://127.0.0.1:7261/ingest/9371b8d9-0748-460e-9812-feee7462ba73',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'3ec9b2'},body:JSON.stringify({sessionId:'3ec9b2',location:'feedbackEmailMIS.component.ts:SearchData',message:'search clicked',data:{hasFrom:!!this.searchFromDate,hasTo:!!this.searchToDate,toOnOrAfterToday:this.isToDateOnOrAfterToday(),dutySlipActive:this.isDutySlipIdSearchActive()},timestamp:Date.now(),hypothesisId:'B-C',runId:'verify'})}).catch(()=>{});
+    // #endregion
+    if (!this.isDutySlipIdSearchActive()) {
+      if (!this.searchFromDate) {
+        this.showNotification('snackbar-danger', 'From Date is required.', 'bottom', 'center');
+        return;
+      }
+      if (!this.searchToDate) {
+        this.showNotification('snackbar-danger', 'To Date is required.', 'bottom', 'center');
+        return;
+      }
+      if (this.isToDateOnOrAfterToday()) {
+        this.showNotification(
+          'snackbar-danger',
+          'To Date must be before today.',
+          'bottom',
+          'center'
+        );
+        return;
+      }
     }
     if (this.hasIncompleteCustomerSelection()) {
       this.showNotification('snackbar-danger', 'Please select a customer from the list.', 'bottom', 'center');
@@ -276,6 +309,9 @@ export class FeedbackEmailMISComponent implements OnInit, OnDestroy {
     const toDate = this.isDutySlipIdSearchActive() ? '' : this.formatSearchDate(this.searchToDate);
 
     if (!this.isDutySlipIdSearchActive() && (!fromDate || !toDate)) {
+      return;
+    }
+    if (!this.isDutySlipIdSearchActive() && this.isToDateOnOrAfterToday()) {
       return;
     }
 
