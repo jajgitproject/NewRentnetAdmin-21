@@ -113,7 +113,7 @@
               {{ columnTitleMap[column] || (column | titlecase) }}
             </mat-header-cell>
             <mat-cell *matCellDef="let row">
-              <ng-container *ngIf="column === 'dutyDate'">
+              <ng-container *ngIf="column === 'dutyDate' || column === 'pickupDate'">
                 {{ row[column] ? (row[column] | date: 'dd-MM-yyyy') : '' }}
               </ng-container>
               <ng-container *ngIf="column === 'customerSignatureImage'">
@@ -128,6 +128,7 @@
               </ng-container>
 
               <ng-container *ngIf="column !== 'dutyDate'
+                                && column !== 'pickupDate'
                                 && column !== 'customerSignatureImage'
                                 && column !== 'driverName'">
                 {{ getDisplayValue(column, row) }}

@@ -77,6 +77,8 @@ export class DutyRegisterComponent implements OnInit, OnDestroy {
 
   'reportingDate',
   'reportingTime',
+  'reachedDateTime',
+  'actualTripStartDateTime',
   'reportingKM',
 
   'releasingDate',
@@ -95,6 +97,9 @@ export class DutyRegisterComponent implements OnInit, OnDestroy {
   'AppP2D',
   'DriverP2D',
   'GPSP2D',
+  'ecoP2PKms',
+  'myfP2PKms',
+  'ecoP2PKmsOriginal',
   'TotalKMWithAddtionalKM',
   'TotalHoursWithAddtionalHours',
   'Parking',

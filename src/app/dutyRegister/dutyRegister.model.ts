@@ -54,6 +54,8 @@ export class DutyRegisterModel {
 
   dsPickUpDate: Date | null;
   pickUpTime: string;
+  reachedDateTime: string;
+  actualTripStartDateTime: string;
   pickUpKM: number;
 
   dropOffDate: Date | null;
@@ -75,6 +77,9 @@ export class DutyRegisterModel {
   appP2D: number;
   driverP2D: number;
   gpsP2D: number;
+  ecoP2PKms: number;
+  myfP2PKms: number;
+  ecoP2PKmsOriginal: number;
 
   totalKMWithAddtionalKM: number;
   totalHoursWithAddtionalHours: number;

@@ -310,6 +310,20 @@
                                                 </mat-cell>
                                             </ng-container>
 
+                                            <ng-container matColumnDef="reachedDateTime">
+                                                <mat-header-cell *matHeaderCellDef mat-sort-header>Reached Date & Time</mat-header-cell>
+                                                <mat-cell *matCellDef="let row">
+                                                    {{row.reachedDateTime}}
+                                                </mat-cell>
+                                            </ng-container>
+
+                                            <ng-container matColumnDef="actualTripStartDateTime">
+                                                <mat-header-cell *matHeaderCellDef mat-sort-header>Actual Trip Start Date & Time</mat-header-cell>
+                                                <mat-cell *matCellDef="let row">
+                                                    {{row.actualTripStartDateTime}}
+                                                </mat-cell>
+                                            </ng-container>
+
                                             <!-- Reporting KM -->
                                             <ng-container matColumnDef="reportingKM">
                                                 <mat-header-cell *matHeaderCellDef mat-sort-header>Reporting Odometer</mat-header-cell>
@@ -431,6 +445,27 @@
                                                 <mat-header-cell *matHeaderCellDef mat-sort-header>GPS P2D</mat-header-cell>
                                                 <mat-cell *matCellDef="let row">
                                                     {{row.gpsP2D}}
+                                                </mat-cell>
+                                            </ng-container>
+
+                                            <ng-container matColumnDef="ecoP2PKms">
+                                                <mat-header-cell *matHeaderCellDef mat-sort-header>ECO P2P Kms</mat-header-cell>
+                                                <mat-cell *matCellDef="let row">
+                                                    {{row.ecoP2PKms}}
+                                                </mat-cell>
+                                            </ng-container>
+
+                                            <ng-container matColumnDef="myfP2PKms">
+                                                <mat-header-cell *matHeaderCellDef mat-sort-header>MYF P2P Kms</mat-header-cell>
+                                                <mat-cell *matCellDef="let row">
+                                                    {{row.myfP2PKms}}
+                                                </mat-cell>
+                                            </ng-container>
+
+                                            <ng-container matColumnDef="ecoP2PKmsOriginal">
+                                                <mat-header-cell *matHeaderCellDef mat-sort-header>ECO P2P Kms Original</mat-header-cell>
+                                                <mat-cell *matCellDef="let row">
+                                                    {{row.ecoP2PKmsOriginal}}
                                                 </mat-cell>
                                             </ng-container>
 
