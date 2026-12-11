@@ -108,8 +108,18 @@ export class TicketService {
     return this.shape(this.http.get(this.API_URL + '/performance/' + this.employeeId(), { params }));
   }
 
-  dashboard(): Observable<any> {
-    return this.shape(this.http.get(this.API_URL + '/dashboard/' + this.employeeId()));
+  dashboard(fromDate?: string, toDate?: string, applicationId?: number): Observable<any> {
+    let params = new HttpParams();
+    if (fromDate) {
+      params = params.set('fromDate', fromDate);
+    }
+    if (toDate) {
+      params = params.set('toDate', toDate);
+    }
+    if (applicationId) {
+      params = params.set('applicationId', String(applicationId));
+    }
+    return this.shape(this.http.get(this.API_URL + '/dashboard/' + this.employeeId(), { params }));
   }
 
   notifications(): Observable<any> {

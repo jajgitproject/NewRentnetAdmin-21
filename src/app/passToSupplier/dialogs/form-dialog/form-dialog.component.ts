@@ -371,7 +371,9 @@ export class FormDialogComponent
           }
           return row;
         });
-        const emailContent = buildSupplierEmailSendHtml(rows);
+        const emailContent = buildSupplierEmailSendHtml(rows, {
+          signatoryName: this.getLoggedInUserDisplayName(),
+        });
         this.operationStatusText = 'Sending mail to supplier...';
         this.cdr.detectChanges();
         return this.supplierEmailService.send({
@@ -638,6 +640,25 @@ export class FormDialogComponent
     }, { emitEvent: false });
   }
 
+
+  private getLoggedInUserDisplayName(): string {
+    try {
+      const rawCurrentUser = localStorage.getItem('currentUser');
+      if (rawCurrentUser) {
+        const parsed = JSON.parse(rawCurrentUser);
+        const employee = parsed?.employee ?? parsed?.Employee;
+        const firstName = String(employee?.FirstName ?? employee?.firstName ?? '').trim();
+        const lastName = String(employee?.LastName ?? employee?.lastName ?? '').trim();
+        const fullName = `${firstName} ${lastName}`.trim();
+        if (fullName) {
+          return fullName;
+        }
+      }
+    } catch {
+      // fall through to general service
+    }
+    return String(this._generalService.getUserName() || '').trim() || 'ECO Mobility';
+  }
 
   loadData()
   {

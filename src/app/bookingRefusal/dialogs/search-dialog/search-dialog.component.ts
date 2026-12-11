@@ -28,6 +28,15 @@ export class BookingRefusalSearchDialogComponent implements OnInit {
   dutyTypeOptions$: Observable<any[]>;
   vehicleOptions$: Observable<any[]>;
   locationOptions$: Observable<any[]>;
+  readonly refusalTypes = [
+    'Short Notice Refusal',
+    'Odd Hour Refusal',
+    'R1 Category Refusal',
+    'Capping Limit Refusal',
+    'Declared Sold Out by Branch',
+    'Booking Refusal'
+  ];
+  filteredRefusalTypes: string[] = [];
 
   private readonly minPrefixLength = 3;
 
@@ -43,7 +52,9 @@ export class BookingRefusalSearchDialogComponent implements OnInit {
       packageTypeID: [null],
       vehicleID: [null],
       locationID: [null],
-      pickUpDate: [null],
+      pickUpFrom: [null],
+      pickUpTo: [null],
+      refusalType: [''],
       activationStatusFilter: ['active']
     });
   }
@@ -73,6 +84,14 @@ export class BookingRefusalSearchDialogComponent implements OnInit {
       term => this._generalService.GetVehicleDropDownForControlPanel(term),
       x => this.normalizeVehicle(x)
     );
+    this.filteredRefusalTypes = this.refusalTypes.slice();
+    this.searchForm.get('refusalType').valueChanges
+      .pipe(startWith(this.searchForm.get('refusalType').value || ''))
+      .subscribe((value) => {
+        const term = String(value || '').trim().toLowerCase();
+        this.filteredRefusalTypes = this.refusalTypes.filter((type) => type.toLowerCase().includes(term));
+      });
+
     this.locationOptions$ = this.createPrefixOptions$(
       this.locationPicker,
       term => this._generalService.GetLocationDropDownForControlPanel(term),
@@ -163,7 +182,9 @@ export class BookingRefusalSearchDialogComponent implements OnInit {
       packageTypeID: null,
       vehicleID: null,
       locationID: null,
-      pickUpDate: null,
+      pickUpFrom: null,
+      pickUpTo: null,
+      refusalType: '',
       activationStatusFilter: 'active'
     });
     this.customerPicker.setValue('');
@@ -230,22 +251,38 @@ export class BookingRefusalSearchDialogComponent implements OnInit {
       }
     }
 
-    const pickUpDate = this.searchForm.get('pickUpDate')?.value;
-    if (pickUpDate) {
-      try {
-        const d = pickUpDate instanceof Date ? pickUpDate : new Date(pickUpDate);
-        if (!isNaN(d.getTime())) {
-          criteria.pickUpDateString = formatDate(d, 'yyyy-MM-dd', 'en-GB');
-        }
-      } catch (e) {
-        /* ignore invalid date */
-      }
+    const pickUpFrom = this.formatCriteriaDate(this.searchForm.get('pickUpFrom')?.value);
+    const pickUpTo = this.formatCriteriaDate(this.searchForm.get('pickUpTo')?.value);
+    if (pickUpFrom) {
+      criteria.pickUpFromString = pickUpFrom;
+    }
+    if (pickUpTo) {
+      criteria.pickUpToString = pickUpTo;
+    }
+    const refusalType = String(this.searchForm.get('refusalType')?.value || '').trim();
+    if (refusalType) {
+      criteria.refusalType = refusalType;
     }
 
     const activationFilter = this.searchForm.get('activationStatusFilter')?.value;
     criteria.activationStatus = activationFilter === 'deactive' ? false : true;
 
     return criteria;
+  }
+
+  private formatCriteriaDate(value: any): string {
+    if (!value) {
+      return '';
+    }
+    try {
+      const d = value instanceof Date ? value : new Date(value);
+      if (!isNaN(d.getTime())) {
+        return formatDate(d, 'yyyy-MM-dd', 'en-GB');
+      }
+    } catch (e) {
+      /* ignore invalid date */
+    }
+    return '';
   }
 
   private mapActivationFilterFromCriteria(criteria: any): string {
@@ -273,12 +310,19 @@ export class BookingRefusalSearchDialogComponent implements OnInit {
       packageTypeID: criteria.packageTypeID || null,
       vehicleID: criteria.vehicleID || null,
       locationID: criteria.locationID || null,
+      refusalType: criteria.refusalType || '',
       activationStatusFilter: this.mapActivationFilterFromCriteria(criteria)
     });
-    if (criteria.pickUpDateString) {
-      const d = new Date(criteria.pickUpDateString);
-      if (!isNaN(d.getTime())) {
-        this.searchForm.patchValue({ pickUpDate: d });
+    if (criteria.pickUpFromString) {
+      const from = new Date(criteria.pickUpFromString);
+      if (!isNaN(from.getTime())) {
+        this.searchForm.patchValue({ pickUpFrom: from });
+      }
+    }
+    if (criteria.pickUpToString) {
+      const to = new Date(criteria.pickUpToString);
+      if (!isNaN(to.getTime())) {
+        this.searchForm.patchValue({ pickUpTo: to });
       }
     }
     if (criteria.customerName || criteria.customerID) {

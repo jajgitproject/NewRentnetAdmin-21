@@ -39,6 +39,7 @@
                                                             <option value="Car">Car</option>
                                                             <option value="Date">Date</option>
                                                             <option value="Location">Location</option>
+                                                            <option value="RefusalType">Refusal Type</option>
                                                         </select>
                                                     </div>
                                                     <input type="text" style="height: 40px; width: 300px;padding-left: 5px;" class="form-control" placeholder="Filter" id="inputGroup"
@@ -128,6 +129,11 @@
                                     <mat-header-cell *matHeaderCellDef mat-sort-header>Location</mat-header-cell>
                                     <mat-cell *matCellDef="let row" (contextmenu)="onContextMenu($event, row)">
                                         {{row.locationName}}</mat-cell>
+                                </ng-container>
+                                <ng-container matColumnDef="refusalType">
+                                    <mat-header-cell *matHeaderCellDef mat-sort-header>Refusal Type</mat-header-cell>
+                                    <mat-cell *matCellDef="let row" (contextmenu)="onContextMenu($event, row)">
+                                        {{row.refusalType}}</mat-cell>
                                 </ng-container>
                                 <ng-container matColumnDef="remarks">
                                     <mat-header-cell *matHeaderCellDef mat-sort-header>Remarks</mat-header-cell>

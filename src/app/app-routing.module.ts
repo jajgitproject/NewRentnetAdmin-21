@@ -219,6 +219,17 @@ const routes: Routes = [
         },
       },
       {
+        path: 'acceptMyfKms',
+        loadChildren: () =>
+          import('./acceptMyfKms/accept-myf-kms.module').then(
+            (m) => m.AcceptMyfKmsModule
+          ),
+        data: {
+          requiredPageKey: 'Accept MYF Kms',
+          alternatePageKeys: ['acceptMyfKms', 'Accept MYF Kms'],
+        },
+      },
+      {
         path: 'sendVendorClosingData',
         loadChildren: () =>
           import('./sendVendorClosingData/sendVendorClosingData.module').then(
@@ -2929,6 +2940,14 @@ const routes: Routes = [
         loadChildren: () =>
           import('./customerGroupDSEmails/customerGroupDSEmails.module').then(
             (m) => m.CustomerGroupDSEmailsModule
+          )
+      },
+
+      {
+        path: 'customerGroupInvoiceTemplate',
+        loadChildren: () =>
+          import('./customerGroupInvoiceTemplate/customerGroupInvoiceTemplate.module').then(
+            (m) => m.CustomerGroupInvoiceTemplateModule
           )
       },
 

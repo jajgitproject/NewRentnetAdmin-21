@@ -893,6 +893,25 @@ export class DutySlipForBillingComponent implements OnInit, AfterViewInit, OnCha
     return !Number.isNaN(date.getTime());
   }
 
+  actualReachedTime(): string {
+    const app = this.advanceTableClosingOne?.closingDutySlipByAppModel;
+    if (!app) {
+      return '';
+    }
+    const dateValue = app.reportingToGuestDateByApp;
+    const timeValue = app.reportingToGuestTimeByApp;
+    if (!this.isValidBillingDate(dateValue) || !this.isValidBillingDate(timeValue)) {
+      return '';
+    }
+    const date = dateValue instanceof Date ? dateValue : new Date(dateValue);
+    const time = timeValue instanceof Date ? timeValue : new Date(timeValue);
+    const day = String(date.getDate()).padStart(2, '0');
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const hours = String(time.getHours()).padStart(2, '0');
+    const minutes = String(time.getMinutes()).padStart(2, '0');
+    return `${day}-${month}-${date.getFullYear()} ${hours}:${minutes}`;
+  }
+
   originalDutySlipTime(field: 'locationOutTime' | 'pickUpTime' | 'dropOffTime' | 'locationInTime'): string {
     const raw = this.advanceTableClosingOne?.closingDutySlipModel?.[field];
     if (!this.isValidBillingDate(raw)) {
@@ -902,6 +921,12 @@ export class DutySlipForBillingComponent implements OnInit, AfterViewInit, OnCha
     const hours = String(date.getHours()).padStart(2, '0');
     const minutes = String(date.getMinutes()).padStart(2, '0');
     return `${hours}:${minutes}`;
+  }
+
+  private isMyfBooking(): boolean {
+    const reservation = this.advanceTableClosingOne?.closingReservationForPickupDataModel as any;
+    const flag = reservation?.isMyfBooking ?? reservation?.IsMyfBooking;
+    return flag === true || flag === 1 || flag === '1' || flag === 'true';
   }
 
   private isRoundOffTimeEnabled(): boolean {
@@ -917,7 +942,7 @@ export class DutySlipForBillingComponent implements OnInit, AfterViewInit, OnCha
   }
 
   private applyRoundOffBillingTimes(): void {
-    if (!this.isRoundOffTimeEnabled() || !this.advanceTableForm) {
+    if (this.isMyfBooking() || !this.isRoundOffTimeEnabled() || !this.advanceTableForm) {
       return;
     }
     this.roundBillingTimePair('dropOffTimeForBilling', 'dropOffDateForBilling');

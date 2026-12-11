@@ -1,6 +1,6 @@
 // @ts-nocheck
 import { Component } from '@angular/core';
-import { Event, Router, NavigationStart, NavigationEnd } from '@angular/router';
+import { Event, Router, NavigationStart, NavigationEnd, NavigationCancel, NavigationError } from '@angular/router';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { PlatformLocation } from '@angular/common';
 import { GeneralService } from './general/general.service';
@@ -54,7 +54,7 @@ export class AppComponent {
           routerEvent.url.lastIndexOf('/') + 1
         );
       }
-      if (routerEvent instanceof NavigationEnd) {
+      if (routerEvent instanceof NavigationEnd || routerEvent instanceof NavigationCancel || routerEvent instanceof NavigationError) {
         this.spinner.hide();
 
         // Hide Bootstrap modals that render visible without Bootstrap JS

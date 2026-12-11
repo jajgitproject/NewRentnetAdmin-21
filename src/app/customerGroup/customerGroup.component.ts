@@ -73,6 +73,7 @@ export class CustomerGroupComponent implements OnInit {
      { label: 'Allow Car', },
       { label: 'Allow Package Type', },
       { label: 'Duty Slip Emails', },
+      { label: 'Invoice Template', },
   ];
 
   constructor(
@@ -300,6 +301,17 @@ else if (menuItem.label.toLowerCase() === 'duty slip emails') {
       queryParams: {
         CustomerGroupID: encryptedCustomerGroupID,
         CustomerGroup: encryptedCustomerGroup
+      }
+    })
+  );
+  window.open(baseUrl + url, '_blank');
+}
+else if (menuItem.label.toLowerCase() === 'invoice template') {
+  const url = this.router.serializeUrl(
+    this.router.createUrlTree(['/customerGroupInvoiceTemplate'], {
+      queryParams: {
+        CustomerGroupID: encryptedCustomerGroupID,
+        CustomerGroupName: encryptedCustomerGroup
       }
     })
   );

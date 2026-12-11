@@ -170,7 +170,10 @@ export class SendFailureEventsDataComponent {
       maxWidth: '95vw',
       data: {
         reservationID: row.reservationID,
-        travelRequestNo: row.customerTravelRequestNumber
+        travelRequestNo: row.customerTravelRequestNumber,
+        failureReason: row.failureReason,
+        aggregatorName: row.aggregatorName,
+        lastApiIntegrationLogID: row.lastApiIntegrationLogID
       }
     });
   }
@@ -210,7 +213,8 @@ export class SendFailureEventsDataComponent {
       aggregatorName: r.aggregatorName ?? r.AggregatorName,
       failureReason: r.failureReason ?? r.FailureReason,
       lastEventStatus: r.lastEventStatus ?? r.LastEventStatus,
-      lastSendDateTime: r.lastSendDateTime ?? r.LastSendDateTime
+      lastSendDateTime: r.lastSendDateTime ?? r.LastSendDateTime,
+      lastApiIntegrationLogID: r.lastApiIntegrationLogID ?? r.LastApiIntegrationLogID ?? 0
     });
   }
 

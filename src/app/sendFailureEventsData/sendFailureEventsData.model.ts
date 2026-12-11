@@ -9,6 +9,7 @@ export class SendFailureEventsDataRow {
   failureReason: string;
   lastEventStatus: string;
   lastSendDateTime: string | Date;
+  lastApiIntegrationLogID: number;
 
   constructor(row?: Partial<SendFailureEventsDataRow>) {
     this.integrationRequestID = row?.integrationRequestID ?? 0;
@@ -21,6 +22,7 @@ export class SendFailureEventsDataRow {
     this.failureReason = row?.failureReason ?? '';
     this.lastEventStatus = row?.lastEventStatus ?? '';
     this.lastSendDateTime = row?.lastSendDateTime;
+    this.lastApiIntegrationLogID = row?.lastApiIntegrationLogID ?? 0;
   }
 }
 

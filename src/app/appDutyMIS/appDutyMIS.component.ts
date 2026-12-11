@@ -42,6 +42,8 @@ export class AppDutyMISComponent implements OnInit, OnDestroy {
     'dutySlipID',
     'registrationNumber',
     'dutyDate',
+    'pickupDate',
+    'pickupTime',
     'dispatch_Location',
     'driverName',
     'customerName',
@@ -81,6 +83,8 @@ export class AppDutyMISComponent implements OnInit, OnDestroy {
     dutySlipID: 'Duty Slip No',
     registrationNumber: 'Car No ',
     dutyDate: 'Duty Date',
+    pickupDate: 'Pickup Date',
+    pickupTime: 'Pickup Time',
     dispatch_Location: 'Dispatch Location',
     driverName: 'Driver Name',
     customerName: 'Customer Name',
@@ -371,6 +375,7 @@ shouldShowDeleteButton(item: any): boolean {
     'reportingToGuestTimeByApp',
     'dropOffTimeByApp',
     'locationInTimeByApp',
+    'pickupTime',
   ]);
 
   private normalizeRow(row: any): any {
@@ -382,6 +387,7 @@ shouldShowDeleteButton(item: any): boolean {
       driverOfficialIdentityNumber,
       driverName,
       driverDisplayName: driverName,
+      pickupTime: this.formatTimeValue(row.pickupTime ?? row.PickupTime),
       locationOutTimeByApp: this.formatTimeValue(row.locationOutTimeByApp ?? row.LocationOutTimeByApp),
       reportingToGuestTimeByApp: this.formatTimeValue(
         row.reportingToGuestTimeByApp ?? row.ReportingToGuestTimeByApp
