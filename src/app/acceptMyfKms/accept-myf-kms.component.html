@@ -1,0 +1,78 @@
+<section class="content">
+  <div class="container-fluid accept-myf">
+    <div class="block-header">
+      <h2>Accept MYF Kms</h2>
+      <p class="text-muted page-subtitle">
+        Search by duty slip or booking number. Accept adopts MYF pickup-to-drop kilometres for the selected duties.
+      </p>
+    </div>
+
+    <div class="card search-panel">
+      <div class="body">
+        <div class="row search-panel__fields">
+          <div class="col-xl-4 col-lg-5 col-md-6 col-sm-12">
+            <mat-form-field appearance="outline" class="w-100">
+              <mat-label>Duty slip ID</mat-label>
+              <input matInput [(ngModel)]="dutySlipText" placeholder="e.g. 334841, 334842" />
+              <mat-hint>Comma separated. Maximum 100.</mat-hint>
+            </mat-form-field>
+          </div>
+          <div class="col-xl-4 col-lg-5 col-md-6 col-sm-12">
+            <mat-form-field appearance="outline" class="w-100">
+              <mat-label>Booking No</mat-label>
+              <input matInput [(ngModel)]="reservationText" placeholder="e.g. 295936, 295937" />
+              <mat-hint>Comma separated. Maximum 100.</mat-hint>
+            </mat-form-field>
+          </div>
+        </div>
+        <div class="search-panel__actions">
+          <button mat-raised-button color="primary" type="button" (click)="search()" [disabled]="searching || accepting">Search</button>
+          <button mat-raised-button color="accent" type="button" (click)="accept()" [disabled]="accepting || selection.selected.length === 0">Accept</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card results-panel">
+      <div class="body">
+        <p class="text-muted" *ngIf="!searching && rows.length === 0">Search for a duty slip or booking number.</p>
+        <p class="text-muted" *ngIf="searching">Searching…</p>
+        <table mat-table [dataSource]="rows" class="w-100" *ngIf="rows.length">
+          <ng-container matColumnDef="select">
+            <th mat-header-cell *matHeaderCellDef>
+              <mat-checkbox color="primary" [checked]="allSelected()" (change)="toggleAll()"></mat-checkbox>
+            </th>
+            <td mat-cell *matCellDef="let row">
+              <mat-checkbox color="primary" (click)="$event.stopPropagation()" (change)="selection.toggle(row)" [checked]="selection.isSelected(row)"></mat-checkbox>
+            </td>
+          </ng-container>
+          <ng-container matColumnDef="dutySlipId">
+            <th mat-header-cell *matHeaderCellDef>DS No</th>
+            <td mat-cell *matCellDef="let row">{{ row.dutySlipId }}</td>
+          </ng-container>
+          <ng-container matColumnDef="reservationId">
+            <th mat-header-cell *matHeaderCellDef>Booking No</th>
+            <td mat-cell *matCellDef="let row">{{ row.reservationId }}</td>
+          </ng-container>
+          <ng-container matColumnDef="pickupDate">
+            <th mat-header-cell *matHeaderCellDef>Pickup Date</th>
+            <td mat-cell *matCellDef="let row">{{ row.pickupDate | date:'dd-MM-yyyy' }}</td>
+          </ng-container>
+          <ng-container matColumnDef="ecoP2PKms">
+            <th mat-header-cell *matHeaderCellDef>ECO P2P Kms</th>
+            <td mat-cell *matCellDef="let row">{{ row.ecoP2PKms }}</td>
+          </ng-container>
+          <ng-container matColumnDef="myfP2PKms">
+            <th mat-header-cell *matHeaderCellDef>MYF P2P Kms</th>
+            <td mat-cell *matCellDef="let row">{{ row.myfP2PKms }}</td>
+          </ng-container>
+          <ng-container matColumnDef="myfKmsAccepted">
+            <th mat-header-cell *matHeaderCellDef>MYF Kms Accepted</th>
+            <td mat-cell *matCellDef="let row">{{ row.myfKmsAccepted ? 'Yes' : 'No' }}</td>
+          </ng-container>
+          <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+          <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>

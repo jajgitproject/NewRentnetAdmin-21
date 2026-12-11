@@ -1,0 +1,33 @@
+.accept-myf {
+  .w-100 {
+    width: 100%;
+  }
+
+  .page-subtitle {
+    margin-bottom: 0;
+    max-width: 760px;
+  }
+
+  .search-panel,
+  .results-panel {
+    margin-bottom: 1rem;
+  }
+
+  .search-panel__fields {
+    .mat-mdc-form-field,
+    .mat-form-field {
+      width: 100%;
+    }
+  }
+
+  .search-panel__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.25rem;
+  }
+
+  .text-muted {
+    color: #6b7280;
+  }
+}

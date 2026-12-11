@@ -1730,6 +1730,18 @@ export const ROUTES: RouteInfo[] = [
         isAccess: false
       },
       {
+        path: 'acceptMyfKms',
+        title: 'Accept MYF Kms',
+        pageKey: 'Accept MYF Kms',
+        moduleName: 'acceptMyfKms',
+        alternateAccessPageKeys: ['Accept MYF Kms', 'acceptMyfKms'],
+        icon: 'fas fa-check',
+        class: '',
+        groupTitle: false,
+        submenu: [],
+        isAccess: false
+      },
+      {
         path: 'sendVendorClosingData',
         title: 'Send Vendor Closing Data',
         pageKey: 'Send Vendor Closing Data',
