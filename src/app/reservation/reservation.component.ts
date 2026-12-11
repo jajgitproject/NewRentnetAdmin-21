@@ -2784,11 +2784,27 @@ toArray<T>(value: any): T[] {
   }
 
   getCityID(cityID: any) {
+    const currentCityId = this.advanceTableForm?.value?.pickupCityID || this.cityID;
+    const cityChanged = currentCityId != null && currentCityId !== '' && String(currentCityId) !== String(cityID);
+    const keptLocation = cityChanged
+      ? {
+          name: this.advanceTableForm?.value?.serviceLocation,
+          id: this.advanceTableForm?.value?.serviceLocationID
+        }
+      : null;
     this.cityID=cityID;
     this.advanceTableForm.patchValue({pickupCityID:this.cityID});
+    if (cityChanged) {
+      this.serviceLocationID = null;
+      this.advanceTableForm.patchValue({
+        serviceLocation: '',
+        serviceLocationID: '',
+        transferedLocationID: ''
+      });
+    }
     //this.InitGoogleAddress();
     //this.InitServiceLocation();
-    this.InitServiceLocationBasedOnCity();
+    this.InitServiceLocationBasedOnCity(keptLocation);
     this.pickupCitySet(this.cityID,this.packageType);
     //this.InitReservationInvoiceGSTDetails( this.customerID);
     //this.InitResrvationGSTForCityID(this.customerID,this.cityID);
@@ -3448,14 +3464,33 @@ DTValidator(PackageTypeList: any[]): ValidatorFn {
   }
 
   //------------ Service Location -----------------
-  InitServiceLocationBasedOnCity()
+  InitServiceLocationBasedOnCity(keptLocation?: { name: string; id: any } | null)
   { 
     if (!this.cityID) { return; }
+    const requestedCityId = this.cityID;
     this._generalService.GetLocationBasedOnCity(this.cityID).subscribe(
       data=>
       {
+        if (String(this.cityID) !== String(requestedCityId)) {
+          return;
+        }
         this.ServiceLocationList=data;
+        if (keptLocation && (keptLocation.name || keptLocation.id)) {
+          const match = (data || []).find((item) =>
+            (keptLocation.id && Number(item.organizationalEntityID) === Number(keptLocation.id))
+            || (keptLocation.name && String(item.organizationalEntityName || '').toLowerCase() === String(keptLocation.name).toLowerCase())
+          );
+          if (match) {
+            this.serviceLocationID = match.organizationalEntityID;
+            this.advanceTableForm.patchValue({
+              serviceLocation: match.organizationalEntityName,
+              serviceLocationID: match.organizationalEntityID,
+              transferedLocationID: match.organizationalEntityID
+            });
+          }
+        }
         this.advanceTableForm.controls['serviceLocation'].setValidators([Validators.required,this.SLValidator(this.ServiceLocationList)]);
+        this.advanceTableForm.controls['serviceLocation'].updateValueAndValidity();
         this.filteredServiceLocationOptions = this.advanceTableForm.controls['serviceLocation'].valueChanges.pipe(
           startWith(""),
           map(value => this._filterServiceLocationBasedOnCity(value || ''))
@@ -4305,6 +4340,14 @@ public CustomerDetails(): boolean {
     Swal.fire({
       title: '',
       text: 'Please Select Passenger.',
+      icon: 'warning',
+    });
+    return false;
+  }
+  if (!this.dropOffDateIsOnOrAfterPickup(form)) {
+    Swal.fire({
+      title: '',
+      text: 'Drop-off date cannot be earlier than the pickup date.',
       icon: 'warning',
     });
     return false;
@@ -5340,6 +5383,43 @@ private patchDropOffAddress(res: any) {
     this.recalculateLocationOutFromPickupAnchor(event);
   }
 
+  private shiftOutstationDropOffWithPickup(previousPickupLabel: any, nextPickupLabel: any): void {
+    const packageType = String(
+      this.advanceTableForm?.value?.packageType || this.packageType || ''
+    );
+    if (!/outstation/i.test(packageType)) {
+      return;
+    }
+    const previousPickup = this.parseFlexibleDate(previousPickupLabel);
+    const nextPickup = this.parseFlexibleDate(nextPickupLabel);
+    if (!previousPickup || !nextPickup) {
+      return;
+    }
+    const dayDelta = nextPickup.clone().startOf('day').diff(previousPickup.clone().startOf('day'), 'days');
+    if (!dayDelta) {
+      return;
+    }
+    this.shiftDateControlByDays('dropOffDate', dayDelta);
+    this.shiftDateControlByDays('etrDate', dayDelta);
+  }
+
+  private shiftDateControlByDays(controlName: string, dayDelta: number): void {
+    const current = this.parseFlexibleDate(this.advanceTableForm?.get(controlName)?.value);
+    if (!current) {
+      return;
+    }
+    this.advanceTableForm.get(controlName)?.setValue(current.clone().add(dayDelta, 'days').toDate());
+  }
+
+  private dropOffDateIsOnOrAfterPickup(form: any): boolean {
+    const pickup = this.parseFlexibleDate(form?.pickupDate);
+    const dropOff = this.parseFlexibleDate(form?.dropOffDate);
+    if (!pickup || !dropOff) {
+      return true;
+    }
+    return !dropOff.clone().startOf('day').isBefore(pickup.clone().startOf('day'));
+  }
+
   SetDropOffDate()
   {
     const pickupDate = new Date(this.advanceTableForm.value.pickupDate);
@@ -5492,11 +5572,13 @@ private patchDropOffAddress(res: any) {
   // }
 
   onPickupDateChange(event: any) {
+    const previousPickupLabel = this.pickupDate;
     var date = event.split('/');
     var endDate = date[2] + '-' + date[1] + '-' + date[0];
     this.pickupDate = event;
     if (!this.isLoadingdata) {
       this.markDropOffScheduleForAutoRecalc();
+      this.shiftOutstationDropOffWithPickup(previousPickupLabel, event);
     }
     this.refreshReservationCustomerAlerts();
     // if (this.action === 'edit') {

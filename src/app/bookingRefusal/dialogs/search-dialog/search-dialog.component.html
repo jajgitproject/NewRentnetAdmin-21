@@ -62,10 +62,30 @@
                 <div class="col-xl-6 col-lg-6 col-md-12 col-sm-12 mb-2">
                     <mat-form-field class="example-full-width" appearance="outline" floatLabel="always"
                         subscriptSizing="fixed">
-                        <mat-label>Date</mat-label>
-                        <input matInput [matDatepicker]="pickUpDatePicker" formControlName="pickUpDate">
-                        <mat-datepicker-toggle matSuffix [for]="pickUpDatePicker"></mat-datepicker-toggle>
-                        <mat-datepicker #pickUpDatePicker></mat-datepicker>
+                        <mat-label>From date</mat-label>
+                        <input matInput [matDatepicker]="pickUpFromPicker" formControlName="pickUpFrom">
+                        <mat-datepicker-toggle matSuffix [for]="pickUpFromPicker"></mat-datepicker-toggle>
+                        <mat-datepicker #pickUpFromPicker></mat-datepicker>
+                    </mat-form-field>
+                </div>
+                <div class="col-xl-6 col-lg-6 col-md-12 col-sm-12 mb-2">
+                    <mat-form-field class="example-full-width" appearance="outline" floatLabel="always"
+                        subscriptSizing="fixed">
+                        <mat-label>To date</mat-label>
+                        <input matInput [matDatepicker]="pickUpToPicker" formControlName="pickUpTo">
+                        <mat-datepicker-toggle matSuffix [for]="pickUpToPicker"></mat-datepicker-toggle>
+                        <mat-datepicker #pickUpToPicker></mat-datepicker>
+                    </mat-form-field>
+                </div>
+                <div class="col-xl-6 col-lg-6 col-md-12 col-sm-12 mb-2">
+                    <mat-form-field class="example-full-width" appearance="outline" floatLabel="always"
+                        subscriptSizing="fixed">
+                        <mat-label>Refusal Type</mat-label>
+                        <input type="text" matInput formControlName="refusalType" [matAutocomplete]="autoRefusal"
+                            autocomplete="off">
+                        <mat-autocomplete #autoRefusal="matAutocomplete">
+                            <mat-option *ngFor="let type of filteredRefusalTypes" [value]="type">{{type}}</mat-option>
+                        </mat-autocomplete>
                     </mat-form-field>
                 </div>
                 <div class="col-xl-6 col-lg-6 col-md-12 col-sm-12 mb-2">

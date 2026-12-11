@@ -923,6 +923,12 @@ export class DutySlipForBillingComponent implements OnInit, AfterViewInit, OnCha
     return `${hours}:${minutes}`;
   }
 
+  private isMyfBooking(): boolean {
+    const reservation = this.advanceTableClosingOne?.closingReservationForPickupDataModel as any;
+    const flag = reservation?.isMyfBooking ?? reservation?.IsMyfBooking;
+    return flag === true || flag === 1 || flag === '1' || flag === 'true';
+  }
+
   private isRoundOffTimeEnabled(): boolean {
     const reservation = this.advanceTableClosingOne?.closingReservationForPickupDataModel as any;
     if (!reservation) {
@@ -936,7 +942,7 @@ export class DutySlipForBillingComponent implements OnInit, AfterViewInit, OnCha
   }
 
   private applyRoundOffBillingTimes(): void {
-    if (!this.isRoundOffTimeEnabled() || !this.advanceTableForm) {
+    if (this.isMyfBooking() || !this.isRoundOffTimeEnabled() || !this.advanceTableForm) {
       return;
     }
     this.roundBillingTimePair('dropOffTimeForBilling', 'dropOffDateForBilling');
