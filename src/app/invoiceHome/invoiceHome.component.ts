@@ -31,6 +31,7 @@ import { BulkBillsDownloadService } from '../bulkBillsDownload/bulkBillsDownload
 import { BackfillStepDialogComponent } from '../bulkBillsDownload/backfill-step-dialog.component';
 import { ViewBillPdfService } from '../general/view-bill-pdf.service';
 import { resolveViewBillRoute } from '../general/view-bill-route.util';
+import { InvoiceVoidLogDialogComponent } from './dialogs/invoice-void-log-dialog/invoice-void-log-dialog.component';
 
 interface ExistingPdfSummary {
   invoice: string[];
@@ -38,6 +39,21 @@ interface ExistingPdfSummary {
   tollParking: string[];
   interstateTax: string[];
   reservationEmails: string[];
+}
+
+interface InvoiceHomeAppliedSearch {
+  searchInvoiceType: string;
+  customerName: string;
+  customerGroup: string;
+  searchInvoiceNo: string;
+  branch: string;
+  searchFromDate: string;
+  searchToDate: string;
+  searchEInvoiceStatus: string;
+  searchDutySlip: string;
+  searchReservationID: string;
+  searchActivationStatus: boolean;
+  searchVoidStatus: string;
 }
 
 @Component({
@@ -48,6 +64,8 @@ interface ExistingPdfSummary {
   providers: [{ provide: MAT_DATE_LOCALE, useValue: 'en-GB' }]
 })
 export class InvoiceHomeComponent implements OnInit {
+  voidDisplayedColumns = ['invoiceNumberWithPrefix', 'actions'];
+
   displayedColumns = [
     'invoiceNumberWithPrefix',
     'customerName',
@@ -63,7 +81,8 @@ export class InvoiceHomeComponent implements OnInit {
     'actions'
   ];
 
-  dataSource: InvoiceHome[] | null;
+  dataSource: InvoiceHome[] | null | undefined;
+  hasSearched = false;
   SearchActivationStatus: boolean = true;
   PageNumber: number = 0;
   search: FormControl = new FormControl();
@@ -118,9 +137,14 @@ bookerName: FormControl = new FormControl();
 
   SearchToDate: string = '';
   endDate : FormControl = new FormControl();
-  SearchInvoiceStatus:string='';
+  searchVoidStatus: string = 'Active';
 
   searchInvoiceType:string='';
+
+  voidingInvoiceId: number | null = null;
+
+  appliedSearch: InvoiceHomeAppliedSearch = this.createDefaultAppliedSearch();
+
   constructor(
     public httpClient: HttpClient,
     public dialog: MatDialog,
@@ -178,11 +202,12 @@ bookerName: FormControl = new FormControl();
     this.searchDutySlip = '';
     this.searchReservationID = '';
     this.customerName.setValue('');
-    this.SearchInvoiceStatus = '';
+    this.searchVoidStatus = 'Active';
     this.searchTerm = '';
     this.selectedFilter = 'search';
-    // this.initAllCustomers();
-    this.loadData();
+    this.hasSearched = false;
+    this.dataSource = undefined;
+    this.appliedSearch = this.createDefaultAppliedSearch();
   }
 
   public SearchData() 
@@ -192,35 +217,75 @@ bookerName: FormControl = new FormControl();
       return;
     }
     this.PageNumber = 0;
-    this.loadData();
-  }
- 
-  public Filter() 
-  {
-    this.PageNumber = 0;
+    this.captureAppliedSearchCriteria();
+    this.hasSearched = true;
     this.loadData();
   }
 
-  onBackPress(event) 
-  {
-    if (event.keyCode === 8) 
-    {
-      this.loadData();
+  private createDefaultAppliedSearch(): InvoiceHomeAppliedSearch {
+    return {
+      searchInvoiceType: '',
+      customerName: '',
+      customerGroup: '',
+      searchInvoiceNo: '',
+      branch: '',
+      searchFromDate: '',
+      searchToDate: '',
+      searchEInvoiceStatus: '',
+      searchDutySlip: '',
+      searchReservationID: '',
+      searchActivationStatus: true,
+      searchVoidStatus: 'Active',
+    };
+  }
+
+  private captureAppliedSearchCriteria(): void {
+    let searchFromDate = this.SearchFromDate;
+    let searchToDate = this.SearchToDate;
+    if (searchFromDate !== '') {
+      searchFromDate = moment(searchFromDate).format('yyyy-MM-DD');
     }
+    if (searchToDate !== '') {
+      searchToDate = moment(searchToDate).format('yyyy-MM-DD');
+    }
+
+    this.appliedSearch = {
+      searchInvoiceType: this.searchInvoiceType,
+      customerName: this.getCustomerNameForSearch(this.customer.value),
+      customerGroup: this.customerGroup.value,
+      searchInvoiceNo: this.searchInvoiceNo,
+      branch: this.branch.value,
+      searchFromDate,
+      searchToDate,
+      searchEInvoiceStatus: this.SearchEInvoiceStatus,
+      searchDutySlip: this.searchDutySlip,
+      searchReservationID: this.searchReservationID,
+      searchActivationStatus: this.searchActivationStatus,
+      searchVoidStatus: this.searchVoidStatus,
+    };
   }
 
   public loadData() 
   {
-    if(this.SearchFromDate!=="")
-    {
-      this.SearchFromDate=moment(this.SearchFromDate).format('yyyy-MM-DD');
+    if (!this.hasSearched) {
+      return;
     }
-    if(this.SearchToDate!=="")
-    {
-      this.SearchToDate=moment(this.SearchToDate).format('yyyy-MM-DD');
-    }
-    const customerName = this.getCustomerNameForSearch(this.customer.value);
-    this.invoiceHomeService.getTableData(this.searchInvoiceType,customerName,this.customerGroup.value,  this.searchInvoiceNo, this.branch.value,this.SearchFromDate,this.SearchToDate,this.SearchInvoiceStatus,this.SearchEInvoiceStatus,this.searchDutySlip,this.searchReservationID,this.searchActivationStatus,this.PageNumber).subscribe(
+    const search = this.appliedSearch;
+    this.invoiceHomeService.getTableData(
+      search.searchInvoiceType,
+      search.customerName,
+      search.customerGroup,
+      search.searchInvoiceNo,
+      search.branch,
+      search.searchFromDate,
+      search.searchToDate,
+      search.searchEInvoiceStatus,
+      search.searchDutySlip,
+      search.searchReservationID,
+      search.searchActivationStatus,
+      search.searchVoidStatus,
+      this.PageNumber
+    ).subscribe(
         data => {
           this.dataSource = data;
         },
@@ -254,20 +319,19 @@ bookerName: FormControl = new FormControl();
   }
 
   NextCall() {
-    if (this.dataSource.length > 0) {
-
-      this.PageNumber++;
-      //alert(this.PageNumber + 'mohit')
-      this.loadData();
+    if (!this.hasSearched || !this.dataSource?.length) {
+      return;
     }
-    //alert([this.PageNumber])
+    this.PageNumber++;
+    this.loadData();
   }
-  PreviousCall() {
 
-    if (this.PageNumber > 0) {
-      this.PageNumber--;
-      this.loadData();
+  PreviousCall() {
+    if (!this.hasSearched || this.PageNumber <= 0) {
+      return;
     }
+    this.PageNumber--;
+    this.loadData();
   }
 
   /////////////////To Recieve Updates Start////////////////////////////
@@ -354,6 +418,9 @@ bookerName: FormControl = new FormControl();
   }
 
   SortingData(coloumName:any) {
+    if (!this.hasSearched) {
+      return;
+    }
     if (this.sortingData == 1) {
 
       this.sortingData = 0;
@@ -363,8 +430,24 @@ bookerName: FormControl = new FormControl();
       this.sortingData = 1;
       this.sortType = "Descending";
     }
-    const customerName = this.getCustomerNameForSearch(this.customer.value);
-    this.invoiceHomeService.getTableDataSort(this.searchInvoiceType, customerName, this.customerGroup.value, this.searchInvoiceNo, this.branch.value, this.SearchFromDate, this.SearchToDate, this.SearchInvoiceStatus, this.SearchEInvoiceStatus,this.searchDutySlip,this.searchReservationID,this.searchActivationStatus, this.PageNumber, coloumName.active, this.sortType).subscribe
+    const search = this.appliedSearch;
+    this.invoiceHomeService.getTableDataSort(
+      search.searchInvoiceType,
+      search.customerName,
+      search.customerGroup,
+      search.searchInvoiceNo,
+      search.branch,
+      search.searchFromDate,
+      search.searchToDate,
+      search.searchEInvoiceStatus,
+      search.searchDutySlip,
+      search.searchReservationID,
+      search.searchActivationStatus,
+      search.searchVoidStatus,
+      this.PageNumber,
+      coloumName.active,
+      this.sortType
+    ).subscribe
     (
       data =>   
       {
@@ -905,6 +988,10 @@ bookerName: FormControl = new FormControl();
       window.open(this._generalService.FormURL + url, '_blank');
   }
 
+  isVoidSearchMode(): boolean {
+    return (this.appliedSearch.searchVoidStatus || 'Active') === 'Void';
+  }
+
   openAttachDetachForEdit(item:any) 
   { 
     if (this.isIrnGenerated(item)) {
@@ -916,6 +1003,122 @@ bookerName: FormControl = new FormControl();
       invoiceID:item.invoiceID
       } }));
       window.open(this._generalService.FormURL + url, '_blank');
+  }
+
+  openAttachDetachForVoidEdit(item: any) {
+    const invoiceNumber = item.invoiceNumberWithPrefix || item.invoiceNumber;
+    const url = this.route.serializeUrl(
+      this.route.createUrlTree(['/invoiceAttachDetach'], {
+        queryParams: {
+          invoiceNumberWithPrefix: invoiceNumber,
+          invoiceNumber,
+          invoiceID: item.invoiceID,
+          voidStatus: 'Yes',
+        },
+      })
+    );
+    window.open(this._generalService.FormURL + url, '_blank');
+  }
+
+  viewInvoiceVoidLog(row: any) {
+    this.dialog.open(InvoiceVoidLogDialogComponent, {
+      width: '1100px',
+      maxWidth: '95vw',
+      data: {
+        invoiceID: row?.invoiceID,
+        invoiceNumberWithPrefix: row?.invoiceNumberWithPrefix,
+      },
+    });
+  }
+
+  isVoidingInvoice(invoiceId: number | string | null | undefined): boolean {
+    if (this.voidingInvoiceId == null || invoiceId == null) {
+      return false;
+    }
+    return Number(this.voidingInvoiceId) === Number(invoiceId);
+  }
+
+  voidInvoice(row: any) {
+    if (!row?.invoiceID || this.isIrnGenerated(row)) {
+      if (this.isIrnGenerated(row)) {
+        Swal.fire({
+          title: 'E Invoice Generated.',
+          icon: 'warning',
+        });
+      }
+      return;
+    }
+
+    Swal.fire({
+      title: 'Void invoice?',
+      text: `This will temporarily void ${row.invoiceNumberWithPrefix || row.invoiceID} and release linked duties.`,
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: 'Yes, void',
+      cancelButtonText: 'Cancel',
+      customClass: {
+        cancelButton: 'btn btn-danger',
+        confirmButton: 'btn btn-primary',
+      },
+      buttonsStyling: true,
+    }).then((result) => {
+      if (!result.isConfirmed) {
+        return;
+      }
+
+      const employeeId = this._generalService.getUserID();
+      this.voidingInvoiceId = Number(row.invoiceID);
+      this.cdr.markForCheck();
+
+      this.invoiceHomeService.voidInvoice(row.invoiceID, employeeId).subscribe({
+        next: (res) => {
+          this.voidingInvoiceId = null;
+          this.cdr.markForCheck();
+          const message = this.extractVoidInvoiceMessage(res, 'Invoice voided successfully.');
+          Swal.fire({ title: 'Success', text: message, icon: 'success' });
+          this.loadData();
+        },
+        error: (err) => {
+          this.voidingInvoiceId = null;
+          this.cdr.markForCheck();
+          Swal.fire({
+            title: 'Unable to void invoice',
+            text: this.extractVoidInvoiceError(err),
+            icon: 'error',
+          });
+        },
+      });
+    });
+  }
+
+  private extractVoidInvoiceMessage(res: any, fallback: string): string {
+    if (typeof res === 'string' && res.trim()) {
+      return res.trim();
+    }
+  if (res && typeof res === 'object') {
+      const message = res.message ?? res.Message ?? res.title ?? res.Title;
+      if (message) {
+        return String(message);
+      }
+    }
+    return fallback;
+  }
+
+  private extractVoidInvoiceError(err: HttpErrorResponse | string | unknown): string {
+    if (typeof err === 'string' && err.trim()) {
+      return err.trim();
+    }
+    const body = (err as HttpErrorResponse)?.error;
+    if (typeof body === 'string' && body.trim()) {
+      return body.trim();
+    }
+    if (body && typeof body === 'object') {
+      const message = body.message ?? body.Message ?? body.title ?? body.Title;
+      if (message) {
+        return String(message);
+      }
+    }
+    return (err as HttpErrorResponse)?.message || 'Unable to void invoice.';
   }
   
 viewInvoiceBilling(row) {
