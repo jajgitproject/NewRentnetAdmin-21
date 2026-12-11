@@ -28,11 +28,15 @@ export class InvoiceHomeService {
 
 
 
+  private VOID_API_URL = '';
+
   constructor(private httpClient: HttpClient, public generalService: GeneralService) {
 
     this.API_URL = generalService.BaseURL + "invoiceHome";
 
     this.DOCUMENT_API_URL = generalService.BaseURL + 'documentManagement';
+
+    this.VOID_API_URL = generalService.BaseURL + 'invoiceVoid';
 
   }
 
@@ -140,8 +144,6 @@ export class InvoiceHomeService {
 
     searchToDate: string,
 
-    SearchInvoiceStatus: string,
-
     SearchEInvoice: string,
 
     searchDutySlip: string,
@@ -149,6 +151,8 @@ export class InvoiceHomeService {
     searchReservationID: string,
 
     searchActivationStatus: boolean,
+
+    searchVoidStatus: string,
 
     PageNumber: number,
 
@@ -174,7 +178,7 @@ export class InvoiceHomeService {
 
       + '/' + this.toRouteParam(searchToDate)
 
-      + '/' + this.toRouteParam(SearchInvoiceStatus)
+      + '/' + this.toRouteParam(null)
 
       + '/' + this.toRouteParam(SearchEInvoice)
 
@@ -183,6 +187,8 @@ export class InvoiceHomeService {
       + '/' + this.toIdRouteParam(searchReservationID)
 
       + '/' + this.toRouteParam(searchActivationStatus)
+
+      + '/' + this.toRouteParam(searchVoidStatus || 'Active')
 
       + '/' + PageNumber
 
@@ -210,8 +216,6 @@ export class InvoiceHomeService {
 
     searchToDate: string,
 
-    SearchInvoiceStatus: string,
-
     SearchEInvoice:string,
 
      searchDutySlip: string,
@@ -219,6 +223,8 @@ export class InvoiceHomeService {
       searchReservationID: string,
 
     searchActivationStatus: boolean,
+
+    searchVoidStatus: string,
 
     PageNumber: number): Observable<any> {
 
@@ -238,8 +244,6 @@ export class InvoiceHomeService {
 
       searchToDate,
 
-      SearchInvoiceStatus,
-
       SearchEInvoice,
 
       searchDutySlip,
@@ -247,6 +251,8 @@ export class InvoiceHomeService {
       searchReservationID,
 
       searchActivationStatus,
+
+      searchVoidStatus,
 
       PageNumber,
 
@@ -276,8 +282,6 @@ export class InvoiceHomeService {
 
     searchToDate: string,
 
-    SearchInvoiceStatus: string,
-
     SearchEInvoice:string,
 
      searchDutySlip: string,
@@ -285,6 +289,8 @@ export class InvoiceHomeService {
       searchReservationID: string,
 
     searchActivationStatus: boolean,
+
+    searchVoidStatus: string,
 
     PageNumber: number,
 
@@ -310,8 +316,6 @@ export class InvoiceHomeService {
 
       searchToDate,
 
-      SearchInvoiceStatus,
-
       SearchEInvoice,
 
       searchDutySlip,
@@ -320,6 +324,8 @@ export class InvoiceHomeService {
 
       searchActivationStatus,
 
+      searchVoidStatus,
+
       PageNumber,
 
       coloumName,
@@ -327,6 +333,32 @@ export class InvoiceHomeService {
       sortType
 
     ));
+
+  }
+
+
+
+  voidInvoice(invoiceId: number, employeeId: number): Observable<any> {
+
+    return this.httpClient.post(`${this.VOID_API_URL}/${invoiceId}/${employeeId}`, {}, {
+      responseType: 'text',
+    });
+
+  }
+
+
+
+  getVoidLogs(invoiceId: number): Observable<any> {
+
+    return this.httpClient.get(`${this.VOID_API_URL}/logs/${invoiceId}`);
+
+  }
+
+
+
+  resolveVoidLogDisplay(request: any): Observable<any> {
+
+    return this.httpClient.post(`${this.VOID_API_URL}/resolve-display-names`, request ?? {});
 
   }
 
