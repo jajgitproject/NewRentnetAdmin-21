@@ -15,14 +15,16 @@ export class SettledRateViewDialogComponent {
   isLoading = true;
   advanceTableSRD: SettledRateDetails[] = [];
   reservationID: number;
+  showChargeInclusionHint = false;
 
   constructor(
     public dialogRef: MatDialogRef<SettledRateViewDialogComponent>,
-    @Inject(MAT_DIALOG_DATA) public data: { reservationID: number },
+    @Inject(MAT_DIALOG_DATA) public data: { reservationID: number; showChargeInclusionHint?: boolean },
     private settledRateDetailsService: SettledRateDetailsService,
     private cdr: ChangeDetectorRef
   ) {
     this.reservationID = data?.reservationID;
+    this.showChargeInclusionHint = !!data?.showChargeInclusionHint;
     this.loadData();
   }
 

@@ -1,0 +1,14 @@
+<h2 mat-dialog-title>Inclusions &amp; Exclusions</h2>
+<mat-dialog-content class="b2c-inc-exc-content">
+  <h3 class="b2c-inc-exc-heading">Inclusions</h3>
+  <ul>
+    <li *ngFor="let item of inclusions">{{ item }}</li>
+  </ul>
+  <h3 class="b2c-inc-exc-heading">Exclusions</h3>
+  <ul>
+    <li *ngFor="let item of exclusions">{{ item }}</li>
+  </ul>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button type="button" mat-button (click)="close()">Close</button>
+</mat-dialog-actions>

@@ -1,6 +1,8 @@
 /* Booking Grid (Reservation Details) popup: self-contained styles.
    Scoped to MatDialog panelClass `control-panel-main-dialog`. */
 
+@import '../shared/b2c-control-panel-settled-rate.scss';
+
 .control-panel-main-dialog {
   --cp-v-gap: 0px;
   --cp-row-lh: 14px;

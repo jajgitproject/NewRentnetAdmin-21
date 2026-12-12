@@ -994,6 +994,16 @@
                       Settled Rate
                     </button>
                   </b>
+                  <ng-container *ngIf="hasB2cResNo(item) && showB2cSettledRateExtrasForDialog(item)">
+                    <span class="cp-b2c-inc-exc-link" (click)="openB2cInclusionsExclusionsDialog()">
+                      Inc. &amp; Exc.
+                    </span>
+                    <span class="cp-b2c-fgr-label"
+                          [matTooltip]="getFgrIncludedTooltipForDialog()"
+                          matTooltipShowDelay="200">
+                      FGR Included
+                    </span>
+                  </ng-container>
                   <br *ngIf="hasB2cResNo(item)" />
 
                   <!-- <b>

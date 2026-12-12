@@ -34,6 +34,8 @@ export class SettledRateDetailsComponent implements OnInit {
   @Input() readOnly = false;
   /** When true, parent supplies advanceTableSRD; skip API load (e.g. Control Panel view dialog). */
   @Input() disableAutoLoad = false;
+  /** B2C Control Panel: show charge inclusion legend under read-only Settled Rate heading. */
+  @Input() showChargeInclusionHint = false;
   @Output() sectionDataChanged = new EventEmitter<void>();
   advanceTable: SettledRateDetails | null;
   advanceTableForm: FormGroup;

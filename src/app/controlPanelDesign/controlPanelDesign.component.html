@@ -1798,13 +1798,27 @@
                               {{ mopLabel }}
                             </span>
                             <br *ngIf="hasSettledRateImp(data)">
-                            <span *ngIf="hasSettledRateImp(data)"
-                                  matTooltip="Settled Rate"
-                                  matTooltipShowDelay="200"
-                                  style="font-size: 11px; cursor: pointer;"
-                                  (click)="openSettledRateDialog(data.reservationID); $event.stopPropagation()">
-                              Settled Rate
-                            </span>
+                            <ng-container *ngIf="hasSettledRateImp(data)">
+                              <span matTooltip="Settled Rate"
+                                    matTooltipShowDelay="200"
+                                    style="font-size: 11px; cursor: pointer;"
+                                    (click)="openSettledRateDialog(data); $event.stopPropagation()">
+                                Settled Rate
+                              </span>
+                              <ng-container *ngIf="showB2cSettledRateExtrasImp(data)">
+                                <span class="cp-b2c-inc-exc-link"
+                                      (click)="openB2cInclusionsExclusionsDialog(data); $event.stopPropagation()"
+                                      (mouseenter)="prefetchB2cSettledRateSummary(data)">
+                                  Inc. &amp; Exc.
+                                </span>
+                                <span class="cp-b2c-fgr-label"
+                                      [matTooltip]="getFgrIncludedTooltipImp(data)"
+                                      matTooltipShowDelay="200"
+                                      (mouseenter)="prefetchB2cSettledRateSummary(data)">
+                                  FGR Included
+                                </span>
+                              </ng-container>
+                            </ng-container>
                             <br *ngIf="hasAutoClosure(data)">
                             <span *ngIf="hasAutoClosure(data)"
                                   matTooltip="Duty has been autoclosed"

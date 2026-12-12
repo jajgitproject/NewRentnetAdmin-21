@@ -32,6 +32,7 @@ import { AllotmentLogDetailsModule } from '../allotmentLogDetails/allotmentLogDe
 import{ChangePickupTimeService} from '../changePickupTime/changePickupTime.service';
 import { ChangePickupTimeModule } from '../changePickupTime/changePickupTime.module';
 import { ReservationUpsellService } from '../reservationUpsell/reservationUpsell.service';
+import { SettledRateDetailsService } from '../settledRateDetails/settledRateDetails.service';
 
 @NgModule({
   declarations: [
@@ -66,7 +67,13 @@ import { ReservationUpsellService } from '../reservationUpsell/reservationUpsell
     AllotmentLogDetailsModule,
     ChangePickupTimeModule
   ],
-  providers: [CancelReservationAndAllotmentService, EmailInfoService, ChangePickupTimeService, ReservationUpsellService]
+  providers: [
+    CancelReservationAndAllotmentService,
+    EmailInfoService,
+    ChangePickupTimeService,
+    ReservationUpsellService,
+    SettledRateDetailsService,
+  ],
 })
 export class ControlPanelDialogeModule {}
 

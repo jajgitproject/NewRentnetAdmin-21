@@ -113,6 +113,18 @@ import { UpsellDeclineLogDialogComponent } from '../reservationUpsell/dialogs/up
 import { UpsellHistoryDialogComponent } from '../reservationUpsell/dialogs/upsell-history-dialog/upsell-history-dialog.component';
 import { ReservationUpsellStatus } from '../reservationUpsell/reservationUpsell.model';
 import { SettledRateViewDialogComponent } from '../settledRateDetails/dialogs/view-dialog/settled-rate-view-dialog.component';
+import { SettledRateDetailsService } from '../settledRateDetails/settledRateDetails.service';
+import { B2cInclusionsExclusionsDialogComponent } from '../shared/dialogs/b2c-inclusions-exclusions-dialog/b2c-inclusions-exclusions-dialog.component';
+import {
+  isB2cControlPanelBooking,
+  hasControlPanelSettledRate,
+} from '../shared/b2c-control-panel-booking.util';
+import { buildInclusionsExclusions } from '../shared/b2c-booking-inclusions.util';
+import {
+  B2cActiveSettledRateSummary,
+  fgrIncludedTooltipFromSummary,
+  pickActiveSettledRateFromApiResponse,
+} from '../shared/b2c-settled-rate-summary.util';
 
 @Component({
   standalone: false,
@@ -202,6 +214,7 @@ export class ControlPanelDialogeComponent {
   IsPostPickUpCallAllowedToCustomer:boolean = false;
   IsPostPickUpCallAllowedToCustomerPerson:boolean = false;
   upsellStatus: ReservationUpsellStatus = new ReservationUpsellStatus();
+  b2cSettledRateSummary: B2cActiveSettledRateSummary | null = null;
 
   constructor(
     public dialogRef: MatDialogRef<ControlPanelDialogeComponent>,
@@ -233,6 +246,7 @@ export class ControlPanelDialogeComponent {
     public clossingOneService: ClossingOneService,
     public controlPanelDialogeService:ControlPanelDialogeService,
     private reservationUpsellService: ReservationUpsellService,
+    private settledRateDetailsService: SettledRateDetailsService,
     private cdr: ChangeDetectorRef,
     private ngZone: NgZone
   ) {
@@ -272,6 +286,7 @@ export class ControlPanelDialogeComponent {
         this.prefetchKamSummaries(list);
         this.loadUpsellStatus(reservationID);
         this.loadPtsSupplierLabels(list);
+        this.loadB2cSettledRateSummaryForDialog(list[0]);
         this.ngZone.run(() => {
           this.cdr.detectChanges();
         });
@@ -421,12 +436,58 @@ export class ControlPanelDialogeComponent {
     return detail.length > 0;
   }
 
+  showB2cSettledRateExtrasForDialog(item: any): boolean {
+    if (!isB2cControlPanelBooking(item)) {
+      return false;
+    }
+    if (hasControlPanelSettledRate(item)) {
+      return true;
+    }
+    return this.b2cSettledRateSummary != null;
+  }
+
+  getFgrIncludedTooltipForDialog(): string {
+    return fgrIncludedTooltipFromSummary(this.b2cSettledRateSummary);
+  }
+
+  private loadB2cSettledRateSummaryForDialog(item: any): void {
+    this.b2cSettledRateSummary = null;
+    if (!item || !isB2cControlPanelBooking(item)) {
+      return;
+    }
+    const reservationId = Number(item.reservationID ?? this.reservationID);
+    if (Number.isNaN(reservationId) || reservationId <= 0) {
+      return;
+    }
+    this.settledRateDetailsService.getTableData(reservationId, true, 0).subscribe({
+      next: (data: any) => {
+        this.b2cSettledRateSummary = pickActiveSettledRateFromApiResponse(data);
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.b2cSettledRateSummary = null;
+      },
+    });
+  }
+
+  openB2cInclusionsExclusionsDialog(): void {
+    this.dialog.open(B2cInclusionsExclusionsDialogComponent, {
+      width: '380px',
+      maxWidth: '95vw',
+      autoFocus: false,
+      data: buildInclusionsExclusions(this.b2cSettledRateSummary),
+    });
+  }
+
   openSettledRateDialog(): void {
     this.dialog.open(SettledRateViewDialogComponent, {
       width: '900px',
       maxWidth: '95vw',
       autoFocus: false,
-      data: { reservationID: this.reservationID }
+      data: {
+        reservationID: this.reservationID,
+        showChargeInclusionHint: true,
+      },
     });
   }
 
