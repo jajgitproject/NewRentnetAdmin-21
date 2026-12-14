@@ -4491,6 +4491,7 @@ const routes: Routes = [
   {
     path: '',
     component: NoSidebarLayoutComponent,
+    canActivate: [AuthGuard],
     children: [
       {
         path: 'SingleDutySingleBillForLocal',

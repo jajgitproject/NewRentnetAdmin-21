@@ -1,3 +1,14 @@
+/** Lazy-route paths registered for print / view bill screens (NoSidebarLayout). */
+export const KNOWN_VIEW_BILL_ROUTES = new Set([
+  'AccentureSingleDuty',
+  'jajSingleDutySingleBillForLocal',
+  'generalBillDetails',
+  'jajInvoiceMultiDuties',
+  'invoiceMultiDuties',
+  'SingleDutySingleBillForLocal',
+  'SingleDutySingleBillForOutstation',
+]);
+
 export function resolveViewBillRoute(templateAddress: string | null | undefined, invoiceType: string | null | undefined): string {
   const fromTemplate = tryResolveFromTemplateAddress(templateAddress);
   if (fromTemplate) {
@@ -43,11 +54,20 @@ function tryResolveFromTemplateAddress(templateAddress: string | null | undefine
   if (
     lower === 'jajinvoicemultiduties'
     || lower === 'invoicemultiduties'
+    || lower === 'invoicemutiduties'
     || lower.includes('multidut')
+    || lower.includes('mutidut')
     || lower.includes('invoicemultidut')
   ) {
     return 'jajInvoiceMultiDuties';
   }
 
-  return key;
+  for (const route of KNOWN_VIEW_BILL_ROUTES) {
+    if (lower === route.toLowerCase()) {
+      return route;
+    }
+  }
+
+  // Unknown template address — fall back to invoice type in resolveViewBillRoute.
+  return null;
 }

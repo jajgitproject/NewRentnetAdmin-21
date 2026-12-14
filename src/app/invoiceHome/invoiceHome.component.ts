@@ -940,10 +940,15 @@ viewInvoiceBilling(row) {
  //-------------View Bill-------------------------
 
   private openViewBillRoute(item: InvoiceHome, templateAddress: string | null | undefined): void {
-    const route = resolveViewBillRoute(templateAddress, item.invoiceType);
+    const invoiceId = Number(item?.invoiceID);
+    if (!invoiceId) {
+      return;
+    }
+    const invoiceType = item.invoiceType ?? item['InvoiceType'];
+    const route = resolveViewBillRoute(templateAddress, invoiceType);
     const url = this.router.serializeUrl(this.router.createUrlTree([`/${route}`], {
       queryParams: {
-        invoiceID: item.invoiceID,
+        invoiceID: invoiceId,
       }
     }));
     window.open(this._generalService.buildAppWindowUrl(url), '_blank');
