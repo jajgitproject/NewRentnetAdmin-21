@@ -316,6 +316,14 @@ const routes: Routes = [
       },
 
       {
+        path: 'onHoldReason',
+        loadChildren: () =>
+          import('./onHoldReason/onHoldReason.module').then(
+            (m) => m.OnHoldReasonModule
+          )
+      },
+
+      {
         path: 'changePassenger',
         loadChildren: () =>
           import('./changePassenger/changePassenger.module').then(
@@ -4553,6 +4561,13 @@ const routes: Routes = [
         loadChildren: () =>
           import('./jajSingleDutySingleBillForLocal/jajSingleDutySingleBillForLocal.module').then(
             (m) => m.JajSingleDutySingleBillForLocalModule
+          )
+      },
+      {
+        path: 'AccentureSingleDuty',
+        loadChildren: () =>
+          import('./AccentureSingleDuty/AccentureSingleDuty.module').then(
+            (m) => m.AccentureSingleDutyModule
           )
       },
       {

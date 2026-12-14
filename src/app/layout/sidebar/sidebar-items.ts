@@ -2020,6 +2020,19 @@ export const ROUTES: RouteInfo[] = [
       },
 
       {
+        path: 'onHoldReason',
+        title: 'On Hold Reason',
+        pageKey: 'On Hold Reason',
+        moduleName: 'onHoldReason',
+        alternateAccessPageKeys: ['onHoldReason', 'On Hold Reason'],
+        icon: 'fas fa-tachometer-alt',
+        class: '',
+        groupTitle: false,
+        submenu: [],
+        isAccess: false
+      },
+
+      {
         path: 'organizationalEntity',
         title: 'OrganizationalEntity',
         moduleName: 'organizationalEntity',

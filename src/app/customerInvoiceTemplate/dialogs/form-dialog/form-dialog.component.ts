@@ -55,11 +55,12 @@ export class FormDialogComponent
           let endDate=moment(this.advanceTable.endDate).format('DD/MM/yyyy');
           this.onBlurStartDateEdit(startDate);
           this.onBlurEndDateEdit(endDate);
-        } else 
+        }         else 
         {
           this.dialogTitle = 'Customer Invoice Template';
           this.advanceTable = new CustomerInvoiceTemplate({});
           this.advanceTable.activationStatus=true;
+          this.advanceTable.customerID = data.CustomerID;
         }
         this.advanceTableForm = this.createContactForm();
         this.CustomerID= data.CustomerID;
@@ -200,11 +201,36 @@ OnInvoiceTemplateSelect(selectedInvoiceTemplate: string)
   const InvoiceTemplateName = this.InvoiceTemplateList.find(
     data => data.invoiceTemplateName === selectedInvoiceTemplate
   );
-  if (selectedInvoiceTemplate) 
+  if (InvoiceTemplateName) 
   {
     this.getInvoiceTemplateID(InvoiceTemplateName.invoiceTemplateID);
   }
 }
+
+  private prepareSaveForm(): boolean {
+    const customerId = Number(this.data.CustomerID);
+    if (!customerId) {
+      return false;
+    }
+
+    const templateName = (this.advanceTableForm.get('invoiceTemplateName')?.value || '').toString().trim();
+    const matchedTemplate = this.InvoiceTemplateList.find(
+      (item) => item.invoiceTemplateName === templateName
+    );
+    const invoiceTemplateId = Number(
+      matchedTemplate?.invoiceTemplateID ?? this.advanceTableForm.get('invoiceTemplateID')?.value
+    );
+
+    if (!invoiceTemplateId) {
+      return false;
+    }
+
+    this.advanceTableForm.patchValue({
+      customerID: customerId,
+      invoiceTemplateID: invoiceTemplateId,
+    });
+    return true;
+  }
 getInvoiceTemplateID(invoiceTemplateID:any)
 {
   this.invoiceTemplateID=invoiceTemplateID;
@@ -225,7 +251,11 @@ getInvoiceTemplateID(invoiceTemplateID:any)
   }
   public Post(): void
   {
-    this.advanceTableForm.patchValue({customerID:this.data.CustomerID});
+    if (!this.prepareSaveForm()) {
+      this._generalService.sendUpdate('InvoiceTemplateAll:InvoiceTemplateView:Failure');
+      this.saveDisabled = true;
+      return;
+    }
     this.advanceTableService.add(this.advanceTableForm.getRawValue())  
     .subscribe(
     response => 
@@ -245,7 +275,11 @@ getInvoiceTemplateID(invoiceTemplateID:any)
   }
   public Put(): void
   {
-    this.advanceTableForm.patchValue({customerID:this.data.CustomerID});
+    if (!this.prepareSaveForm()) {
+      this._generalService.sendUpdate('InvoiceTemplateAll:InvoiceTemplateView:Failure');
+      this.saveDisabled = true;
+      return;
+    }
     this.advanceTableService.update(this.advanceTableForm.getRawValue())  
     .subscribe(
     response => 

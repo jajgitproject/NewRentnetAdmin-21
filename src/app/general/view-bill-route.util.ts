@@ -24,6 +24,10 @@ function tryResolveFromTemplateAddress(templateAddress: string | null | undefine
   }
 
   const lower = key.toLowerCase();
+  // Configured template routes from InvoiceTemplate.Address (e.g. AccentureSingleDuty) must win before legacy fuzzy rules.
+  if (lower === 'accenturesingleduty') {
+    return 'AccentureSingleDuty';
+  }
   if (lower === 'generalbill' || lower === 'generalbilldetails' || lower.includes('generalbill')) {
     return 'generalBillDetails';
   }
@@ -31,8 +35,8 @@ function tryResolveFromTemplateAddress(templateAddress: string | null | undefine
     lower === 'jajsingledutysinglebillforlocal'
     || lower === 'singledutysinglebill'
     || lower === 'singledutysinglebillforoutstation'
-    || lower.includes('singleduty')
-    || lower.includes('singlebill')
+    || (lower.includes('singleduty') && lower !== 'accenturesingleduty')
+    || (lower.includes('singlebill') && lower !== 'accenturesingleduty')
   ) {
     return 'jajSingleDutySingleBillForLocal';
   }

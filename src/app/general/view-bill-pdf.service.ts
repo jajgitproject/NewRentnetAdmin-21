@@ -42,7 +42,8 @@ export class ViewBillPdfService {
     const route = resolveViewBillRoute(templateAddress, invoiceType);
     return route === 'generalBillDetails'
       || route === 'jajInvoiceMultiDuties'
-      || route === 'jajSingleDutySingleBillForLocal';
+      || route === 'jajSingleDutySingleBillForLocal'
+      || route === 'AccentureSingleDuty';
   }
 
   async archiveBillFromViewBill(

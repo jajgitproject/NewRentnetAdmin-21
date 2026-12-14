@@ -54,6 +54,8 @@ export class CustomerInvoiceTemplateService
   {
     advanceTable.customerInvoiceTemplateID=-1;
     advanceTable.userID=this.generalService.getUserID();
+    advanceTable.customerID = Number(advanceTable.customerID);
+    advanceTable.invoiceTemplateID = Number(advanceTable.invoiceTemplateID);
     advanceTable.startDateString=this.generalService.getTimeApplicable(advanceTable.startDate);
     advanceTable.endDateString=this.generalService.getTimeApplicable(advanceTable.endDate);
     return this.httpClient.post<any>(this.API_URL , advanceTable);
@@ -61,7 +63,8 @@ export class CustomerInvoiceTemplateService
   update(advanceTable: CustomerInvoiceTemplate)
   {
      advanceTable.userID=this.generalService.getUserID();
-    // advanceTable.updateDateTime= this.generalService.getTodaysDate();
+    advanceTable.customerID = Number(advanceTable.customerID);
+    advanceTable.invoiceTemplateID = Number(advanceTable.invoiceTemplateID);
     advanceTable.startDateString=this.generalService.getTimeApplicable(advanceTable.startDate);
     advanceTable.endDateString=this.generalService.getTimeApplicable(advanceTable.endDate);
     return this.httpClient.put<any>(this.API_URL , advanceTable);

@@ -3,6 +3,7 @@
 import { Injectable } from '@angular/core';
 
 import { BehaviorSubject, Observable } from 'rxjs';
+import { map } from 'rxjs/operators';
 
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 
@@ -344,7 +345,18 @@ export class InvoiceHomeService {
 
   }
 
-
+  getCustomerGroupViewBillTemplateAddress(invoiceId: number): Observable<string | null> {
+    return this.httpClient
+      .get<{ templateAddress?: string; TemplateAddress?: string }>(
+        `${this.API_URL}/viewBillTemplateAddress/${invoiceId}`
+      )
+      .pipe(
+        map((res) => {
+          const address = (res?.templateAddress ?? res?.TemplateAddress ?? '').toString().trim();
+          return address || null;
+        })
+      );
+  }
 
 }
 

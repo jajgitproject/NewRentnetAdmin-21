@@ -65,21 +65,26 @@ export class CustomerGroupInvoiceTemplateComponent implements OnInit {
       if (encryptedCustomerGroupID && encryptedCustomerGroupName) {
         this.customerGroup_ID = this._generalService.decrypt(decodeURIComponent(encryptedCustomerGroupID));
         this.customerGroup_Name = this._generalService.decrypt(decodeURIComponent(encryptedCustomerGroupName));
+        this.loadData();
       }
     });
     this.InitInvoice();
-    this.loadData();
     this.SubscribeUpdateService();
   }
 
   InitInvoice() {
-    this._generalService.getInvoice().subscribe(data => {
-      this.InvoiceTemplateList = data;
-      this.filteredInvoiceTemplateOptions = this.invoiceTemplateName.valueChanges.pipe(
-        startWith(''),
-        map(value => this._filterInvoice(value || ''))
-      );
-    });
+    this._generalService.getInvoice().subscribe(
+      data => {
+        this.InvoiceTemplateList = data || [];
+        this.filteredInvoiceTemplateOptions = this.invoiceTemplateName.valueChanges.pipe(
+          startWith(''),
+          map(value => this._filterInvoice(value || ''))
+        );
+      },
+      () => {
+        this.InvoiceTemplateList = [];
+      }
+    );
   }
 
   private _filterInvoice(value: string): any {
@@ -87,7 +92,7 @@ export class CustomerGroupInvoiceTemplateComponent implements OnInit {
     if (!value || value.length < 3) {
       return [];
     }
-    return this.InvoiceTemplateList.filter(customer => {
+    return (this.InvoiceTemplateList || []).filter(customer => {
       return customer.invoiceTemplateName.toLowerCase().indexOf(filterValue) === 0;
     });
   }
