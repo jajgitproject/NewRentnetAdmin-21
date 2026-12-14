@@ -132,6 +132,10 @@ export class OrganizationalEntityService
       {
         advanceTable.dynamicBranchCode = null;
       }
+      if (advanceTable.organizationalEntityType !== 'Location' || !advanceTable.eCommerceBranchID)
+      {
+        advanceTable.eCommerceBranchID = null;
+      }
     return this.httpClient.post<any>(this.API_URL , advanceTable);
   }
   update(advanceTable: OrganizationalEntity)
@@ -170,6 +174,10 @@ export class OrganizationalEntityService
       {
         advanceTable.dynamicBranchCode = null;
       }
+      if (advanceTable.organizationalEntityType !== 'Location' || !advanceTable.eCommerceBranchID)
+      {
+        advanceTable.eCommerceBranchID = null;
+      }
     return this.httpClient.put<any>(this.API_URL , advanceTable);
   }
   delete(organizationalEntityID: number):  Observable<any> 
@@ -191,5 +199,10 @@ export class OrganizationalEntityService
   getDefaultCDPLocation(organizationalEntityID: number): Observable<OrganizationalEntityDropDown>
   {
     return this.httpClient.get<OrganizationalEntityDropDown>(this.API_URL + "/GetDefaultCDPLocation/" + organizationalEntityID);
+  }
+
+  GetECommerceBranchForDropDown(): Observable<OrganizationalEntityDropDown[]>
+  {
+    return this.httpClient.get<OrganizationalEntityDropDown[]>(this.API_URL + "/ForECommerceBranchDropDown");
   }
 }

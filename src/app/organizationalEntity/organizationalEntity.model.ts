@@ -48,6 +48,7 @@ export class OrganizationalEntity {
   defaultCDPLocation:boolean;
   isECommerceBranch:boolean;
   dynamicBranchCode:string;
+  eCommerceBranchID:number;
 
   constructor(organizationalEntity) {
     {
@@ -86,6 +87,7 @@ export class OrganizationalEntity {
        this.defaultCDPLocation=organizationalEntity.defaultCDPLocation === true;
        this.isECommerceBranch=organizationalEntity.isECommerceBranch === true;
        this.dynamicBranchCode = organizationalEntity.dynamicBranchCode || '';
+       this.eCommerceBranchID = organizationalEntity.eCommerceBranchID || null;
     }
   }
   
