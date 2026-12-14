@@ -139,6 +139,19 @@ import {
   isEmployeeExited,
   isSelectedEmployeeExitedFromForm,
 } from '../shared/customer-employee-autocomplete';
+import { SettledRateDetailsService } from '../settledRateDetails/settledRateDetails.service';
+import { B2cInclusionsExclusionsDialogComponent } from '../shared/dialogs/b2c-inclusions-exclusions-dialog/b2c-inclusions-exclusions-dialog.component';
+import {
+  showB2cSettledRateExtras,
+  isB2cControlPanelBooking,
+} from '../shared/b2c-control-panel-booking.util';
+import { buildInclusionsExclusions } from '../shared/b2c-booking-inclusions.util';
+import {
+  B2cActiveSettledRateSummary,
+  fgrIncludedTooltipFromSummary,
+  pickActiveSettledRateFromApiResponse,
+  settledRateSummaryFromHeaderRow,
+} from '../shared/b2c-settled-rate-summary.util';
 
 @Component({
   standalone: false,
@@ -273,6 +286,7 @@ export class ControlPanelDesignComponent implements OnInit {
   formatEmployeeDropdownLabel = formatEmployeeDropdownLabel;
   isEmployeeExited = isEmployeeExited;
   displayKamEmployeeFn = createDisplayEmployeeFn();
+  private b2cSettledRateCache: Record<number, B2cActiveSettledRateSummary> = {};
 
   constructor(
     public route: Router,
@@ -299,6 +313,7 @@ export class ControlPanelDesignComponent implements OnInit {
     public passToSupplierService: PassToSupplierService,
     public dutyPostPickUPCallService: DutyPostPickUPCallService,
     public controlPanelDialogeService:ControlPanelDialogeService,
+    private settledRateDetailsService: SettledRateDetailsService,
     private cdr: ChangeDetectorRef
   ) {
     this._filters = new Filters({});
@@ -3564,17 +3579,100 @@ openDropOffByExectiveGPS(item: any)
     );
   }
 
+  showB2cSettledRateExtrasImp(row: any): boolean {
+    return showB2cSettledRateExtras(row);
+  }
+
+  isB2cControlPanelBookingImp(row: any): boolean {
+    return isB2cControlPanelBooking(row);
+  }
+
+  getB2cSettledRateSummaryForRow(row: any): B2cActiveSettledRateSummary | null {
+    const reservationId = Number(row?.reservationID);
+    if (!Number.isNaN(reservationId) && reservationId > 0 && this.b2cSettledRateCache[reservationId]) {
+      return this.b2cSettledRateCache[reservationId];
+    }
+    return settledRateSummaryFromHeaderRow(row);
+  }
+
+  getFgrIncludedTooltipImp(row: any): string {
+    return fgrIncludedTooltipFromSummary(this.getB2cSettledRateSummaryForRow(row));
+  }
+
+  prefetchB2cSettledRateSummary(row: any): void {
+    const reservationId = Number(row?.reservationID);
+    if (Number.isNaN(reservationId) || reservationId <= 0 || this.b2cSettledRateCache[reservationId]) {
+      return;
+    }
+    if (settledRateSummaryFromHeaderRow(row)) {
+      return;
+    }
+    this.settledRateDetailsService.getTableData(reservationId, true, 0).subscribe({
+      next: (data: any) => {
+        const summary = pickActiveSettledRateFromApiResponse(data);
+        if (summary) {
+          this.b2cSettledRateCache[reservationId] = summary;
+        } else {
+          delete this.b2cSettledRateCache[reservationId];
+        }
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        delete this.b2cSettledRateCache[reservationId];
+      },
+    });
+  }
+
+  openB2cInclusionsExclusionsDialog(row: any): void {
+    const reservationId = Number(row?.reservationID);
+    const openWithSummary = (summary: B2cActiveSettledRateSummary | null) => {
+      this.dialog.open(B2cInclusionsExclusionsDialogComponent, {
+        width: '380px',
+        maxWidth: '95vw',
+        autoFocus: false,
+        data: buildInclusionsExclusions(summary),
+      });
+    };
+
+    const cached = this.getB2cSettledRateSummaryForRow(row);
+    if (cached) {
+      openWithSummary(cached);
+      return;
+    }
+    if (Number.isNaN(reservationId) || reservationId <= 0) {
+      openWithSummary(null);
+      return;
+    }
+    this.settledRateDetailsService.getTableData(reservationId, true, 0).subscribe({
+      next: (data: any) => {
+        const summary = pickActiveSettledRateFromApiResponse(data);
+        if (summary) {
+          this.b2cSettledRateCache[reservationId] = summary;
+        }
+        openWithSummary(summary);
+      },
+      error: () => openWithSummary(null),
+    });
+  }
+
   hasAutoClosure(row: any): boolean {
     const flag = row?.autoClosure ?? row?.AutoClosure;
     return flag === true || flag === 'true' || flag === 1;
   }
 
-  openSettledRateDialog(reservationID: number): void {
+  openSettledRateDialog(row: any): void {
+    const reservationID = Number(row?.reservationID ?? row);
+    if (Number.isNaN(reservationID) || reservationID <= 0) {
+      return;
+    }
     this.dialog.open(SettledRateViewDialogComponent, {
       width: '900px',
       maxWidth: '95vw',
       autoFocus: false,
-      data: { reservationID },
+      data: {
+        reservationID,
+        showChargeInclusionHint: showB2cSettledRateExtras(row),
+      },
     });
   }
 

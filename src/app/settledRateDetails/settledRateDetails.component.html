@@ -1,3 +1,10 @@
+<div
+  *ngIf="readOnly && showChargeInclusionHint"
+  class="cp-settled-rate-charge-legend"
+  style="margin-left: 20px; margin-top: 20px;">
+  <div class="cp-settled-rate-hint"><span aria-hidden="true">*</span>Yes = Charges Included</div>
+  <div class="cp-settled-rate-hint"><span aria-hidden="true">*</span>No = Charges Excluded</div>
+</div>
 <div *ngFor="let data of toArray(advanceTableSRD);index as i">
 <div class="row" style="margin-left: 20px;margin-top: 20px;" *ngIf="!readOnly">
     <!-- <a style="cursor: pointer;color: #007bff;" (click)="editSettledRate(i)">

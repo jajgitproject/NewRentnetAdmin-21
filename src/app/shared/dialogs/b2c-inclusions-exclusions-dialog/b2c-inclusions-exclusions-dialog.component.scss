@@ -1,0 +1,26 @@
+.b2c-inc-exc-content {
+  min-width: 280px;
+  max-width: 360px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #1f2933;
+}
+
+.b2c-inc-exc-heading {
+  margin: 16px 0 8px;
+  font-size: 16px;
+  font-weight: 600;
+
+  &:first-child {
+    margin-top: 0;
+  }
+}
+
+ul {
+  margin: 0;
+  padding-left: 20px;
+}
+
+li {
+  margin-bottom: 4px;
+}

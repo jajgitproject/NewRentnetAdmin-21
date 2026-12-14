@@ -1,7 +1,8 @@
 // @ts-nocheck
 import { MAT_DIALOG_DATA, MatDialogRef, MatDialogModule } from '@angular/material/dialog';
-import { Component, Inject } from '@angular/core';
+import { Component, Inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { CancelAllotmentService } from '../../cancelAllotment.service';
 import { GeneralService } from '../../../general/general.service';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -23,20 +24,48 @@ import {
     MatButtonModule,
   ]
 })
-export class SoftToHardDialogComponent
+export class SoftToHardDialogComponent implements OnInit
 {
   allotmentID: any;
   allotmentTypeData:any;
+  gpsStatusText = 'Reading GPS status...';
   constructor(
     private snackBar: MatSnackBar,
     public dialogRef: MatDialogRef<SoftToHardDialogComponent>,
     @Inject(MAT_DIALOG_DATA) public data: any,
     public advanceTableService: CancelAllotmentService,
-    public _generalService: GeneralService
+    public _generalService: GeneralService,
+    private http: HttpClient
   )
   {
     this.allotmentTypeData = data.advanceTable,
     this.allotmentID = data.allotmentID;
+  }
+
+  ngOnInit(): void {
+    const row = Array.isArray(this.allotmentTypeData)
+      ? this.allotmentTypeData[0]
+      : this.allotmentTypeData;
+    const registrationNumber = row?.registrationNumber || row?.RegistrationNumber || '';
+    const reservationId = Number(row?.reservationID || row?.ReservationID || 0);
+    if (!registrationNumber) {
+      this.gpsStatusText = 'GPS status could not be read';
+      return;
+    }
+    const params = new HttpParams()
+      .set('registrationNumber', registrationNumber)
+      .set('reservationId', String(reservationId || 0));
+    this.http.get<any>(this._generalService.BaseURL + 'allotment/vehicleGpsStatus', { params }).subscribe(
+      (result) => {
+        const ok = result?.ok === true || result?.Ok === true;
+        this.gpsStatusText = ok
+          ? (result.status || result.Status || result.message || result.Message)
+          : 'GPS status could not be read';
+      },
+      () => {
+        this.gpsStatusText = 'GPS status could not be read';
+      }
+    );
   }
   onNoClick(): void
   {

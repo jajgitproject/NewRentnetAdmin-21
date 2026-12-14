@@ -70,6 +70,8 @@ export class FormDialogComponent implements OnInit {
   vehicleName: any;
   openDriverWithCar: any;
 allotmentType: any;
+  showGpsStatus = false;
+  gpsStatusText = '';
 
   constructor(
     public dialogRef: MatDialogRef<FormDialogComponent>,
@@ -158,6 +160,10 @@ allotmentType: any;
     this.advanceTableForm.controls["inventorySupplierName"].disable();
     this.advanceTableForm.controls["driverOwnedSupplier"].disable();
     this.advanceTableForm.controls["driverSupplierName"].disable();
+    this.showGpsStatus = this.allotmentType === 'Hard' || this.allotmentType === 'Soft or Hard';
+    if (this.showGpsStatus) {
+      this.loadGpsStatus();
+    }
     if (this.data.Text === 'openDriverWithCar') {
       this.advanceTableForm.controls["driverName"].disable();
     }
@@ -165,6 +171,29 @@ allotmentType: any;
     if (this.data.Text === 'opencarWithDriver') {
       this.advanceTableForm.controls["vehicleName"].disable();
     }
+  }
+
+  loadGpsStatus(): void {
+    const registrationNumber = this.advanceTableForm?.getRawValue()?.registrationNumber
+      || this.advanceTable?.registrationNumber
+      || '';
+    const reservationId = Number(this.data?.reservationID || this.advanceTable?.reservationID || 0);
+    if (!registrationNumber) {
+      this.gpsStatusText = 'GPS status could not be read';
+      return;
+    }
+    this.gpsStatusText = 'Reading GPS status...';
+    this.advanceTableService.vehicleGpsStatus(registrationNumber, reservationId).subscribe(
+      (result) => {
+        const ok = result?.ok === true || result?.Ok === true;
+        this.gpsStatusText = ok
+          ? (result.status || result.Status || result.message || result.Message)
+          : 'GPS status could not be read';
+      },
+      () => {
+        this.gpsStatusText = 'GPS status could not be read';
+      }
+    );
   }
 
   private markAllotmentPerf(label: string): void {

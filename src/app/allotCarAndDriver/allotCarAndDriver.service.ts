@@ -2,7 +2,7 @@
 import { Injectable } from '@angular/core';
 import { BehaviorSubject, Observable } from 'rxjs';
 import { AllotCarAndDriver } from './allotCarAndDriver.model';
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { DatePipe } from '@angular/common';
 import { GeneralService } from '../general/general.service';
 @Injectable()
@@ -27,6 +27,13 @@ export class AllotCarAndDriverService
   {
     this.prepareAllotmentPayload(advanceTable, false);
     return this.httpClient.put<any>(this.API_URL+'/UpdateAllotment' , advanceTable);
+  }
+
+  vehicleGpsStatus(registrationNumber: string, reservationId: number) {
+    const params = new HttpParams()
+      .set('registrationNumber', registrationNumber || '')
+      .set('reservationId', String(reservationId || 0));
+    return this.httpClient.get<any>(this.API_URL + '/vehicleGpsStatus', { params });
   }
 
   validateCarDriverCompliance(driverId: number, inventoryId: number) {

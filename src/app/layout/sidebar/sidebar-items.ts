@@ -1512,6 +1512,19 @@ export const ROUTES: RouteInfo[] = [
       },
 
       {
+        path: 'gtrackApiLog',
+        title: 'Make GTrack API Log',
+        pageKey: 'Make GTrack API Log',
+        moduleName: 'gtrackApiLog',
+        alternateAccessPageKeys: ['gtrackApiLog', 'Make GTrack API Log'],
+        icon: 'fas fa-satellite-dish',
+        class: '',
+        groupTitle: false,
+        submenu: [],
+        isAccess: false
+      },
+
+      {
         path: 'gtrackGetKmsHistory',
         title: 'Get KMS History',
         pageKey: 'Get KMS History',

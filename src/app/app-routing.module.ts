@@ -669,6 +669,18 @@ const routes: Routes = [
       },
 
       {
+        path: 'gtrackApiLog',
+        loadChildren: () =>
+          import('./gtrackApiLog/gtrackApiLog.module').then(
+            (m) => m.GtrackApiLogModule
+          ),
+        data: {
+          requiredPageKey: 'Make GTrack API Log',
+          alternatePageKeys: ['gtrackApiLog', 'Make GTrack API Log'],
+        },
+      },
+
+      {
         path: 'gtrackGetKmsHistory',
         loadChildren: () =>
           import('./gtrackGetKmsHistory/gtrackGetKmsHistory.module').then(
