@@ -23,7 +23,7 @@ export class TicketListComponent implements OnInit {
   readonly pageSizeOptions = [25];
   pageIndex = 0;
   filters: any = {
-    status: '',
+    status: [],
     priority: '',
     ticketType: '',
     ticketNo: '',
@@ -34,7 +34,7 @@ export class TicketListComponent implements OnInit {
     reopenedMoreThanOnce: false,
     lateOnly: false,
     applicationId: '',
-    assigneeEmployeeId: '',
+    assigneeEmployeeId: [],
     assigneeName: ''
   };
   statuses = ['New', 'Assigned', 'Dev In Progress', 'Dev Complete', 'Ready for Testing', 'Testing In Progress', 'On Hold', 'Resolved', 'Closed', 'Reopened'];
@@ -58,8 +58,12 @@ export class TicketListComponent implements OnInit {
   }
 
   search(): void {
+    const statuses = Array.isArray(this.filters.status) ? this.filters.status : [];
+    const assignees = Array.isArray(this.filters.assigneeEmployeeId) ? this.filters.assigneeEmployeeId : [];
     const payload = {
       ...this.filters,
+      status: statuses.join(','),
+      assigneeEmployeeId: assignees.join(','),
       openFrom: this.toApiDate(this.filters.openFrom),
       openTo: this.toApiDate(this.filters.openTo),
       closeFrom: this.toApiDate(this.filters.closeFrom),
@@ -82,7 +86,7 @@ export class TicketListComponent implements OnInit {
 
   reset(): void {
     this.filters = {
-      status: '',
+      status: [],
       priority: '',
       ticketType: '',
       ticketNo: '',
@@ -93,7 +97,7 @@ export class TicketListComponent implements OnInit {
       reopenedMoreThanOnce: false,
       lateOnly: false,
       applicationId: '',
-      assigneeEmployeeId: '',
+      assigneeEmployeeId: [],
       assigneeName: ''
     };
     this.search();

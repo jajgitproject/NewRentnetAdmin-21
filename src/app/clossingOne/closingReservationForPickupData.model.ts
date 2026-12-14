@@ -66,6 +66,7 @@ export class ClosingReservationForPickupDataModel {
 
   isTimeNotConfirmed: boolean;
   roundOffTime: boolean;
+  isMyfBooking: boolean;
 
   constructor(closingReservationForPickupDataModel) {
     this.reservationID = closingReservationForPickupDataModel.reservationID || '';
@@ -137,6 +138,11 @@ export class ClosingReservationForPickupDataModel {
       closingReservationForPickupDataModel.roundOffTime ??
       closingReservationForPickupDataModel.RoundOffTime ??
       true;
+    const myfFlag =
+      closingReservationForPickupDataModel.isMyfBooking ??
+      closingReservationForPickupDataModel.IsMyfBooking;
+    this.isMyfBooking =
+      myfFlag === true || myfFlag === 1 || myfFlag === '1' || myfFlag === 'true';
   }
 }
 

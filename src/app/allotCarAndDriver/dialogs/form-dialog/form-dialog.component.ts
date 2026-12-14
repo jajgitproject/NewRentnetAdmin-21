@@ -26,6 +26,12 @@ import {
   extractComplianceFromAllotmentResponse,
   showCarDriverCompliancePopup
 } from '../../compliance-popup';
+import {
+  isGpsFailedOrInactive,
+  readGpsStatusText,
+  showGpsInactivePopup,
+  showGpsStatusResponsePopup
+} from '../../gps-status-popup';
 
 
 @Component({
@@ -70,6 +76,13 @@ export class FormDialogComponent implements OnInit {
   vehicleName: any;
   openDriverWithCar: any;
 allotmentType: any;
+  showGpsStatus = false;
+  gpsStatusText = '';
+  gpsStatusValue = '';
+  gpsStatusRequest: Promise<string> | null = null;
+  gpsInactivePopupShown = false;
+  gpsWarningPromise: Promise<void> | null = null;
+  gpsHardAllotmentPending = false;
 
   constructor(
     public dialogRef: MatDialogRef<FormDialogComponent>,
@@ -158,6 +171,11 @@ allotmentType: any;
     this.advanceTableForm.controls["inventorySupplierName"].disable();
     this.advanceTableForm.controls["driverOwnedSupplier"].disable();
     this.advanceTableForm.controls["driverSupplierName"].disable();
+    this.showGpsStatus = this.allotmentType === 'Hard' || this.allotmentType === 'Soft or Hard';
+    // GTrack GPS status message hidden
+    // if (this.showGpsStatus) {
+    //   this.loadGpsStatus();
+    // }
     if (this.data.Text === 'openDriverWithCar') {
       this.advanceTableForm.controls["driverName"].disable();
     }
@@ -165,6 +183,60 @@ allotmentType: any;
     if (this.data.Text === 'opencarWithDriver') {
       this.advanceTableForm.controls["vehicleName"].disable();
     }
+  }
+
+  loadGpsStatus(): void {
+    const registrationNumber = this.advanceTableForm?.getRawValue()?.registrationNumber
+      || this.advanceTable?.registrationNumber
+      || '';
+    const reservationId = Number(this.data?.reservationID || this.advanceTable?.reservationID || 0);
+    if (!registrationNumber) {
+      this.gpsStatusText = 'GPS status could not be read';
+      this.gpsStatusValue = this.gpsStatusText;
+      this.gpsStatusRequest = Promise.resolve(this.gpsStatusValue);
+      return;
+    }
+    this.gpsStatusText = 'Reading GPS status...';
+    this.gpsStatusRequest = new Promise((resolve) => {
+      this.advanceTableService.vehicleGpsStatus(registrationNumber, reservationId).subscribe(
+        (result) => {
+          this.gpsStatusValue = readGpsStatusText(result);
+          this.gpsStatusText = this.gpsStatusValue;
+          // this.warnIfGpsInactive();
+          resolve(this.gpsStatusValue);
+        },
+        () => {
+          this.gpsStatusValue = 'GPS status could not be read';
+          this.gpsStatusText = this.gpsStatusValue;
+          resolve(this.gpsStatusValue);
+        }
+      );
+    });
+  }
+
+  private warnIfGpsInactive(): Promise<void> {
+    if (this.gpsWarningPromise) {
+      return this.gpsWarningPromise;
+    }
+    if (this.gpsInactivePopupShown || !isGpsFailedOrInactive(this.gpsStatusValue)) {
+      return Promise.resolve();
+    }
+    this.gpsInactivePopupShown = true;
+    this.gpsWarningPromise = showGpsInactivePopup(this.gpsStatusValue).then(() => {
+      this.gpsWarningPromise = null;
+    });
+    return this.gpsWarningPromise;
+  }
+
+  private afterGpsWarning(continueFn: () => void): void {
+    const proceed = () => {
+      this.warnIfGpsInactive().then(() => continueFn());
+    };
+    if (this.gpsStatusRequest) {
+      this.gpsStatusRequest.then(proceed, proceed);
+      return;
+    }
+    proceed();
   }
 
   private markAllotmentPerf(label: string): void {
@@ -356,7 +428,9 @@ allotmentType: any;
   }
   public Post(): void {
     this.confirmAppBasedDriverIfNeeded(() =>
-      this.submitAllotment(this.data.allotmentType, 'Car And Driver Alloted...!!!')
+      // this.afterGpsWarning(() =>
+        this.submitAllotment(this.data.allotmentType, 'Car And Driver Alloted...!!!')
+      // )
     );
   }
 
@@ -367,8 +441,38 @@ allotmentType: any;
   }
 
   public HardPost(): void {
-    this.confirmAppBasedDriverIfNeeded(() =>
-      this.submitAllotment('Hard', 'Car And Driver Alloted...!!! Notifications are being sent.')
+    if (this.gpsHardAllotmentPending || this.buttonDisabled || this.isSubmitting) {
+      return;
+    }
+    this.gpsHardAllotmentPending = true;
+    const registrationNumber = this.advanceTableForm?.getRawValue()?.registrationNumber
+      || this.advanceTable?.registrationNumber
+      || '';
+    const reservationId = Number(this.data?.reservationID || this.advanceTable?.reservationID || 0);
+    const continueHardAllotment = () => {
+      this.confirmAppBasedDriverIfNeeded(() =>
+        // this.afterGpsWarning(() =>
+          this.submitAllotment('Hard', 'Car And Driver Alloted...!!! Notifications are being sent.')
+        // )
+      );
+    };
+    this.advanceTableService.vehicleGpsStatus(registrationNumber, reservationId).subscribe(
+      (result) => {
+        showGpsStatusResponsePopup(result).then((confirmed) => {
+          this.gpsHardAllotmentPending = false;
+          if (confirmed) {
+            continueHardAllotment();
+          }
+        });
+      },
+      () => {
+        showGpsStatusResponsePopup('GPS status could not be read').then((confirmed) => {
+          this.gpsHardAllotmentPending = false;
+          if (confirmed) {
+            continueHardAllotment();
+          }
+        });
+      }
     );
   }
 

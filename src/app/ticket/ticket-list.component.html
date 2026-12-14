@@ -29,8 +29,7 @@
               <div class="col-xl-3 col-lg-3 col-md-6 col-sm-12 mb-2">
                 <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
                   <mat-label>Status</mat-label>
-                  <mat-select [(ngModel)]="filters.status">
-                    <mat-option value="">All statuses</mat-option>
+                  <mat-select [(ngModel)]="filters.status" multiple>
                     <mat-option *ngFor="let status of statuses" [value]="status">{{ status }}</mat-option>
                   </mat-select>
                 </mat-form-field>
@@ -69,8 +68,7 @@
               <div class="col-xl-3 col-lg-3 col-md-6 col-sm-12 mb-2">
                 <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
                   <mat-label>Assigned user</mat-label>
-                  <mat-select [(ngModel)]="filters.assigneeEmployeeId">
-                    <mat-option value="">All users</mat-option>
+                  <mat-select [(ngModel)]="filters.assigneeEmployeeId" multiple>
                     <mat-option *ngFor="let user of assigneeUsers" [value]="user.employeeID">
                       {{ user.name }} ({{ user.role }})
                     </mat-option>

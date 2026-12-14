@@ -16,6 +16,7 @@ export class BookingRefusal {
   pickUpTimeString: string;
   locationID: number;
   locationName: string;
+  refusalType: string;
   remarks: string;
   userID: number;
   activationStatus: boolean;
@@ -40,6 +41,7 @@ export class BookingRefusal {
     }
     this.locationID = item?.locationID ?? item?.LocationID ?? 0;
     this.locationName = item?.locationName ?? item?.LocationName ?? '';
+    this.refusalType = item?.refusalType ?? item?.RefusalType ?? '';
     this.remarks = item?.remarks ?? item?.Remarks ?? '';
     this.userID = item?.userID ?? item?.UserID ?? 0;
     this.activationStatus = this.parseActivationStatus(item);

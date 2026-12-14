@@ -101,6 +101,19 @@
                 </div>
                 <div class="col-xl-12 col-lg-12 col-md-12 col-sm-12 mb-2">
                     <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
+                        <mat-label>Refusal Type</mat-label>
+                        <input type="text" matInput formControlName="refusalType" [matAutocomplete]="autoRefusal"
+                            autocomplete="off" required>
+                        <mat-autocomplete #autoRefusal="matAutocomplete">
+                            <mat-option *ngFor="let type of filteredRefusalTypes" [value]="type">{{type}}</mat-option>
+                        </mat-autocomplete>
+                        <mat-error *ngIf="advanceTableForm.get('refusalType')?.hasError('refusalTypeInvalid')">
+                            Select a refusal type from the list.
+                        </mat-error>
+                    </mat-form-field>
+                </div>
+                <div class="col-xl-12 col-lg-12 col-md-12 col-sm-12 mb-2">
+                    <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
                         <mat-label>Remarks</mat-label>
                         <textarea matInput formControlName="remarks" rows="3" maxlength="500" required></textarea>
                     </mat-form-field>

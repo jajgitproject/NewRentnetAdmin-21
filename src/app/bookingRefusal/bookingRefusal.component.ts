@@ -32,6 +32,7 @@ export class BookingRefusalComponent implements OnInit {
     'pickUpDate',
     'pickUpTime',
     'locationName',
+    'refusalType',
     'remarks',
     'activationStatus',
     'actions'
@@ -171,6 +172,7 @@ export class BookingRefusalComponent implements OnInit {
       'Date',
       'Time',
       'Location',
+      'Refusal Type',
       'Remarks',
       'Activation Status'
     ];
@@ -182,6 +184,7 @@ export class BookingRefusalComponent implements OnInit {
       this.formatCsvDate(row),
       row.pickUpTimeString || '',
       row.locationName || '',
+      row.refusalType || '',
       row.remarks || '',
       row.activationStatus === false ? 'Deactive' : 'Active'
     ]);

@@ -40,6 +40,15 @@ export class FormDialogComponent implements OnInit {
   dutyTypePicker = new FormControl('');
   vehiclePicker = new FormControl('');
   locationPicker = new FormControl('');
+  readonly refusalTypes = [
+    'Short Notice Refusal',
+    'Odd Hour Refusal',
+    'R1 Category Refusal',
+    'Capping Limit Refusal',
+    'Declared Sold Out by Branch',
+    'Booking Refusal'
+  ];
+  filteredRefusalTypes: string[] = [];
 
   customerOptions$: Observable<any[]>;
   cityOptions$: Observable<any[]>;
@@ -134,6 +143,13 @@ export class FormDialogComponent implements OnInit {
       'organizationalEntityName',
       'locationID'
     );
+    this.filteredRefusalTypes = this.refusalTypes.slice();
+    this.advanceTableForm.get('refusalType').valueChanges
+      .pipe(startWith(this.advanceTableForm.get('refusalType').value || ''))
+      .subscribe((value) => {
+        const term = String(value || '').trim().toLowerCase();
+        this.filteredRefusalTypes = this.refusalTypes.filter((type) => type.toLowerCase().includes(term));
+      });
 
     this._generalService.getCustomers().subscribe((data) => {
       this.customerList = this.unwrapList(data).map((x) => this.normalizeCustomer(x)).filter((x) => x.customerID > 0);
@@ -407,6 +423,15 @@ export class FormDialogComponent implements OnInit {
     return pad(h) + ':' + pad(m);
   }
 
+  refusalTypeValidator(control: FormControl) {
+    const value = String(control?.value || '').trim().toLowerCase();
+    if (!value) {
+      return null;
+    }
+    const match = this.refusalTypes.some((type) => type.toLowerCase() === value);
+    return match ? null : { refusalTypeInvalid: true };
+  }
+
   createContactForm(): FormGroup {
     let pickUpDateValue = null;
     if (this.advanceTable.pickUpDateString) {
@@ -427,6 +452,7 @@ export class FormDialogComponent implements OnInit {
       pickUpDate: [pickUpDateValue, Validators.required],
       pickUpTime: [pickUpTimeValue, Validators.required],
       locationID: [this.advanceTable.locationID || null, idValidators],
+      refusalType: [this.advanceTable.refusalType || '', [Validators.required, this.refusalTypeValidator.bind(this)]],
       remarks: [this.advanceTable.remarks, [Validators.required, Validators.maxLength(500)]],
       activationStatus: [this.action === 'add' ? true : this.advanceTable.activationStatus, Validators.required]
     });
@@ -461,6 +487,7 @@ export class FormDialogComponent implements OnInit {
         pickUpDate: null,
         pickUpTime: null,
         locationID: null,
+        refusalType: '',
         remarks: '',
         activationStatus: true
       });

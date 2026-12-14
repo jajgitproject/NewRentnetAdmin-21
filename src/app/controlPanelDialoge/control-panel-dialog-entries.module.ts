@@ -67,6 +67,7 @@ import { VehicleCategoryInfoModule } from '../VehicleCategoryInfo/VehicleCategor
 import { VehicleInfoModule } from '../VehicleInfo/VehicleInfo.module';
 import { ReservationUpsellModule } from '../reservationUpsell/reservationUpsell.module';
 import { SettledRateDetailsModule } from '../settledRateDetails/settledRateDetails.module';
+import { B2cInclusionsExclusionsDialogModule } from '../shared/dialogs/b2c-inclusions-exclusions-dialog/b2c-inclusions-exclusions-dialog.module';
 
 const CONTROL_PANEL_DIALOG_ENTRY_IMPORTS = [
   AllotmentStatusDetailsModule,
@@ -128,6 +129,7 @@ const CONTROL_PANEL_DIALOG_ENTRY_IMPORTS = [
   VehicleInfoModule,
   ReservationUpsellModule,
   SettledRateDetailsModule,
+  B2cInclusionsExclusionsDialogModule,
 ];
 
 @NgModule({

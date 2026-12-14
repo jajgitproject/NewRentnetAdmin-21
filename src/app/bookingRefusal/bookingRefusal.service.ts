@@ -119,6 +119,7 @@ export class BookingRefusalService {
       pickUpDateString: pickUpDateString || '',
       pickUpTimeString: pickUpTimeString || '',
       locationID: isNaN(locationID) ? 0 : locationID,
+      refusalType: (data.refusalType || '').trim(),
       remarks: (data.remarks || '').trim(),
       userID: this.generalService.getUserID(),
       activationStatus: data.activationStatus === false || data.activationStatus === 0 ? false : true
