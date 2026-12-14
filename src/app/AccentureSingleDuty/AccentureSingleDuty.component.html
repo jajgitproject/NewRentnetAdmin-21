@@ -1,0 +1,289 @@
+﻿<div class="print-actions-fixed no-print">
+  <button type="button" mat-raised-button color="primary" (click)="printWithSelectPdf()">Print</button>
+</div>
+<div class="addContainer printable-area" #printableArea #printSection style="background-color: white;">
+  <div class="invoice-container">
+    <div id="printElem">
+      <!-- HEADER -->
+      <div class="header">
+        <br class="header-body" cellpadding="0" cellspacing="0" border="0" width="100%">
+          <tr>
+            <td class="header-title-cell" colspan="2" valign="top">
+              <div class="header-title">
+                @if (dataSource?.invoiceAggregatorModel?.customerAggregatorName != null)
+                {
+                  <span class="header-title-main">BILL OF SUPPLY</span>
+                }
+                @else
+                {
+                  <span class="header-title-main">TAX INVOICE</span>
+                  <br />
+                  <span class="header-title-sub">Original for Recipient</span>
+                  <br />
+                  <span class="header-title-sub">(Direct Payment)</span>
+                }
+                <br>
+              </div>
+            </td>
+          </tr>
+        
+          <tr>
+            <td class="header-left" valign="top">
+          <div class="company-address">
+            <span class="text-heading">ECOS (India) Mobility & Hospitality Limited</span><br />
+            (Formerly known as Ecos (India) Mobility & Hospitality Private Limited)<br>
+            <strong>Branch Office :</strong> {{dataSource?.invoiceEcoBranchModel?.branchAddress}}<br>
+            <strong>Reg. Office :</strong> 45, First Floor, Corner Market, Malviya Nagar, New Delhi-110017<br>
+            <span class="company-address-correspondence"><strong>Correspondence :</strong> Plot No.45, 1st Floor, Corner Market, Malviya Nagar, New Delhi 110017,</span>
+            <span class="company-address-phone"><strong>Ph.</strong> 01140794079 <strong>Fax.</strong> 01141550515 <strong>Reservation</strong> : {{dataSource?.invoiceEcoCompanyModel?.emailReservation}}, 24/7 : 91-11-40794079</span>
+            <span class="company-address-email"><strong>E-mail :</strong> billing@ecosmobility.com, <strong>Reservation : </strong><a class="accenture-mail-link" href="mailto:cars@ecosmobility.com">cars@ecosmobility.com</a></span>
+            <strong>GST No :</strong> {{dataSource?.invoiceEcoBranchModel?.branchGSTNumber}} <br />
+            <strong>IRN : </strong>{{dataSource?.invoiceModel?.irn || 'N/A'}}
+          </div>
+
+            </td>                    
+            <td class="qr-logo-area" valign="top" align="right">
+          <div class="qr-logo-stack">
+            <img class="invoice-logo" [src]="invoiceLogoUrl" alt="Logo">
+            <img class="qr-code-image" [src]="invoiceQrUrl" alt="QR" />
+          </div>
+            </td>
+          </tr>
+      </div>
+
+      <!-- Section 1: customer / trip header -->
+      <table class="accenture-grid accenture-section-1" cellspacing="0" cellpadding="0" width="100%">
+        <tr>
+          <td class="accenture-col-left">
+            <span class="accenture-lbl">Company : </span>
+            <span class="accenture-val-strong">{{ getCustomerDisplayName() }}</span>
+          </td>
+          <td class="accenture-col-right" rowspan="6" valign="top">
+            <div class="accenture-invoice-meta">
+              <div class="accenture-invoice-meta-line">
+                <span class="accenture-meta-lbl accenture-lbl">TR Number :</span><span class="accenture-meta-val"> <span class="accenture-tr-highlight">{{ getTrNumber() }}</span></span>
+              </div>
+              <div class="accenture-invoice-meta-line">
+                <span class="accenture-meta-lbl accenture-lbl">Invoice No :</span><span class="accenture-meta-val"> {{ dataSource?.invoiceModel?.invoiceNumberWithPrefix }}</span>
+              </div>
+              <div class="accenture-invoice-meta-line">
+                <span class="accenture-meta-lbl accenture-lbl">Invoice Date :</span><span class="accenture-meta-val"> {{ dataSource?.invoiceModel?.invoiceDate | date:'MM-dd-yyyy' }}</span>
+              </div>
+              <div class="accenture-invoice-meta-line">
+                <span class="accenture-meta-lbl accenture-lbl">Used in :</span><span class="accenture-meta-val"> {{ dataSource?.pickupCity }}</span>
+              </div>
+              <div class="accenture-invoice-meta-line">
+                <span class="accenture-meta-lbl accenture-lbl">GST/UIN :</span><span class="accenture-meta-val"> {{ dataSource?.invoiceCustomerModel?.customerGSTNumber }}</span>
+              </div>
+              <div class="accenture-invoice-meta-line">
+                <span class="accenture-meta-lbl accenture-lbl">Reverse Charge(Y/N):</span><span class="accenture-meta-val"> N</span>
+              </div>
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <td class="accenture-col-left"><span class="accenture-lbl">Car used by :</span> {{ getCarUsedByName() }}</td>
+        </tr>
+        <tr>
+          <td class="accenture-col-left"><span class="accenture-lbl">Booked By :</span> {{ getBookedByName() }}</td>
+        </tr>
+        <tr>
+          <td class="accenture-col-left"><span class="accenture-lbl">Requested Branch :</span> {{ dataSource?.invoiceEcoBranchModel?.branchName || dataSource?.organizationalEntityName }}</td>
+        </tr>
+        <tr>
+          <td class="accenture-col-left"><span class="accenture-lbl">State of service :</span> {{ dataSource?.invoiceCustomerModel?.customerGSTStateName }}</td>
+        </tr>
+        <tr>
+          <td class="accenture-col-left"><span class="accenture-lbl">State code:</span> {{ dataSource?.invoiceCustomerModel?.customerGSTStateCode }}</td>
+        </tr>
+      </table>
+
+      <!-- Section 2: package / usage -->
+      <table class="accenture-grid accenture-section-2" cellspacing="0" cellpadding="0" width="100%">
+        <tr>
+          <td class="accenture-c1"><span class="accenture-lbl">Car No :</span> {{ getCarRegistrationNo() || dataSource?.vehicle }}</td>
+          <td class="accenture-c2"><span class="accenture-lbl">Car Alloted :</span> {{ dataSource?.vehicle }}</td>
+          <td class="accenture-c3"><span class="accenture-lbl">D.S.No :</span> {{ dataSource?.dutySlipID }}</td>
+          <td class="accenture-c-amt accenture-rs-head"><span class="accenture-lbl">Rs.</span></td>
+              </tr>
+        <tr>
+          <td class="accenture-c1"><span class="accenture-lbl">Package :</span> {{ getPackageLabel() }}</td>
+          <td class="accenture-c2"><span class="accenture-lbl">Car Billed :</span> {{ getPackageBilledVehicle() }}</td>
+          <td class="accenture-c3"></td>
+          <td class="accenture-c-amt">{{ getPackageSubTotal() | number:'1.2-2' }}</td>
+              </tr>
+        <tr>
+          <td class="accenture-c1"><span class="accenture-lbl">KM used :</span> {{ dataSource?.invoiceDutyModel?.totalRunningKM | number:'1.2-2' }}</td>
+          <td class="accenture-c2"><span class="accenture-lbl">Extra Kms :</span> {{ (dataSource?.invoicePackageValuesModel?.extraKMs || 0) | number:'1.2-2' }}</td>
+          <td class="accenture-c3"><span class="accenture-lbl">Extra Km &#64;</span>{{ dataSource?.invoicePackageModel?.extraKMRate | number:'1.2-2' }}</td>
+          <td class="accenture-c-amt">{{ (dataSource?.invoicePackageValuesModel?.extraKMAmount || 0) | number:'1.2-2' }}</td>
+              </tr>
+        <tr>
+          <td class="accenture-c1"><span class="accenture-lbl">Hrs used :</span> {{ getHoursUsedDisplay() }}</td>
+          <td class="accenture-c2"><span class="accenture-lbl">Extra Hrs :</span> {{ getExtraHoursDisplay() }}</td>
+          <td class="accenture-c3"><span class="accenture-lbl">Extra hrs &#64;</span> {{ dataSource?.invoicePackageModel?.extraHRRate | number:'1.2-2' }}</td>
+          <td class="accenture-c-amt">{{ (dataSource?.invoicePackageValuesModel?.extraMinutesAmount || 0) | number:'1.2-2' }}</td>
+              </tr>
+        <tr>
+          <td class="accenture-c1"><span class="accenture-lbl">Car used on :</span> {{ dataSource?.invoiceDutyModel?.dutyStartDateTime | date: 'dd/MM/yyyy' }}</td>
+          <td class="accenture-c2"></td>
+          <td class="accenture-c3 accenture-lbl-strong">Sub Total</td>
+          <td class="accenture-c-amt accenture-lbl-strong">{{ getPackageUsageSubTotal() | number:'1.2-2' }}</td>
+              </tr>
+            </table>
+
+      <!-- Section 3: additional charges -->
+      <table class="accenture-grid accenture-section-3" cellspacing="0" cellpadding="0" width="100%">
+        <tr>
+          <td class="accenture-c1"><span class="accenture-lbl">Parking &amp; Tol</span> {{ (dataSource?.totalParkingTollFastagRFIDAmount || 0) | number:'1.2-2' }}</td>
+          <td class="accenture-c2"><span class="accenture-lbl">Others :</span> {{ (dataSource?.totalChargebleExpenceAmount || 0) | number:'1.2-2' }}</td>
+          <td class="accenture-c3"><span class="accenture-lbl">Fuel Surcharge Impact</span></td>
+          <td class="accenture-c-amt">{{ getTotalFuelSurchargeAmount() | number:'1.2-2' }}</td>
+            </tr>
+        <tr>
+          <td class="accenture-c1"><span class="accenture-lbl">Out Station Allowance (Days)</span> {{ (dataSource?.invoiceDutyModel?.totalRunningDays || 0) | number:'1.2-2' }}</td>
+          <td class="accenture-c2"><span class="accenture-lbl">Nights :</span> {{ (dataSource?.invoiceNightModel?.totalNights || 0) | number:'1.2-2' }}</td>
+          <td class="accenture-c3"><span class="accenture-lbl">Fixed Garage Run</span></td>
+          <td class="accenture-c-amt">{{ getFgrTotalAmount() | number:'1.2-2' }}</td>
+            </tr>        
+        <tr>
+          <td class="accenture-c1"></td>
+          <td class="accenture-c2"></td>
+          <td class="accenture-c3 accenture-lbl-strong">Sub Total</td>
+          <td class="accenture-c-amt accenture-lbl-strong">{{ getExpensesSubTotal() | number:'1.2-2' }}</td>
+            </tr>
+        <tr>
+          <td class="accenture-c1"></td>
+          <td class="accenture-c2"></td>
+          <td class="accenture-c3"><span class="accenture-lbl">Discount</span> {{ (dataSource?.invoiceDiscountModel?.discountPercentage || 0) | number:'1.2-2' }} %</td>
+          <td class="accenture-c-amt">{{ getDiscountTotal() | number:'1.2-2' }}</td>
+            </tr>
+            </table>
+
+      <!-- Section 4: tax summary -->
+      <table class="accenture-grid accenture-section-4" cellspacing="0" cellpadding="0" width="100%">
+        <tr>
+          <td class="accenture-c1"><span class="accenture-lbl">P.A.N.</span> {{ dataSource?.invoiceCustomerModel?.panNo || 'AABCE1357N' }}</td>
+          <td class="accenture-c2"></td>
+          <td class="accenture-c3"><span class="accenture-lbl">Other Charges</span></td>
+          <td class="accenture-c-amt">0.00</td>
+            </tr>
+        <tr>
+          <td class="accenture-c1"><span class="accenture-lbl">SAC :</span> {{ dataSource?.invoiceGSTModel?.gstsac }}</td>
+          <td class="accenture-c2"></td>
+          <td class="accenture-c3 accenture-lbl-strong">Total Amount</td>
+          <td class="accenture-c-amt accenture-lbl-strong">{{ getTotalAmountBeforeTax() | number:'1.2-2' }}</td>
+            </tr>        
+        <tr>
+          <td class="accenture-c1 accenture-cheque-text" colspan="2">All Cheques/Drafts to be drawn in favour of</td>
+          <td class="accenture-c3"><span class="accenture-lbl">SGST</span></td>
+          <td class="accenture-c-amt">{{ (dataSource?.invoiceGSTModel?.sgstAmount || 0) | number:'1.2-2' }}</td>
+            </tr>
+        <tr>
+          <td class="accenture-c1 accenture-val-strong" colspan="2">ECOS (India) Mobility &amp; Hospitality Limited</td>
+          <td class="accenture-c3"><span class="accenture-lbl">CGST</span></td>
+          <td class="accenture-c-amt">{{ (dataSource?.invoiceGSTModel?.cgstAmount || 0) | number:'1.2-2' }}</td>
+            </tr>          
+        <tr>
+          <td class="accenture-c1" colspan="2"></td>
+          <td class="accenture-c3"><span class="accenture-lbl">IGST</span> &#64;{{ getPrimaryGstRate() | number:'1.2-2' }}%</td>
+          <td class="accenture-c-amt">{{ getTotalTaxAmount() | number:'1.2-2' }}</td>
+            </tr>
+        <tr class="accenture-billing-total-tax-row">
+          <td class="accenture-c1 accenture-billing-title" colspan="2">Billing Address</td>
+          <td class="accenture-c3 accenture-lbl-strong">Total Tax</td>
+          <td class="accenture-c-amt accenture-lbl-strong">{{ getTotalTaxAmount() | number:'1.2-2' }}</td>
+            </tr>
+        <tr>
+          <td class="accenture-c1 accenture-billing-lines" colspan="2">
+            {{ dataSource?.invoiceCustomerModel?.billingAddress }}<br />
+            {{ dataSource?.invoiceCustomerModel?.billingCityName }},
+            {{ dataSource?.invoiceCustomerModel?.billingStateName }} - {{ dataSource?.invoiceCustomerModel?.billingPin }}
+          </td>
+          <td class="accenture-c3"></td>
+          <td class="accenture-c-amt"></td>
+            </tr>
+        <tr class="accenture-direct-payment-row">
+          <td class="accenture-c1 accenture-direct-payment-note" colspan="2">
+            DO NOT bill this service to Accenture. Please ask the Requestor for Direct Payment.
+          </td>
+          <td class="accenture-c3"></td>
+          <td class="accenture-c-amt"></td>
+            </tr>
+        <tr class="accenture-net-payable-row">
+          <td class="accenture-c1" colspan="2"></td>
+          <td class="accenture-c3 accenture-lbl-strong accenture-net-label">Net Payable</td>
+          <td class="accenture-c-amt accenture-lbl-strong accenture-net-value">{{ dataSource?.invoiceModel?.invoiceTotalAmountAfterGST | number:'1.2-2' }}</td>
+            </tr>
+            </table>
+
+      <!-- FOOTER -->
+        @if (dataSource?.invoiceAggregatorModel?.customerAggregatorName != null) {
+
+       It is hereby declared that the aforesaid services are supplied through an
+       <strong>
+       {{dataSource?.invoiceAggregatorModel?.customerAggregatorName}}</strong>
+       , electronic commerce operator in
+terms of Section 9(5) of the CGST Act, 2017, pursuant to which the electronic commerce operator shall be deemed to be the supplier liable to pay
+GST on such notified supplies. Accordingly, the tax on such supplies shall be discharged by the electronic commerce operator, and the original
+supplier shall not be liable to pay GST thereon. <br />
+PAN NO: AABCE1357N}
+        @if (dataSource?.invoiceAggregatorModel?.customerAggregatorName == null) {
+      <table class="footer accenture-footer" cellpadding="0" cellspacing="0" border="0" width="100%">
+        <tr>
+          <td class="terms" colspan="2" valign="top">
+          E &amp; O. E.<br>
+          <b>Terms &amp; Conditions</b><br>
+          Our Responsibility of the Signed duty slip rests till we handover the same to you with the bill.
+          Interest @ 24% will be charged if payment is not received as per payment terms settled.
+          No Objection pertaining to this invoice would be entertained thereafter.
+          Send the RTGS/NEFT Payment to: KOTAK MAHINDRA BANK / A/C NO: 3911291161, IFSC CODE: KKBK0004620, PAN NO: AABCE1357N,
+          CIN NO: L74999DL1996PLC076375
+          Electronic Mode of Payments as per Section 269SU of Income Tax Act, 1961:
+          https://www.ecorentacar.com/pay-online/<br>
+          
+          </td>
+        </tr>
+        <tr>
+          <td class="signature" colspan="2" valign="top" align="right">
+          ECOS (India) Mobility &amp; Hospitality Limited<br><br><br>
+         <!-- <-- <img src="assets/images/Picture1.png" width="80px" height="80px"><br> -->
+          Authorized Signatory<br><br>
+          </td>
+        </tr>
+        <tr>
+          <td class="accenture-footer-disclaimer" colspan="2">
+            “This is a computer generated bill and does not require any signature”
+          </td>
+        </tr>
+      </table>
+    }
+    </div>
+  </div>
+  <div class="invoice-attachments accenture-hide-attachments">
+    <div class="invoice-attachment invoice-attachment--duty-slip" *ngIf="printDutySlipEmbedUrl || dataSource?.dutySlipImage">
+      <iframe *ngIf="printDutySlipEmbedUrl"
+              #dutySlipIframe
+              [src]="printDutySlipEmbedUrl"
+              class="invoice-attachment__pdf invoice-attachment__print-slip"
+              scrolling="no"
+              (load)="onPrintDutySlipIframeLoad($event)"
+              title="Duty Slip"></iframe>
+      <ng-container *ngIf="!printDutySlipEmbedUrl && dataSource?.dutySlipImage">
+        <app-static-image *ngIf="!isPdfUrl(dataSource.dutySlipImage)"
+             [src]="dataSource.dutySlipImage"
+             alt=""
+             cssClass="invoice-attachment__image"></app-static-image>
+        <iframe *ngIf="isPdfUrl(dataSource.dutySlipImage)"
+                [src]="dutySlipPdfUrl"
+                class="invoice-attachment__pdf"
+                title="Duty Slip"></iframe>
+      </ng-container>
+    </div>
+
+    <div class="invoice-attachment" *ngFor="let img of rfidFastagAttachments()">
+      <p class="invoice-attachment__label">{{ img.tollParkingType || 'RFID / Fastag' }}</p>
+      <app-static-image [src]="img.tollParkingImage" alt="RFID / Fastag" cssClass="invoice-attachment__image"></app-static-image>
+    </div>
+  </div>
+</div>

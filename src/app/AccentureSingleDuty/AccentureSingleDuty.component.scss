@@ -1,0 +1,1048 @@
+@page {
+    size: A4 portrait;
+    margin: 5mm;
+}
+
+/* ================= SCREEN VIEW ================= */
+.invoice-container {
+    width: 210mm;
+    margin: 10px auto;
+    border: 1px solid #000;
+    padding: 6mm;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+}
+
+/* ================= PRINT VIEW ================= */
+// @media print {
+
+//     html,
+//     body {
+//         margin: 0;
+//         padding: 0;
+//         background: #fff;
+//     }
+
+//     .addContainer {
+//         margin: 0;
+//         padding: 0;
+//     }
+
+//     .invoice-container {
+//         width: 210mm;
+//         min-height: auto;
+//         height: auto;
+//         margin: 10px auto;
+//         border: 1px solid #000;
+//         padding: 6mm;
+//         box-sizing: border-box;
+//         display: flex;
+//         flex-direction: column;
+//     }
+
+//     body {
+//         transform: none !important;
+//     }
+
+//     .amount-box {
+//         text-align: right !important;
+//         padding-left: 100%;
+//         box-sizing: border-box;
+//     }
+
+//     .amount-box .text6 {
+//         display: block;
+//         text-align: right;
+//         padding-left: 100%;
+//         white-space: nowrap;
+//     }
+
+//     .sidebar,
+//     .other-unwanted-elements,
+//     #print {
+//         display: none;
+//     }
+
+//     .gst-section,
+//     .table-div {
+//         height: auto !important;
+//         min-height: 0 !important;
+//         overflow: visible !important;
+//     }
+
+//     .gst-row {
+//         break-inside: avoid;
+//         page-break-inside: avoid;
+//     }
+// }
+@media print {
+
+    @page {
+        size: A4 portrait;
+        margin: 3mm;
+    }
+
+    html,
+    body {
+        width: 210mm;
+        height: auto;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #fff;
+    }
+
+    .addContainer {
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    .invoice-container {
+        width: 100% !important;
+        max-width: 100% !important;
+        height: auto !important;
+        min-height: auto !important;
+        margin: 0 !important;
+        padding: 3mm !important;
+        border: 1px solid #000;
+        box-sizing: border-box;
+        display: block !important;
+        overflow: visible !important;
+        page-break-after: always !important;
+        break-after: page !important;
+    }
+
+    .invoice-attachments {
+        page-break-before: always !important;
+        break-before: page !important;
+        margin-top: 0 !important;
+    }
+
+    .invoice-attachment {
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+    }
+
+    .invoice-attachment + .invoice-attachment {
+        page-break-before: always !important;
+        break-before: page !important;
+    }
+
+    .iframe-print-inlined,
+    .iframe-print-fallback {
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+    }
+
+    .invoice-logo {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+        color-adjust: exact !important;
+    }
+
+    .qr-logo-stack {
+        align-items: flex-end !important;
+    }
+
+    .table-div {
+        border-left: 1px solid #000 !important;
+        border-right: 1px solid #000 !important;
+    }
+
+    .invoice-container .table thead th {
+        background-color: #f0f0f0 !important;
+        border-bottom: 1px solid #000 !important;
+        color: #000 !important;
+        text-align: center !important;
+    }
+
+    .table-firstrow-firstcolumn,
+    .table-midrow-firstcolumn {
+        border-left: 1px solid #000 !important;
+        border-right: 2px solid #000 !important;
+    }
+
+    .table-firstrow-secondcolumn,
+    .table-midrow-secondcolumn {
+        border-right: 2px solid #000 !important;
+        text-align: center !important;
+    }
+
+    .table-firstrow-thirdcolumn,
+    .table-midrow-thirdcolumn {
+        border-right: 1px solid #000 !important;
+    }
+
+    /* force everything together */
+    .table-div,
+    .gst-section,
+    .amount-words,
+    .footer {
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+    }
+
+    /* remove extra spacing */
+    .table-div {
+        min-height: auto !important;
+        margin-bottom: 0 !important;
+        padding-bottom: 0 !important;
+    }
+
+    .gst-section {
+        margin-top: 2px !important;
+        padding: 5px !important;
+    }
+
+    .amount-words {
+        margin-top: 2px !important;
+        padding: 4px !important;
+    }
+
+    .footer {
+        margin-top: 2px !important;
+        padding-top: 2px !important;
+        display: grid;
+        grid-template-columns: 2fr 1fr;
+        flex-grow: 0 !important;
+    }
+
+    .terms {
+        font-size: 9px !important;
+        line-height: 11px !important;
+    }
+
+    .signature img {
+        width: 50px !important;
+        height: 50px !important;
+    }
+
+    #print,
+    .sidebar {
+        display: none !important;
+    }
+}
+/* ================= HEADER ================= */
+.header {
+    border-bottom: 1px solid #000;
+    padding-bottom: 4px;
+}
+
+.header-title-cell {
+    width: 100%;
+    padding: 0 0 10px;
+    text-align: center;
+    vertical-align: top;
+}
+
+.header-title {
+    text-align: center;
+    margin: 0;
+    padding: 0;
+    line-height: 1.28;
+    font-family: Arial, Helvetica, sans-serif;
+    color: #000;
+}
+
+.header-title-main {
+    display: inline-block;
+    font-weight: 700;
+    font-size: 14px;
+    letter-spacing: 0.02em;
+}
+
+.header-title-sub {
+    display: inline-block;
+    font-weight: 700;
+    font-size: 13px;
+}
+
+.header-body {
+    width: 100%;
+    border-collapse: collapse;
+    border: none;
+
+    tr {
+        vertical-align: top;
+    }
+
+    td {
+        border: none;
+        vertical-align: top;
+        padding: 0;
+    }
+}
+
+.header-left {
+    width: 72%;
+    padding-right: 4mm;
+    vertical-align: top;
+}
+
+.qr-logo-area {
+    width: 28%;
+    text-align: right;
+    vertical-align: top;
+    padding: 0;
+    line-height: 0;
+}
+
+.qr-logo-stack {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: flex-start;
+    gap: 1px;
+    line-height: 0;
+    margin: 0 0 0 auto;
+    padding: 0;
+    width: fit-content;
+    max-width: 100%;
+}
+
+.header-left h1 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: bold;
+}
+
+.company-address {
+    margin: 0;
+    padding: 0;
+    font-size: 12px;
+    line-height: 15px;
+}
+
+.company-address-correspondence {
+    display: block;
+}
+
+.company-address-phone,
+.company-address-email {
+    display: block;
+}
+
+.accenture-mail-link {
+    color: #000;
+    text-decoration: underline;
+}
+
+.accenture-mail-link:visited {
+    color: #000;
+}
+
+/* ================= LOGO + QR ================= */
+.invoice-logo {
+    width: 32mm;
+    height: auto;
+    max-width: 32mm;
+    max-height: 28mm;
+    object-fit: contain;
+    display: block;
+    margin: 0;
+    padding: 0;
+    flex: 0 0 auto;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+}
+
+.qr-logo-stack .qr-code-image,
+.qr-logo-stack img[src^="data:image"] {
+    width: 30mm;
+    height: 30mm;
+    max-width: 30mm;
+    max-height: 30mm;
+    object-fit: contain;
+    display: block;
+    margin: 0;
+    padding: 0;
+    flex: 0 0 auto;
+}
+
+.no-image-box {
+    width: 30mm;
+    height: 30mm;
+    border: 1px solid #ccc;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    color: #777;
+    margin: 0;
+}
+
+/* ================= INFO ================= */
+.info-section {
+    width: 100%;
+    border-collapse: collapse;
+    border: none;
+    margin-top: 8px;
+    border-bottom: 1px solid #000;
+
+    td {
+        border: none;
+        vertical-align: top;
+        padding: 0 0 8px 0;
+        font-size: 13px;
+        line-height: 18px;
+    }
+}
+
+.customer-box {
+    width: 68%;
+    padding-right: 4mm;
+}
+
+.bill-box {
+    width: 32%;
+    text-align: right;
+}
+
+/* ================= EXTRA ================= */
+.extra-info {
+    margin-top: 4px;
+    font-size: 13px;
+    border-bottom: 1px solid #000;
+    padding-bottom: 6px;
+}
+
+/* ================= TABLE HEADER ================= */
+.table-header {
+    display: grid;
+    background: #f5f5f5;
+    border-bottom: 1px solid #000;
+    padding: 6px 0;
+    margin-top: 10px;
+    font-weight: bold;
+}
+
+/* ================= RATE / AMOUNT ================= */
+.rate-box {
+    text-align: left;
+    border-right: 1px solid #000;
+    padding-left: 6mm;
+    box-sizing: border-box;
+    justify-self: end;
+}
+
+.rate-box .text6 {
+    display: block;
+    white-space: nowrap;
+}
+
+.amount-box {
+    padding-left: 6mm;
+    text-align: left;
+    justify-self: end;
+}
+
+/* ================= GST ================= */
+.gst-section {
+    margin-top: 10px;
+    border: 1px solid #000;
+    padding: 8px;
+    font-size: 14px;
+    width: 100%;
+    height: auto;
+    min-height: fit-content;
+    box-sizing: border-box;
+    overflow: visible;
+    position: relative;
+    clear: both;
+}
+
+.gst-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 4px 12px;
+    padding: 4px 0;
+    width: 100%;
+    box-sizing: border-box;
+    line-height: 1.4;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+}
+
+.gst-row-label,
+.gst-row strong {
+    flex: 1 1 55%;
+    min-width: 0;
+    font-weight: bold;
+}
+
+.gst-row-label strong {
+    display: block;
+    width: 100%;
+}
+
+.gst-row span {
+    flex: 0 0 auto;
+    margin-left: auto;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.gst-row-block {
+    display: block;
+    width: 100%;
+}
+
+.gst-row-block strong {
+    display: block;
+    width: 100%;
+    white-space: normal;
+}
+
+.gst-row-grand-total {
+    font-size: 16px;
+    font-weight: bold;
+    border-top: 1px solid #000;
+    margin-top: 6px;
+    padding-top: 6px;
+}
+
+/* ================= AMOUNT WORDS ================= */
+.amount-words {
+    margin-top: 6px;
+    padding: 6px;
+    border: 1px solid #000;
+    font-size: 13px;
+}
+
+/* ================= FOOTER ================= */
+.footer {
+    margin-top: 6px;
+    width: 100%;
+    border-collapse: collapse;
+    flex-grow: 1;
+
+    td {
+        border: none;
+        vertical-align: top;
+        padding: 8px 6px 6px;
+    }
+}
+
+.accenture-footer {
+    border: 1px solid #b8b8b8;
+    box-sizing: border-box;
+}
+
+.accenture-footer-terms-title {
+    font-weight: 700;
+    text-decoration: underline;
+}
+
+.accenture-footer-sign-space {
+    height: 52px;
+}
+
+.accenture-footer-disclaimer {
+    text-align: center;
+    font-size: 11px;
+    line-height: 1.3;
+    padding-top: 4px !important;
+    padding-bottom: 8px !important;
+}
+
+.accenture-footer .terms {
+    width: 100%;
+    font-size: 12px;
+    line-height: 17px;
+    padding-right: 4mm;
+    font-weight: 400;
+}
+
+.accenture-footer .signature {
+    width: 100%;
+    text-align: right;
+    font-size: 14px;
+    padding-right: 10px;
+    padding-top: 4px;
+    font-weight: bold;
+    line-height: 1.35;
+}
+
+.terms {
+    width: 66%;
+    font-size: 12px;
+    line-height: 17px;
+    padding-right: 4mm;
+    font-weight: 400;
+}
+
+.signature {
+    width: 34%;
+    text-align: right;
+    font-size: 13px;
+    padding-right: 10px;
+    font-weight: 700;
+    line-height: 1.35;
+}
+
+.auto-style4 {
+    text-align: center;
+}
+
+/* ================= TEXT ================= */
+.text-heading {
+    font-family: arial;
+    font-size: 12pt;
+    font-weight: bold;
+    color: #000000;
+    text-decoration: none;
+    line-height: 16px;
+    margin-top: 20px;
+    text-align: center;
+}
+
+.text-subheading {
+    font-family: verdana, arial;
+    font-size: 8pt;
+    font-weight: bold;
+    color: #000000;
+    text-decoration: none;
+    line-height: 16px;
+    text-align: center;
+}
+
+.text1,
+.text1009,
+.text4,
+.text5 {
+    border: none;
+}
+
+.text1 {
+    font-family: arial;
+    font-size: 10pt;
+    line-height: 15px;
+    text-align: left;
+    margin-left: 5px;
+    margin-right: 5px;
+}
+
+.text1009 {
+    font-family: arial;
+    font-size: 8pt;
+    line-height: 15px;
+    text-align: center;
+    margin-left: 5px;
+    margin-right: 5px;
+}
+
+.text2 {
+    font-family: arial;
+    font-size: 7pt;
+    line-height: 14px;
+    text-align: center;
+    padding-left: 2px;
+}
+
+.text3 {
+    font-family: arial;
+    font-size: 6pt;
+    line-height: 12px;
+    text-align: left;
+    padding-left: 2px;
+}
+
+.text4 {
+    font-family: arial;
+    font-size: 8pt;
+    line-height: 15px;
+    text-align: left;
+}
+
+.text5 {
+    font-family: arial;
+    font-size: 10pt;
+    line-height: 15px;
+    text-align: right;
+}
+
+/* ================= MAIN FIX ================= */
+/* Particulars ke niche sab row borders hata diye */
+
+.text6,
+.text7 {
+    font-family: arial;
+    font-size: 10pt;
+    font-weight: normal;
+    color: black;
+    text-decoration: none;
+    line-height: 15px;
+
+    /* PURE BORDER REMOVE */
+    border: none !important;
+}
+
+.text6 {
+    text-align: left;
+}
+
+.text7 {
+    text-align: right;
+}
+
+/* TABLE GLOBAL BORDER REMOVE */
+tr,
+td {
+    border: none !important;
+}
+
+.table-header td,
+.table-header th {
+    border-bottom: 1px solid #000 !important;
+}
+
+.no-border {
+    border: none;
+}
+
+/* ================= EXTRA STYLES ================= */
+.auto-style5 {
+    border-style: none;
+    font-family: arial;
+    font-size: 10pt;
+    color: #000000;
+    line-height: 15px;
+    text-align: center;
+    margin-left: 5px;
+    margin-right: 5px;
+    width: 435px;
+}
+
+.auto-style6 {
+    border-style: none;
+    font-family: arial;
+    font-size: 8pt;
+    color: #000000;
+    line-height: 15px;
+    text-align: left;
+    margin-left: 5px;
+    margin-right: 5px;
+    width: 435px;
+}
+
+.auto-style7 {
+    font-size: 7pt;
+}
+
+/* ================= TABLE ================= */
+.table-div {
+    width: 100%;
+    min-height: 0;
+    height: auto;
+    overflow: visible;
+    border-left: 1px solid #000;
+    border-right: 1px solid #000;
+    box-sizing: border-box;
+}
+
+.table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+}
+
+.invoice-container .table thead th {
+    background-color: #f0f0f0;
+    font-weight: bold;
+    text-align: center;
+    color: #000;
+    border-bottom: 1px solid #000 !important;
+    padding: 4px 6px;
+    vertical-align: middle;
+}
+
+/* ================= ROWS ================= */
+.table-first-tr,
+.table-mid-tr {
+    border: none !important;
+    line-height: 8px;
+}
+
+/* ================= COLUMNS ================= */
+
+/* FIRST COLUMN */
+.table-firstrow-firstcolumn,
+.table-midrow-firstcolumn {
+    width: 58%;
+    padding-left: 10px;
+    border-top: none !important;
+    border-bottom: none !important;
+    border-left: 1px solid #000 !important;
+    border-right: 2px solid #000 !important;
+}
+
+/* SECOND COLUMN */
+.table-firstrow-secondcolumn,
+.table-midrow-secondcolumn {
+    width: 18%;
+    min-width: 22mm;
+    text-align: center;
+    padding-right: 10px;
+    padding-left: 4px;
+    border-top: none !important;
+    border-bottom: none !important;
+    border-left: none !important;
+    border-right: 2px solid #000 !important;
+}
+
+/* THIRD COLUMN */
+.table-firstrow-thirdcolumn,
+.table-midrow-thirdcolumn {
+    width: 24%;
+    text-align: center;
+    padding-right: 10px;
+    border-top: none !important;
+    border-bottom: none !important;
+    border-left: none !important;
+    border-right: 1px solid #000 !important;
+}
+
+/* ================= ATTACHMENTS ================= */
+.invoice-attachments {
+    margin-top: 12px;
+    text-align: center;
+    width: 100%;
+}
+
+.invoice-attachment {
+    margin-bottom: 16px;
+    page-break-inside: avoid;
+    break-inside: avoid;
+}
+
+.invoice-attachment + .invoice-attachment {
+    page-break-before: always;
+    break-before: page;
+}
+
+.invoice-attachment__label {
+    font-weight: bold;
+    margin-bottom: 6px;
+}
+
+.invoice-attachment--duty-slip .invoice-attachment__label {
+    display: none;
+}
+
+.invoice-attachment__image {
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    display: inline-block;
+}
+
+.invoice-attachment__pdf {
+    width: 100%;
+    max-width: 100%;
+    height: 900px;
+    border: none;
+    display: block;
+    margin: 0 auto;
+}
+
+.invoice-attachment__print-slip {
+    height: auto;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.print-actions-fixed {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    z-index: 1000;
+}
+
+@media print {
+    .invoice-attachment__image {
+        max-width: none;
+    }
+
+    .invoice-attachment__pdf {
+        height: auto;
+        min-height: 100vh;
+        page-break-inside: avoid;
+    }
+
+    .print-actions-fixed,
+    .no-print {
+        display: none !important;
+    }
+}
+
+/* Accenture invoice body — 4 bordered sections (PDF layout) */
+.accenture-grid {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-size: 11px;
+    line-height: 1.35;
+    margin-top: 4px;
+    border: 1px solid #b8b8b8;
+
+    td {
+        border: 1px solid #b8b8b8;
+        padding: 3px 5px;
+        vertical-align: top;
+    }
+}
+
+.accenture-section-1 {
+    .accenture-col-left {
+        width: 55%;
+    }
+
+    .accenture-col-right {
+        width: 45%;
+        vertical-align: top;
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
+        padding-right: 3rem !important;
+        padding-left: 6px !important;
+    }
+
+    .accenture-invoice-meta {
+        display: block;
+        width: max-content;
+        max-width: 100%;
+        margin-left: auto;
+        margin-right: 0;
+        text-align: left;
+    }
+
+    .accenture-invoice-meta-line {
+        display: block;
+        line-height: 1.35;
+        white-space: nowrap;
+        padding: 3px 0;
+        box-sizing: border-box;
+    }
+
+    .accenture-col-left {
+        padding-top: 3px !important;
+        padding-bottom: 3px !important;
+    }
+
+    .accenture-meta-lbl {
+        display: inline;
+        margin: 0;
+        padding: 0;
+    }
+
+    .accenture-meta-val {
+        display: inline;
+        font-weight: 400;
+        margin: 0;
+        padding: 0;
+    }
+}
+
+.accenture-section-2,
+.accenture-section-3,
+.accenture-section-4 {
+    border-top: none;
+    margin-top: -1px;
+}
+
+.accenture-c1 {
+    width: 28%;
+}
+
+.accenture-c2 {
+    width: 24%;
+}
+
+.accenture-c3 {
+    width: 36%;
+}
+
+.accenture-c-amt {
+    width: 12%;
+    text-align: right;
+    white-space: nowrap;
+    padding-right: 10px !important;
+    padding-left: 4px !important;
+}
+
+.accenture-rs-head {
+    text-align: right;
+    padding-right: 10px !important;
+}
+
+.accenture-lbl {
+    font-weight: 700;
+}
+
+.accenture-lbl-strong {
+    font-weight: 700;
+}
+
+.accenture-val-strong {
+    font-weight: 700;
+}
+
+.accenture-tr-highlight {
+    display: inline-block;
+    min-width: 6em;
+    padding: 0 4px;
+    background: #d1e8ff;
+    font-weight: 400;
+}
+
+.accenture-cheque-text {
+    font-weight: 400;
+}
+
+.accenture-billing-title {
+    font-weight: 700;
+    text-decoration: underline;
+    padding-top: 6px;
+}
+
+.accenture-billing-lines {
+    font-weight: 400;
+    line-height: 1.3;
+}
+
+.accenture-direct-payment-note {
+    font-weight: 400;
+    line-height: 1.35;
+    padding-top: 2px;
+}
+
+.accenture-billing-total-tax-row .accenture-billing-title {
+    padding-top: 4px;
+}
+
+.accenture-direct-payment-row td {
+    border-bottom: none;
+}
+
+.accenture-net-payable-row {
+    .accenture-net-label,
+    .accenture-net-value {
+        padding-top: 6px;
+        vertical-align: bottom;
+    }
+
+    .accenture-net-value {
+        font-size: 12px;
+    }
+}
+
+.accenture-hide-attachments {
+    display: none !important;
+}
+
+.invoice-container {
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 11px;
+    color: #000;
+}
