@@ -47,6 +47,7 @@ import {
 import { DriverInventoryAssociation } from '../driverInventoryAssociation/driverInventoryAssociation.model';
 import { DriverInventoryAssociationService } from '../driverInventoryAssociation/driverInventoryAssociation.service';
 import { FormDialogComponent } from '../allotCarAndDriver/dialogs/form-dialog/form-dialog.component';
+import { showGpsStatusResponsePopup } from '../allotCarAndDriver/gps-status-popup';
 import moment from 'moment';
 import { FormDialogCAComponent } from '../cancelAllotment/dialogs/form-dialog/form-dialog.component';
 import { AllotmentStatusDropdown } from '../allotCarAndDriver/allotCarAndDriverDropdown.model';
@@ -1759,6 +1760,8 @@ export class CarAndDriverAllotmentComponent implements OnInit {
     };
   }
 
+  private gpsHardAllotmentPending = false;
+
   openAllotCarAndDriver(i: any, allotmentType: string, allotmentID: any) {
     if (this.hasHardAllotment()) {
       Swal.fire({
@@ -1769,6 +1772,39 @@ export class CarAndDriverAllotmentComponent implements OnInit {
       return;
     }
 
+    if (allotmentType === 'Hard') {
+      if (this.gpsHardAllotmentPending) {
+        return;
+      }
+      this.gpsHardAllotmentPending = true;
+      const row = this.driverInventoryAssociationDataSource?.[i];
+      const registrationNumber = row?.inventoryName || row?.registrationNumber || row?.RegistrationNumber || '';
+      const reservationId = Number(this.reservationID || 0);
+      this.advanceTableService.vehicleGpsStatus(registrationNumber, reservationId).subscribe(
+        (result) => {
+          showGpsStatusResponsePopup(result).then((confirmed) => {
+            this.gpsHardAllotmentPending = false;
+            if (confirmed) {
+              this.openAllotCarAndDriverDialog(i, allotmentType, allotmentID);
+            }
+          });
+        },
+        () => {
+          showGpsStatusResponsePopup('GPS status could not be read').then((confirmed) => {
+            this.gpsHardAllotmentPending = false;
+            if (confirmed) {
+              this.openAllotCarAndDriverDialog(i, allotmentType, allotmentID);
+            }
+          });
+        }
+      );
+      return;
+    }
+
+    this.openAllotCarAndDriverDialog(i, allotmentType, allotmentID);
+  }
+
+  private openAllotCarAndDriverDialog(i: any, allotmentType: string, allotmentID: any) {
     const activeAllotmentId = this.getActiveAllotmentId(allotmentID);
     if (this.hasNoActiveAllotment() || !activeAllotmentId) {
       const dialogRef = this.dialog.open(FormDialogComponent, {

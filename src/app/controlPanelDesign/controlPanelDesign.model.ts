@@ -30,6 +30,7 @@ export class ControlPanelHeaderDetails {
   driverName:string;
   driverPhone:string;
   driverAppVersion?: string;
+  gpsStatus?: string;
   reservationStatus:string;
   tripTo:string;
   newCustomer:boolean;
@@ -54,6 +55,7 @@ export class ControlPanelHeaderDetails {
     this.carSent = controlPanelHeaderDetails.carSent;
     this.registrationNumber = controlPanelHeaderDetails.registrationNumber;
     this.driverName = controlPanelHeaderDetails.driverName;
+    this.gpsStatus = controlPanelHeaderDetails.gpsStatus || controlPanelHeaderDetails.GpsStatus || '';
     this.driverPhone = controlPanelHeaderDetails.driverPhone;
     this.reservationStatus = controlPanelHeaderDetails.reservationStatus;
     this.tripTo = controlPanelHeaderDetails.tripTo;

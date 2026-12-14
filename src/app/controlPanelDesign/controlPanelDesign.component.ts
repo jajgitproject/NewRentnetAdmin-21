@@ -3655,6 +3655,27 @@ openDropOffByExectiveGPS(item: any)
     });
   }
 
+  getGpsStatusText(row: any): string {
+    const value = row?.gpsStatus ?? row?.GpsStatus;
+    return value == null ? '' : String(value).trim();
+  }
+
+  isGpsStatusWorking(row: any): boolean {
+    const text = this.getGpsStatusText(row).toLowerCase();
+    if (!text) {
+      return false;
+    }
+    return !(
+      text.includes('failed') ||
+      text.includes('inactive') ||
+      text.includes('fail') ||
+      text.includes('error') ||
+      text.includes('could not be read') ||
+      text.includes('not working') ||
+      text.includes('not active')
+    );
+  }
+
   hasAutoClosure(row: any): boolean {
     const flag = row?.autoClosure ?? row?.AutoClosure;
     return flag === true || flag === 'true' || flag === 1;
