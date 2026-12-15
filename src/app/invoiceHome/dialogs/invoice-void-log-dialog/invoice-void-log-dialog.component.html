@@ -1,0 +1,119 @@
+<div class="addContainer invoice-void-log-dialog">
+    <div class="modalHeader">
+        <div class="editRowModal">
+            <div class="modalHeader clearfix">
+                <div class="modal-about">
+                    <div class="font-weight-bold p-t-5 font-17">
+                        Invoice Void Log
+                        <span *ngIf="data?.invoiceNumberWithPrefix">({{ data.invoiceNumberWithPrefix }})</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <button mat-icon-button type="button" (click)="close()" aria-label="Close dialog">
+            <mat-icon>close</mat-icon>
+        </button>
+    </div>
+
+    <mat-dialog-content>
+        <div class="log-body">
+            <div class="log-loading" *ngIf="isLoading">
+                <mat-spinner diameter="36"></mat-spinner>
+            </div>
+
+            <div *ngIf="!isLoading && !rows.length" class="alert alert-primary log-empty">
+                No void log records found for this invoice.
+            </div>
+
+            <div class="log-entries" *ngIf="!isLoading && rows.length">
+                <div class="log-entry" *ngFor="let row of rows" [class.expanded]="expandedLogId === row.invoiceVoidLogID">
+                    <div class="log-entry-header" (click)="toggleExpanded(row.invoiceVoidLogID)">
+                        <div class="log-entry-summary">
+                            <span class="log-datetime">{{ row.actionDateTimeDisplay }}</span>
+                            <span class="log-user" *ngIf="userDisplay(row) !== '—'">By {{ userDisplay(row) }}</span>
+                        </div>
+                        <mat-icon class="expand-icon">
+                            {{ expandedLogId === row.invoiceVoidLogID ? 'expand_less' : 'expand_more' }}
+                        </mat-icon>
+                    </div>
+
+                    <div class="log-entry-detail" *ngIf="expandedLogId === row.invoiceVoidLogID">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <mat-card>
+                                    <mat-card-title>Stored JSON</mat-card-title>
+                                    <mat-card-content>
+                                        <pre class="json-block">{{ row.prettyJson || '—' }}</pre>
+                                    </mat-card-content>
+                                </mat-card>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <mat-card class="understandable-card">
+                                    <mat-card-title>Understandable Values</mat-card-title>
+                                    <mat-card-content>
+                                        <div class="understandable-section" *ngIf="row.invoiceFields.length">
+                                            <h4 class="section-heading">Invoice</h4>
+                                            <table class="detail-table">
+                                                <thead>
+                                                    <tr>
+                                                        <th>Field</th>
+                                                        <th>Value</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    <tr *ngFor="let field of row.invoiceFields">
+                                                        <td>{{ field.label }}</td>
+                                                        <td>{{ field.value || '—' }}</td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+
+                                        <div
+                                            *ngIf="row.invoiceCalculationSections.length"
+                                            class="calculation-accordions">
+                                            <h4 class="section-heading">Invoice Calculations</h4>
+                                            <mat-accordion multi="true" class="calculation-accordion">
+                                                <mat-expansion-panel *ngFor="let section of row.invoiceCalculationSections">
+                                                    <mat-expansion-panel-header>
+                                                        <mat-panel-title>{{ section.title }}</mat-panel-title>
+                                                    </mat-expansion-panel-header>
+                                                    <table class="detail-table">
+                                                        <thead>
+                                                            <tr>
+                                                                <th>Field</th>
+                                                                <th>Value</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody>
+                                                            <tr *ngFor="let field of section.fields">
+                                                                <td>{{ field.label }}</td>
+                                                                <td>{{ field.value || '—' }}</td>
+                                                            </tr>
+                                                            <tr *ngIf="!section.fields.length">
+                                                                <td colspan="2">No field details recorded.</td>
+                                                            </tr>
+                                                        </tbody>
+                                                    </table>
+                                                </mat-expansion-panel>
+                                            </mat-accordion>
+                                        </div>
+
+                                        <div *ngIf="!row.invoiceFields.length && !row.invoiceCalculationSections.length"
+                                            class="log-empty-inline">
+                                            No field details recorded.
+                                        </div>
+                                    </mat-card-content>
+                                </mat-card>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="example-button-row" *ngIf="!isLoading">
+                <button mat-raised-button color="primary" type="button" (click)="close()">Close</button>
+            </div>
+        </div>
+    </mat-dialog-content>
+</div>

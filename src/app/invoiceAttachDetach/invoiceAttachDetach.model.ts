@@ -46,6 +46,9 @@ export interface InvoiceBillDateContext {
   hasAttachedDuties?: boolean;
   distinctInvoiceGstNumbers?: string[];
   hasMixedGst?: boolean;
+  isVoidRegenerate?: boolean;
+  invoiceNumberWithPrefix?: string;
+  stateCode?: string;
 }
 
 

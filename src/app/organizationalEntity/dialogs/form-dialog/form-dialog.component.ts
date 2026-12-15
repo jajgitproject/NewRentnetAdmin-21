@@ -40,6 +40,7 @@ export class FormDialogComponent {
   activationStatus: string = '';
   isLoading: boolean = false;
   public OrganizationalEntityList?: OrganizationalEntityDropDown[] = [];
+  public ECommerceBranchList?: OrganizationalEntityDropDown[] = [];
   // public CityList?: CitiesDropDown[] = [];
   public StatesList?: StatesDropDown[] = [];
   // public StateList?: StatesDropDown[] = [];
@@ -181,7 +182,7 @@ export class FormDialogComponent {
 
     this.InitCity();
     this.InitOrganizationalEntity();
-    
+    this.loadECommerceBranchList();
 
   }
 
@@ -287,7 +288,8 @@ export class FormDialogComponent {
         oldRentNetService_Location:[this.advanceTable.oldRentNetService_Location],
         defaultCDPLocation:[this.advanceTable.defaultCDPLocation === true],
         isECommerceBranch:[this.advanceTable.isECommerceBranch === true],
-        dynamicBranchCode:[this.advanceTable.dynamicBranchCode]
+        dynamicBranchCode:[this.advanceTable.dynamicBranchCode],
+        eCommerceBranchID:[this.advanceTable.eCommerceBranchID || null]
       });
   }
 
@@ -354,6 +356,24 @@ export class FormDialogComponent {
     if (!isBranch) {
       this.advanceTableForm.patchValue({ dynamicBranchCode: null });
     }
+  }
+
+  prepareECommerceBranchField(): void {
+    const isLocation = this.advanceTableForm.value.organizationalEntityType === 'Location';
+    if (!isLocation) {
+      this.advanceTableForm.patchValue({ eCommerceBranchID: null });
+    }
+  }
+
+  loadECommerceBranchList(): void {
+    this.advanceTableService.GetECommerceBranchForDropDown().subscribe(
+      data => {
+        this.ECommerceBranchList = data || [];
+      },
+      () => {
+        this.ECommerceBranchList = [];
+      }
+    );
   }
 
   setFieldValidators(controlName: string, validators: ValidatorFn[]): void {
@@ -648,6 +668,7 @@ export class FormDialogComponent {
     this.isLoading = true;  // Start the loading spinner
     this.prepareECommerceFields();
     this.prepareDynamicBranchCodeField();
+    this.prepareECommerceBranchField();
     this.advanceTableForm.patchValue({
       countryID: this.geoPointID,
       organizationalEntityParentID: this.organizationalEntityID,
@@ -696,6 +717,7 @@ export class FormDialogComponent {
     this.isLoading = true;  // Start the loading spinner
     this.prepareECommerceFields();
     this.prepareDynamicBranchCodeField();
+    this.prepareECommerceBranchField();
 
     // Patch the form with the necessary values
     this.advanceTableForm.patchValue({
@@ -820,6 +842,11 @@ export class FormDialogComponent {
     {
       this.advanceTableForm.patchValue({organizationalEntityOwnership:"Owned"});
       this.onOwnershipChange();
+      this.loadECommerceBranchList();
+    }
+    else
+    {
+      this.advanceTableForm.patchValue({ eCommerceBranchID: null });
     }
     this.syncValidatorsForEntityType();
     this.showValidationSummary = false;
@@ -1266,6 +1293,11 @@ export class FormDialogComponent {
           preFixForEcommerce: '',
           dynamicBranchCode: null
         });
+      }
+      if (val !== 'Location') {
+        this.advanceTableForm.patchValue({ eCommerceBranchID: null });
+      } else {
+        this.loadECommerceBranchList();
       }
       this.syncValidatorsForEntityType();
       this.showValidationSummary = false;

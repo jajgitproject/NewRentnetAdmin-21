@@ -259,14 +259,39 @@ export class ErrorInterceptor implements HttpInterceptor {
       return timeoutMessage;
     }
 
+    const parseFailureText = this.extractJsonParseFailureMessage(httpErr);
+    if (parseFailureText) {
+      return parseFailureText;
+    }
+
     const statusText = (httpErr?.statusText || '').trim();
     if (!statusText || statusText.toLowerCase() === 'ok' || statusText.toLowerCase() === 'error') {
       return httpErr?.status
-        ? `Allotment request failed (HTTP ${httpErr.status}). Restart IIS Express if the API DLL is locked.`
-        : 'Allotment request failed.';
+        ? `Request failed (HTTP ${httpErr.status}). Restart IIS Express if the API DLL is locked.`
+        : 'Request failed.';
     }
 
     return statusText;
+  }
+
+  private extractJsonParseFailureMessage(httpErr: HttpErrorResponse): string {
+    if (httpErr?.status !== 200) {
+      return '';
+    }
+    const raw = httpErr?.message || '';
+    const normalized = raw.toLowerCase();
+    if (
+      normalized.includes('syntaxerror') ||
+      normalized.includes('unexpected token') ||
+      normalized.includes('json') ||
+      normalized.includes('parsing')
+    ) {
+      return (
+        'The API returned plain text instead of JSON. If this endpoint returns Success/Failure strings, ' +
+        'use responseType: "text" on the HTTP client call.'
+      );
+    }
+    return '';
   }
 
   private isDatabaseTimeout(message?: string): boolean {

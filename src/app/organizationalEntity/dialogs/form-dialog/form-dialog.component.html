@@ -568,6 +568,18 @@
             </mat-error>
           </mat-form-field>
         </div>
+        <div class="col-xl-6 col-lg-6 col-md-12 col-sm-12 mb-2"
+          *ngIf="advanceTableForm.value.organizationalEntityType === 'Location'">
+          <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
+            <mat-label>E-Commerce Branch</mat-label>
+            <mat-select formControlName="eCommerceBranchID">
+              <mat-option [value]="null">— Select —</mat-option>
+              <mat-option *ngFor="let branch of ECommerceBranchList" [value]="branch.organizationalEntityID">
+                {{ branch.organizationalEntityName }}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+        </div>
       </div>
 
       <div class="row" *ngIf="

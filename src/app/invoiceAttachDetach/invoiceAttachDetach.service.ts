@@ -91,6 +91,21 @@ export class InvoiceAttachDetachService {
     return `${this.API_URL}/GetAllInvoiceAttach/${this.toRouteParam(SearchCustomerName)}/${this.toRouteParam(SearchBranch)}/${this.toIdRouteParam(SearchDutySlipID)}/${this.toIdRouteParam(SearchReservationID)}/${this.toRouteParam(SearchGSTType)}/${this.toRouteParam(SearchDutyFromDate)}/${this.toRouteParam(SearchDutyToDate)}/${this.toRouteParam(SearchPassengerName)}/${this.toRouteParam(SearchPassengerMobile)}/${this.toRouteParam(SearchPackageType)}/${this.toRouteParam(SearchPackage)}/${this.toRouteParam(SearchDSStatus)}/${this.toRouteBoolParam(SearchBillingStatus)}/${this.toRouteBoolParam(SearchVerifyDuty)}/${this.toRouteBoolParam(SearchGoodForBilling)}/${PageNumber}/${encodeURIComponent(coloumName)}/${encodeURIComponent(sortType)}`;
   }
 
+  private buildGetAllInvoiceAttachForVoidRegeneratePath(
+    invoiceId: number,
+    SearchCustomerName: string, SearchBranch: string, SearchDutySlipID: string | number,
+    SearchReservationID: string | number, SearchGSTType: string, SearchDutyFromDate: string, SearchDutyToDate: string,
+    SearchPassengerName: string, SearchPassengerMobile: string, SearchPackageType: string, SearchPackage: string,
+    SearchDSStatus: string, SearchBillingStatus: boolean, SearchVerifyDuty: boolean, SearchGoodForBilling: boolean,
+    PageNumber: number, coloumName: string, sortType: string,
+    billDateIso?: string): string {
+    const base = `${this.API_URL}/GetAllInvoiceAttachForVoidRegenerate/${invoiceId}/${this.toRouteParam(SearchCustomerName)}/${this.toRouteParam(SearchBranch)}/${this.toIdRouteParam(SearchDutySlipID)}/${this.toIdRouteParam(SearchReservationID)}/${this.toRouteParam(SearchGSTType)}/${this.toRouteParam(SearchDutyFromDate)}/${this.toRouteParam(SearchDutyToDate)}/${this.toRouteParam(SearchPassengerName)}/${this.toRouteParam(SearchPassengerMobile)}/${this.toRouteParam(SearchPackageType)}/${this.toRouteParam(SearchPackage)}/${this.toRouteParam(SearchDSStatus)}/${this.toRouteBoolParam(SearchBillingStatus)}/${this.toRouteBoolParam(SearchVerifyDuty)}/${this.toRouteBoolParam(SearchGoodForBilling)}/${PageNumber}/${encodeURIComponent(coloumName)}/${encodeURIComponent(sortType)}`;
+    if (!billDateIso) {
+      return base;
+    }
+    return `${base}?billDate=${encodeURIComponent(billDateIso)}`;
+  }
+
   private buildGetAllInvoiceAttachForEditPath(
     invoiceId: number,
     SearchInvoiceNumberWithPrefix: string, SearchCustomerName: string, SearchBranch: string, SearchDutySlipID: string | number,
@@ -146,6 +161,40 @@ export class InvoiceAttachDetachService {
 
   getInvoiceBillDate(invoiceId: number): Observable<InvoiceBillDateContext> {
     return this.httpClient.get<InvoiceBillDateContext>(this.API_URL + '/GetInvoiceBillDate/' + invoiceId);
+  }
+
+  getTableDataForVoidRegenerate(
+    invoiceId: number,
+    SearchCustomerName: string, SearchBranch: string, SearchDutySlipID: string | number, SearchReservationID: string | number,
+    SearchGSTType: string, SearchDutyFromDate: string, SearchDutyToDate: string, SearchPassengerName: string,
+    SearchPassengerMobile: string, SearchPackageType: string, SearchPackage: string, SearchDSStatus: string,
+    SearchBillingStatus: boolean, SearchVerifyDuty: boolean, SearchGoodForBilling: boolean, PageNumber: number,
+    billDateIso?: string): Observable<any> {
+    return this.httpClient.get(
+      this.buildGetAllInvoiceAttachForVoidRegeneratePath(
+        invoiceId,
+        SearchCustomerName, SearchBranch, SearchDutySlipID, SearchReservationID, SearchGSTType, SearchDutyFromDate,
+        SearchDutyToDate, SearchPassengerName, SearchPassengerMobile, SearchPackageType, SearchPackage, SearchDSStatus,
+        SearchBillingStatus, SearchVerifyDuty, SearchGoodForBilling, this.ALL_ROWS_PAGE, 'DutySlipID', 'Descending',
+        billDateIso),
+      this.idQueryParams(SearchDutySlipID, SearchReservationID));
+  }
+
+  getTableDataSortForVoidRegenerate(
+    invoiceId: number,
+    SearchCustomerName: string, SearchBranch: string, SearchDutySlipID: string | number, SearchReservationID: string | number,
+    SearchGSTType: string, SearchDutyFromDate: string, SearchDutyToDate: string, SearchPassengerName: string,
+    SearchPassengerMobile: string, SearchPackageType: string, SearchPackage: string, SearchDSStatus: string,
+    SearchBillingStatus: boolean, SearchVerifyDuty: boolean, SearchGoodForBilling: boolean, PageNumber: number,
+    coloumName: string, sortType: string, billDateIso?: string): Observable<any> {
+    return this.httpClient.get(
+      this.buildGetAllInvoiceAttachForVoidRegeneratePath(
+        invoiceId,
+        SearchCustomerName, SearchBranch, SearchDutySlipID, SearchReservationID, SearchGSTType, SearchDutyFromDate,
+        SearchDutyToDate, SearchPassengerName, SearchPassengerMobile, SearchPackageType, SearchPackage, SearchDSStatus,
+        SearchBillingStatus, SearchVerifyDuty, SearchGoodForBilling, this.ALL_ROWS_PAGE, coloumName, sortType,
+        billDateIso),
+      this.idQueryParams(SearchDutySlipID, SearchReservationID));
   }
 
 }

@@ -214,29 +214,38 @@
                                         </div>
 
                                         <div class="invoice-attach-toolbar">
-                                            <p *ngIf="InvoiceNumberWithPrefix && invoiceBillDate" class="invoice-attach-toolbar__hint text-warning">
+                                            <p *ngIf="voidRegenerateMode" class="invoice-attach-toolbar__hint text-info">
+                                                Void invoice {{ InvoiceNumberWithPrefix }} (ID {{ InvoiceID }}).
+                                                <span *ngIf="voidInvoiceStateCode">State {{ voidInvoiceStateCode }}.</span>
+                                                Select duties and generate to reactivate this invoice (same invoice number).
+                                            </p>
+                                            <p *ngIf="isInvoiceAttachEditMode() && invoiceBillDate" class="invoice-attach-toolbar__hint text-warning">
                                                 Bill date: {{ invoiceBillDate | date: 'dd-MM-yyyy' }}.
                                                 Duties with billing pickup date after this date cannot be attached.
                                             </p>
-                                            <p *ngIf="!InvoiceNumberWithPrefix" class="invoice-attach-toolbar__hint text-muted">
+                                            <p *ngIf="voidRegenerateMode && invoiceBillDate" class="invoice-attach-toolbar__hint text-warning">
+                                                Bill date for duty filter: {{ invoiceBillDate | date: 'dd-MM-yyyy' }}.
+                                                Duties with billing pickup after this date are hidden (same-day pickups are included).
+                                            </p>
+                                            <p *ngIf="showGenerateInvoiceButtons()" class="invoice-attach-toolbar__hint text-muted">
                                                 Single Duty: one invoice per selected duty. Multiple Duties: one combined invoice for 2+ duties.
                                                 Duties must be calculated first (Closing → Verify / Good for Billing).
                                             </p>
                                             <div class="invoice-attach-toolbar__actions">
                                                 <button mat-raised-button color="primary" data-dismiss="modal"
-                                                    data-toggle="modal" data-backDrop="false" *ngIf="InvoiceNumberWithPrefix"
+                                                    data-toggle="modal" data-backDrop="false" *ngIf="isInvoiceAttachEditMode()"
                                                     (click)="AttachDuty()">
                                                     Attach Duty
                                                 </button>
                                                 <button mat-raised-button color="primary" data-dismiss="modal"
                                                     data-toggle="modal" data-backDrop="false"
-                                                    *ngIf="!InvoiceNumberWithPrefix"
+                                                    *ngIf="showGenerateInvoiceButtons()"
                                                     [disabled]="singleDutyGenerateInProgress || multiDutyGenerateInProgress"
                                                     (click)="GenerateSingleInvoiceforSingleDuty()">
                                                     {{ singleDutyGenerateInProgress ? 'Generating...' : 'Generate Single Invoice for Single Duty' }}
                                                 </button>
                                                 <button mat-raised-button color="primary" data-dismiss="modal"
-                                                    data-toggle="modal" data-backDrop="false" *ngIf="!InvoiceNumberWithPrefix"
+                                                    data-toggle="modal" data-backDrop="false" *ngIf="showGenerateInvoiceButtons()"
                                                     [disabled]="singleDutyGenerateInProgress || multiDutyGenerateInProgress"
                                                     (click)="GenerateSingleInvoiceforMultipleDuties()">
                                                     {{ multiDutyGenerateInProgress ? 'Generating...' : 'Generate Single Invoice for Multiple Duties' }}

@@ -132,6 +132,8 @@ export class InvoiceAttachDetachComponent implements OnInit {
   selectAll:boolean=false;
   selectedInvoices: any[] = []; 
   InvoiceID: any;
+  voidRegenerateMode = false;
+  voidInvoiceStateCode = '';
   invoiceBillDate: Date | null = null;
   invoiceCustomerName: string = '';
   invoiceType: string = '';
@@ -166,8 +168,9 @@ export class InvoiceAttachDetachComponent implements OnInit {
   contextMenuPosition = { x: '0px', y: '0px' };
  ngOnInit() {
   this.route.queryParams.subscribe(paramsData => {
-    this.InvoiceNumberWithPrefix = paramsData.invoiceNumberWithPrefix;
+    this.InvoiceNumberWithPrefix = paramsData.invoiceNumberWithPrefix || paramsData.invoiceNumber;
     this.InvoiceID = paramsData.invoiceID;
+    this.voidRegenerateMode = this.isVoidInvoiceRegenerateMode(paramsData);
 
     if (this.InvoiceID) {
       this.loadInvoiceBillDate();
@@ -179,6 +182,20 @@ export class InvoiceAttachDetachComponent implements OnInit {
   this.InitPackageTypes();
 }
 
+  isVoidInvoiceRegenerateMode(paramsData?: any): boolean {
+    const voidStatus = (paramsData?.voidStatus ?? '').toString().trim().toLowerCase();
+    const invoiceId = Number(paramsData?.invoiceID ?? this.InvoiceID);
+    return invoiceId > 0 && (voidStatus === 'yes' || voidStatus === 'true' || voidStatus === '1');
+  }
+
+  isInvoiceAttachEditMode(): boolean {
+    return !!(this.InvoiceID || this.InvoiceNumberWithPrefix) && !this.voidRegenerateMode;
+  }
+
+  showGenerateInvoiceButtons(): boolean {
+    return !this.isInvoiceAttachEditMode();
+  }
+
   loadInvoiceBillDate() {
     const invoiceId = Number(this.InvoiceID);
     if (!invoiceId || invoiceId <= 0) {
@@ -188,6 +205,11 @@ export class InvoiceAttachDetachComponent implements OnInit {
 
     this.invoiceAttachDetachService.getInvoiceBillDate(invoiceId).subscribe(
       response => {
+        this.voidRegenerateMode = !!response?.isVoidRegenerate || this.voidRegenerateMode;
+        if (response?.invoiceNumberWithPrefix && !this.InvoiceNumberWithPrefix) {
+          this.InvoiceNumberWithPrefix = response.invoiceNumberWithPrefix;
+        }
+        this.voidInvoiceStateCode = response?.stateCode || '';
         this.invoiceBillDate = response?.invoiceDate ? new Date(response.invoiceDate) : null;
         this.invoiceCustomerName = response?.invoiceCustomerName || '';
         this.invoiceType = response?.invoiceType || '';
@@ -226,6 +248,31 @@ export class InvoiceAttachDetachComponent implements OnInit {
 
   applyInvoiceGstAnchor() {
     if (!this.InvoiceID) {
+      return;
+    }
+
+    // Void shell has no active duties/GST anchor — behave like create (pick one GSTIN group from selection).
+    if (this.voidRegenerateMode && !this.hasAttachedDuties) {
+      this.activeGstKey = null;
+      // #region agent log
+      fetch('http://127.0.0.1:7852/ingest/dbf34840-2f93-4634-b45f-48fc8bc9dc3a', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Debug-Session-Id': '3afd54' },
+        body: JSON.stringify({
+          sessionId: '3afd54',
+          runId: 'gst-fix',
+          hypothesisId: 'F',
+          location: 'invoiceAttachDetach.component.ts:applyInvoiceGstAnchor',
+          message: 'void regenerate cleared GST anchor',
+          data: {
+            voidRegenerateMode: this.voidRegenerateMode,
+            hasAttachedDuties: this.hasAttachedDuties,
+            invoiceAnchorGstNumbers: this.invoiceAnchorGstNumbers
+          },
+          timestamp: Date.now()
+        })
+      }).catch(() => {});
+      // #endregion
       return;
     }
 
@@ -294,6 +341,9 @@ export class InvoiceAttachDetachComponent implements OnInit {
   }
 
   getGstSelectionBanner(): string {
+    if (this.voidRegenerateMode && !this.hasAttachedDuties) {
+      return 'Void invoice: select duties from one GSTIN group only (same as new multi-duty invoice).';
+    }
     if (this.hasMixedInvoiceGst && this.InvoiceID) {
       return 'This invoice already has multiple GSTINs on Finance Dashboard — contact billing. You may only attach duties from one GSTIN group at a time.';
     }
@@ -634,11 +684,52 @@ export class InvoiceAttachDetachComponent implements OnInit {
   }
 
   private runSearchLoad() {
-    if (this.InvoiceID || this.InvoiceNumberWithPrefix) {
+    // #region agent log
+    const branch = this.voidRegenerateMode && this.InvoiceID
+      ? 'voidRegenerate'
+      : (this.InvoiceID || this.InvoiceNumberWithPrefix ? 'edit' : 'create');
+    fetch('http://127.0.0.1:7852/ingest/dbf34840-2f93-4634-b45f-48fc8bc9dc3a', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Debug-Session-Id': '3afd54' },
+      body: JSON.stringify({
+        sessionId: '3afd54',
+        hypothesisId: 'A',
+        location: 'invoiceAttachDetach.component.ts:runSearchLoad',
+        message: 'search branch',
+        data: {
+          branch,
+          voidRegenerateMode: this.voidRegenerateMode,
+          invoiceID: this.InvoiceID,
+          invoiceNumberWithPrefix: this.InvoiceNumberWithPrefix
+        },
+        timestamp: Date.now()
+      })
+    }).catch(() => {});
+    // #endregion
+    if (this.voidRegenerateMode && this.InvoiceID) {
+      this.loadDataForVoidRegenerate();
+    } else if (this.InvoiceID || this.InvoiceNumberWithPrefix) {
       this.loadDataForEdit();
     } else {
       this.loadData();
     }
+  }
+
+  /** Calendar date in the browser timezone (avoid UTC shift from toISOString). */
+  private formatLocalCalendarDateIso(value: Date): string {
+    const y = value.getFullYear();
+    const m = String(value.getMonth() + 1).padStart(2, '0');
+    const d = String(value.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+
+  private getBillDateIsoForVoidFilter(): string | undefined {
+    if (!this.invoiceBillDate) {
+      return undefined;
+    }
+    const billDate = new Date(this.invoiceBillDate);
+    billDate.setHours(0, 0, 0, 0);
+    return this.formatLocalCalendarDateIso(billDate);
   }
 
   /** Rematch checkbox state from selectedInvoices after paging/search. */
@@ -697,6 +788,22 @@ export class InvoiceAttachDetachComponent implements OnInit {
     if (this.hasInvalidNumericIdFilter(search.dutySlipId, search.reservationId)) {
       return;
     }
+    if (this.voidRegenerateMode && this.InvoiceID) {
+      this.invoiceAttachDetachService.getTableDataSortForVoidRegenerate(
+        Number(this.InvoiceID),
+        search.customer, search.branch, search.dutySlipId, search.reservationId, search.gstType, search.dutyFromDate,
+        search.dutyToDate, search.passengerName, search.passengerMobile, search.packageType, search.package,
+        search.dsStatus, search.billingStatus, search.verifyDuty, search.goodForBilling, 0, coloumName.active, this.sortType,
+        this.getBillDateIsoForVoidFilter()).subscribe(
+        data => {
+          this.dataSource = data;
+          this.buildGroupedDutySections();
+          this.rematchCheckedFromSelection();
+        },
+        () => { this.dataSource = null; }
+      );
+      return;
+    }
     this.invoiceAttachDetachService.getTableDataSort(search.customer, search.branch, search.dutySlipId, search.reservationId, search.gstType, search.dutyFromDate,
       search.dutyToDate, search.passengerName, search.passengerMobile, search.packageType, search.package,
       search.dsStatus, search.billingStatus, search.verifyDuty, search.goodForBilling, 0, coloumName.active, this.sortType).subscribe
@@ -708,6 +815,107 @@ export class InvoiceAttachDetachComponent implements OnInit {
         this.rematchCheckedFromSelection();
       },
       (error: HttpErrorResponse) => { this.dataSource = null; }
+    );
+  }
+
+  public loadDataForVoidRegenerate() {
+    this.hasSearched = true;
+    const invoiceId = Number(this.InvoiceID);
+    if (!invoiceId || invoiceId <= 0) {
+      this.dataSource = [];
+      return;
+    }
+    const search = this.buildPopupSearchParams();
+    if (this.hasInvalidNumericIdFilter(search.dutySlipId, search.reservationId)) {
+      // #region agent log
+      fetch('http://127.0.0.1:7852/ingest/dbf34840-2f93-4634-b45f-48fc8bc9dc3a', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Debug-Session-Id': '3afd54' },
+        body: JSON.stringify({
+          sessionId: '3afd54',
+          hypothesisId: 'D',
+          location: 'invoiceAttachDetach.component.ts:loadDataForVoidRegenerate',
+          message: 'invalid numeric id filter blocked search',
+          data: { dutySlipId: search.dutySlipId, reservationId: search.reservationId },
+          timestamp: Date.now()
+        })
+      }).catch(() => {});
+      // #endregion
+      this.dataSource = [];
+      this.buildGroupedDutySections();
+      this.showNotification('snackbar-warning', 'Duty Slip No. and Reservation No. must be numeric (comma-separated).', 'top', 'center');
+      return;
+    }
+    const billDateIso = this.getBillDateIsoForVoidFilter();
+    // #region agent log
+    fetch('http://127.0.0.1:7852/ingest/dbf34840-2f93-4634-b45f-48fc8bc9dc3a', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Debug-Session-Id': '3afd54' },
+      body: JSON.stringify({
+        sessionId: '3afd54',
+        hypothesisId: 'E',
+        location: 'invoiceAttachDetach.component.ts:loadDataForVoidRegenerate',
+        message: 'void search request',
+        data: {
+          invoiceId,
+          billDateIso,
+          dutySlipId: search.dutySlipId,
+          reservationId: search.reservationId,
+          invoiceBillDate: this.invoiceBillDate
+        },
+        timestamp: Date.now()
+      })
+    }).catch(() => {});
+    // #endregion
+    this.invoiceAttachDetachService.getTableDataForVoidRegenerate(
+      invoiceId,
+      search.customer, search.branch, search.dutySlipId, search.reservationId, search.gstType, search.dutyFromDate,
+      search.dutyToDate, search.passengerName, search.passengerMobile, search.packageType, search.package,
+      search.dsStatus, search.billingStatus, search.verifyDuty, search.goodForBilling, 0,
+      billDateIso).subscribe(
+      data => {
+        const rows = data || [];
+        const dutyIds = rows.map(r => r?.dutySlipID ?? r?.DutySlipID).filter(Boolean);
+        // #region agent log
+        fetch('http://127.0.0.1:7852/ingest/dbf34840-2f93-4634-b45f-48fc8bc9dc3a', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Debug-Session-Id': '3afd54' },
+          body: JSON.stringify({
+            sessionId: '3afd54',
+            hypothesisId: 'B',
+            location: 'invoiceAttachDetach.component.ts:loadDataForVoidRegenerate:response',
+            message: 'void search response',
+            data: {
+              rowCount: rows.length,
+              dutyIds,
+              includes135382: dutyIds.includes(135382),
+              includes135383: dutyIds.includes(135383)
+            },
+            timestamp: Date.now()
+          })
+        }).catch(() => {});
+        // #endregion
+        this.dataSource = data;
+        this.buildGroupedDutySections();
+        this.rematchCheckedFromSelection();
+      },
+      (err) => {
+        // #region agent log
+        fetch('http://127.0.0.1:7852/ingest/dbf34840-2f93-4634-b45f-48fc8bc9dc3a', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Debug-Session-Id': '3afd54' },
+          body: JSON.stringify({
+            sessionId: '3afd54',
+            hypothesisId: 'D',
+            location: 'invoiceAttachDetach.component.ts:loadDataForVoidRegenerate:error',
+            message: 'void search HTTP error',
+            data: { status: err?.status, statusText: err?.statusText },
+            timestamp: Date.now()
+          })
+        }).catch(() => {});
+        // #endregion
+        this.dataSource = null;
+      }
     );
   }
 
@@ -754,6 +962,22 @@ export class InvoiceAttachDetachComponent implements OnInit {
     }
     const search = this.buildPopupSearchParams();
     if (this.hasInvalidNumericIdFilter(search.dutySlipId, search.reservationId)) {
+      return;
+    }
+    if (this.voidRegenerateMode && this.InvoiceID) {
+      this.invoiceAttachDetachService.getTableDataSortForVoidRegenerate(
+        Number(this.InvoiceID),
+        search.customer, search.branch, search.dutySlipId, search.reservationId, search.gstType, search.dutyFromDate,
+        search.dutyToDate, search.passengerName, search.passengerMobile, search.packageType, search.package,
+        search.dsStatus, search.billingStatus, search.verifyDuty, search.goodForBilling, 0, coloumName.active, this.sortType,
+        this.getBillDateIsoForVoidFilter()).subscribe(
+        data => {
+          this.dataSource = data;
+          this.buildGroupedDutySections();
+          this.rematchCheckedFromSelection();
+        },
+        () => { this.dataSource = null; }
+      );
       return;
     }
     this.invoiceAttachDetachService.getTableDataSortForEdit(Number(this.InvoiceID) || 0, (this.InvoiceNumberWithPrefix || '').replace("/", "-"), search.customer, search.branch, search.dutySlipId, search.reservationId, search.gstType, search.dutyFromDate,
@@ -811,6 +1035,12 @@ export class InvoiceAttachDetachComponent implements OnInit {
       return dutyDate > billDate;
     }
 
+    if (this.voidRegenerateMode) {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      return dutyDate > today;
+    }
+
     if (!this.InvoiceID) {
       const today = new Date();
       today.setHours(0, 0, 0, 0);
@@ -862,7 +1092,7 @@ export class InvoiceAttachDetachComponent implements OnInit {
 
   private syncActiveGstKeyFromSelection() {
     if (this.selectedInvoices.length === 0) {
-      if (!this.InvoiceID || this.hasMixedInvoiceGst) {
+      if (!this.InvoiceID || this.hasMixedInvoiceGst || (this.voidRegenerateMode && !this.hasAttachedDuties)) {
         this.activeGstKey = null;
       } else {
         this.applyInvoiceGstAnchor();
@@ -1079,9 +1309,19 @@ export class InvoiceAttachDetachComponent implements OnInit {
         return;
       }
 
-      this.advanceTableForm.patchValue({ invoiceID: 0 });
+      const voidReuseId = this.voidRegenerateMode ? Number(this.InvoiceID) : 0;
+      if (this.voidRegenerateMode && confirmation.dutiesToGenerate.length !== 1) {
+        Swal.fire({
+          title: 'Select one duty only',
+          text: 'Void invoice re-attach (Single Duty) uses one duty at a time.',
+          icon: 'warning',
+          confirmButtonText: 'Ok'
+        });
+        return;
+      }
+      this.advanceTableForm.patchValue({ invoiceID: voidReuseId });
       this.advanceTableForm.patchValue({ invoiceType: 'InvoiceSingleDuty' });
-      this.advanceTableForm.patchValue({ action: 'N/A' });
+      this.advanceTableForm.patchValue({ action: this.voidRegenerateMode ? 'RegenerateVoid' : 'N/A' });
       this.advanceTableForm.patchValue({ listOfDuties: confirmation.dutiesToGenerate });
       this.advanceTableForm.patchValue({
         acknowledgeMissingGstnDutySlipIds: confirmation.acknowledgeMissingGstnDutySlipIds
@@ -1199,33 +1439,40 @@ export class InvoiceAttachDetachComponent implements OnInit {
     }
     this.multiDutyGenerateInProgress = true;
     const duties: number[] = this.selectedInvoices.map(x => x.dutySlipID);
-    this.advanceTableForm.patchValue({invoiceID:0});
-    this.advanceTableForm.patchValue({invoiceType:"InvoiceMultyDuty"});
-    this.advanceTableForm.patchValue({action:"N/A"});
-    this.advanceTableForm.patchValue({listOfDuties:duties});
+    const voidReuseId = this.voidRegenerateMode ? Number(this.InvoiceID) : 0;
+    this.advanceTableForm.patchValue({ invoiceID: voidReuseId });
+    this.advanceTableForm.patchValue({ invoiceType: 'InvoiceMultyDuty' });
+    this.advanceTableForm.patchValue({ action: this.voidRegenerateMode ? 'RegenerateVoid' : 'N/A' });
+    this.advanceTableForm.patchValue({ listOfDuties: duties });
     this.invoiceDetachService.add(this.advanceTableForm.getRawValue()).subscribe(
     response => 
     { 
       this.multiDutyGenerateInProgress = false;
       const dutyList = response.result.replace("Success:", "").split(",").map(item => item.split("#")[1]).join(", ");
       const invoiceNo = response.result.replace("Success:", "").split(",").map(item => item.split("#")[0]).join(", ");
-      console.log('Duty List:', dutyList,invoiceNo); // Log the duty list for debugging
+      const invoiceNumber = response.result.replace("Success:", "").split(",").map(item => item.split("#")[1]).join(", ");
       Swal.fire({
-          title: `Invoice Multy Duty Created with Duties: ${dutyList}...!!!`,
+          title: this.voidRegenerateMode
+            ? `Void invoice ${invoiceNumber} reactivated with duties.`
+            : `Invoice Multy Duty Created with Duties: ${dutyList}...!!!`,
           icon: 'success',
           confirmButtonText: 'Ok'
           }).then(result => {
             if (result.isConfirmed) 
             {
+             const queryParams = this.voidRegenerateMode
+               ? {
+                   invoiceNumberWithPrefix: invoiceNumber,
+                   invoiceID: invoiceNo
+                 }
+               : {
+                   invoiceNumberWithPrefix: dutyList,
+                   invoiceID: invoiceNo
+                 };
              const url = this.router.serializeUrl(
       this.router.createUrlTree(
         ['/invoiceAttachDetach'],
-        {
-          queryParams: {
-            invoiceNumberWithPrefix: dutyList,
-            invoiceID: invoiceNo
-          }
-        }
+        { queryParams }
       )
     );
 

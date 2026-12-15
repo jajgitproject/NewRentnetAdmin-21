@@ -26,6 +26,7 @@ import { BrowserModule } from '@angular/platform-browser';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { InvoiceHomeService } from './invoiceHome.service';
 import { InvoiceHomeComponent } from './invoiceHome.component';
+import { InvoiceVoidLogDialogComponent } from './dialogs/invoice-void-log-dialog/invoice-void-log-dialog.component';
 import { InvoiceHomeRoutingModule } from './invoiceHome-routing.module';
 import { CreditNoteHistoryService } from '../creditnotehistory/creditnotehistory.service';
 import { CreditNoteHistoryModule } from '../creditnotehistory/creditnotehistory.module';
@@ -40,7 +41,7 @@ import { BackfillStepDialogModule } from '../bulkBillsDownload/backfill-step-dia
 @NgModule({
   declarations: [
     InvoiceHomeComponent,
-
+    InvoiceVoidLogDialogComponent,
   ],
   imports: [
     //BrowserModule,
