@@ -7,6 +7,7 @@ import { MatExpansionPanel } from '@angular/material/expansion';
 import { MatPaginator, PageEvent } from '@angular/material/paginator';
 import { MatSort } from '@angular/material/sort';
 import { GeneralService } from '../general/general.service';
+import { gpsWorkingLabel } from '../allotCarAndDriver/gps-status-popup';
 
 import { DropOffByExecutiveComponent } from '../dropOffByExecutive/dropOffByExecutive.component';
 import { FormDialogDropOffByExecutiveComponent } from '../dropOffByExecutive/dialogs/form-dialog/form-dialog.component';
@@ -3657,23 +3658,14 @@ openDropOffByExectiveGPS(item: any)
 
   getGpsStatusText(row: any): string {
     const value = row?.gpsStatus ?? row?.GpsStatus;
-    return value == null ? '' : String(value).trim();
+    if (value == null || String(value).trim() === '') {
+      return '';
+    }
+    return gpsWorkingLabel(value);
   }
 
   isGpsStatusWorking(row: any): boolean {
-    const text = this.getGpsStatusText(row).toLowerCase();
-    if (!text) {
-      return false;
-    }
-    return !(
-      text.includes('failed') ||
-      text.includes('inactive') ||
-      text.includes('fail') ||
-      text.includes('error') ||
-      text.includes('could not be read') ||
-      text.includes('not working') ||
-      text.includes('not active')
-    );
+    return this.getGpsStatusText(row) === 'Working';
   }
 
   hasAutoClosure(row: any): boolean {

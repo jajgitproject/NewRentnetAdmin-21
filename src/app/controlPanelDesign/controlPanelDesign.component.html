@@ -1868,7 +1868,7 @@
                               <span class="cp-gps-dot"
                                     [class.cp-gps-dot--ok]="isGpsStatusWorking(data)"
                                     [class.cp-gps-dot--bad]="!isGpsStatusWorking(data)"></span>
-                              GPS
+                              GPS: {{ gpsStatus }}
                             </span>
 
                             <ng-container *ngIf="data.driverAppVersion">

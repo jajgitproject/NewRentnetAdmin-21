@@ -51,13 +51,6 @@ function cleanGpsText(value: any): string {
     .trim();
 }
 
-function labelGpsField(name: string): string {
-  return String(name || '')
-    .replace(/_/g, ' ')
-    .replace(/([a-z])([A-Z])/g, '$1 $2')
-    .replace(/\b\w/g, (letter) => letter.toUpperCase());
-}
-
 function gpsRow(label: string, value: string): string {
   return `<div style="display:flex;align-items:flex-start;gap:12px;margin:0 0 8px;text-align:left;line-height:1.45;">
     <span style="flex:0 0 140px;font-weight:700;color:#212121;">${escapeGpsHtml(label)}</span>
@@ -65,54 +58,95 @@ function gpsRow(label: string, value: string): string {
   </div>`;
 }
 
+function gpsFieldText(result: any): string {
+  if (result == null) {
+    return '';
+  }
+  if (typeof result !== 'string') {
+    const details = result.details ?? result.Details;
+    const fromDetails = details?.gps_status ?? details?.gpsStatus ?? details?.GpsStatus;
+    const direct = result.gps_status ?? result.gpsStatus;
+    const field = fromDetails ?? direct;
+    if (field != null && String(field).trim() !== '') {
+      return String(field).trim();
+    }
+    const status = result.status ?? result.Status;
+    if (status != null && String(status).trim() !== '') {
+      return String(status).trim();
+    }
+  }
+  return String(result);
+}
+
+function gpsFullText(value: any): string {
+  if (value == null) {
+    return '';
+  }
+  if (typeof value === 'string') {
+    return value;
+  }
+  return [
+    value.status,
+    value.Status,
+    value.message,
+    value.Message,
+    value.code,
+    value.Code,
+    gpsFieldText(value)
+  ]
+    .filter((part) => part != null && String(part).trim() !== '')
+    .map((part) => String(part))
+    .join(' ');
+}
+
+export function isGpsWorkingStatus(value: any): boolean {
+  const text = gpsFieldText(value).trim();
+  if (!text) {
+    return false;
+  }
+  if (text.toLowerCase() === 'working') {
+    return true;
+  }
+  return /"gps_status"\s*:\s*"working"/i.test(text);
+}
+
+export function isGpsNotFoundStatus(value: any): boolean {
+  const text = gpsFullText(value).toLowerCase();
+  if (!text || isGpsWorkingStatus(value)) {
+    return false;
+  }
+  if (text === 'gps not found') {
+    return true;
+  }
+  return (
+    text.includes('not found') ||
+    text.includes('"code":404') ||
+    text.includes('"code": 404') ||
+    /"vehicle_found"\s*:\s*false/i.test(text)
+  );
+}
+
+export function gpsWorkingLabel(value: any): string {
+  const text = gpsFullText(value).trim();
+  if (!text) {
+    return '';
+  }
+  if (isGpsWorkingStatus(value)) {
+    return 'Working';
+  }
+  if (isGpsNotFoundStatus(value)) {
+    return 'Gps not Found';
+  }
+  return 'Not Working';
+}
+
 export function readGpsResponseMessage(result: any): string {
-  if (typeof result === 'string') {
-    return cleanGpsText(result) || 'GPS status could not be read';
-  }
-  const status = cleanGpsText(result?.status ?? result?.Status ?? '');
-  if (status) {
-    return status;
-  }
-  const message = cleanGpsText(result?.message ?? result?.Message ?? '');
-  if (message) {
-    return message;
-  }
-  return 'GPS status could not be read';
+  return gpsWorkingLabel(result) || 'Not Working';
 }
 
 function buildGpsStatusHtml(result: any): string {
-  if (result == null || typeof result === 'string') {
-    const text = readGpsResponseMessage(result);
-    return `<div style="text-align:left;">${gpsRow('Status', text)}</div>`;
-  }
-
-  const rows: string[] = [];
-  const vehicle = cleanGpsText(result.vehicleNumber ?? result.VehicleNumber ?? '');
-  const status = cleanGpsText(result.status ?? result.Status ?? '');
-  const code = cleanGpsText(result.code ?? result.Code ?? '');
-  const message = cleanGpsText(result.message ?? result.Message ?? '');
-  if (vehicle) {
-    rows.push(gpsRow('Vehicle number', vehicle));
-  }
-  rows.push(gpsRow('Status', status || message || 'GPS status could not be read'));
-  if (code) {
-    rows.push(gpsRow('Code', code));
-  }
-  if (message && message !== status) {
-    rows.push(gpsRow('Message', message));
-  }
-
-  const details = result.details ?? result.Details;
-  if (details && typeof details === 'object') {
-    Object.keys(details).forEach((key) => {
-      const value = cleanGpsText(details[key]);
-      if (value) {
-        rows.push(gpsRow(labelGpsField(key), value));
-      }
-    });
-  }
-
-  return `<div style="text-align:left;">${rows.join('')}</div>`;
+  const answer = gpsWorkingLabel(result) || 'Not Working';
+  return `<div style="text-align:left;">${gpsRow('GPS status', answer)}</div>`;
 }
 
 export function showGpsStatusResponsePopup(result: any): Promise<boolean> {
