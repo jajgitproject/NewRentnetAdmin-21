@@ -63,12 +63,12 @@ export class JajInvoiceMultiDutiesComponent implements OnInit {
   contextMenu: MatMenuTrigger;
   contextMenuPosition = { x: '0px', y: '0px' };
   ngOnInit() {
-    this.route.queryParams.subscribe(paramsData =>{
-      this.invoiceID   = paramsData.invoiceID;
+    this.route.queryParams.subscribe(paramsData => {
+      this.invoiceID = Number(paramsData.invoiceID);
+      if (this.invoiceID > 0) {
+        this.loadData();
+      }
     });
-    this.loadData();
-   
-    
   }
 
   public loadData() 

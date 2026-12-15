@@ -74,13 +74,14 @@ export class JajSingleDutySingleBillForLocalComponent implements OnInit, OnDestr
   ngOnInit() {
     this.invoiceLogoUrl = 'assets/images/logoeco1.png';
     window.addEventListener('message', this.onDutySlipIframeMessage);
-    this.route.queryParams.subscribe(paramsData =>{
-      this.invoiceID   = paramsData.invoiceID;
-       this.reservationID=paramsData.reservationID;
-       this.vehicleName = paramsData.vehicleName;
+    this.route.queryParams.subscribe(paramsData => {
+      this.invoiceID = Number(paramsData.invoiceID);
+      this.reservationID = paramsData.reservationID;
+      this.vehicleName = paramsData.vehicleName;
+      if (this.invoiceID > 0) {
+        this.loadData();
+      }
     });
-    this.loadData();
-    
   }
 
   ngOnDestroy(): void {

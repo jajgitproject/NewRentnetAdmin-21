@@ -78,7 +78,8 @@
                             <mat-form-field appearance="outline" floatLabel="always" class="search-field">
                                 <mat-label>To Date</mat-label>
                                 <input type="text" matInput [matDatepicker]="toDate"
-                                    [(ngModel)]="searchToDate" [required]="!isDutySlipIdSearchActive()" [disabled]="isDutySlipIdSearchActive()">
+                                    [(ngModel)]="searchToDate" [required]="!isDutySlipIdSearchActive()"
+                                    [max]="maxSearchToDate" [disabled]="isDutySlipIdSearchActive()">
                                 <mat-datepicker-toggle matSuffix [for]="toDate" [disabled]="isDutySlipIdSearchActive()"></mat-datepicker-toggle>
                                 <mat-datepicker #toDate></mat-datepicker>
                             </mat-form-field>

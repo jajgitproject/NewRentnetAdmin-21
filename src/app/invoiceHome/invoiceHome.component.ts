@@ -818,8 +818,17 @@ bookerName: FormControl = new FormControl();
       'Invoice',
       async () => {
         let lastError = '';
+        let groupTemplateAddress: string | null = null;
+        try {
+          groupTemplateAddress = await firstValueFrom(
+            this.invoiceHomeService.getCustomerGroupViewBillTemplateAddress(row.invoiceID)
+          );
+        } catch {
+          groupTemplateAddress = null;
+        }
+        const templateForViewBill = groupTemplateAddress || row.templateAddress;
         const useViewBill = this.viewBillPdfService.isSupportedViewBillRoute(
-          row.templateAddress,
+          templateForViewBill,
           row.invoiceType
         );
 
@@ -828,7 +837,7 @@ bookerName: FormControl = new FormControl();
             const viewBillResult = await this.viewBillPdfService.archiveBillFromViewBill(
               row.invoiceID,
               performedBy,
-              row.templateAddress,
+              templateForViewBill,
               row.invoiceType
             );
             if (this.hasArchivedFileName(viewBillResult)) {
@@ -1133,15 +1142,35 @@ viewInvoiceBilling(row) {
 
  //-------------View Bill-------------------------
 
-   ViewBill(item)
-  {
-    const route = resolveViewBillRoute(item.templateAddress, item.invoiceType);
+  private openViewBillRoute(item: InvoiceHome, templateAddress: string | null | undefined): void {
+    const invoiceId = Number(item?.invoiceID);
+    if (!invoiceId) {
+      return;
+    }
+    const invoiceType = item.invoiceType ?? item['InvoiceType'];
+    const route = resolveViewBillRoute(templateAddress, invoiceType);
     const url = this.router.serializeUrl(this.router.createUrlTree([`/${route}`], {
       queryParams: {
-        invoiceID: item.invoiceID,
+        invoiceID: invoiceId,
       }
     }));
     window.open(this._generalService.buildAppWindowUrl(url), '_blank');
+  }
+
+   ViewBill(item)
+  {
+    this.invoiceHomeService.getCustomerGroupViewBillTemplateAddress(item.invoiceID).subscribe({
+      next: (groupTemplateAddress) => {
+        if (groupTemplateAddress) {
+          this.openViewBillRoute(item, groupTemplateAddress);
+          return;
+        }
+        this.openViewBillRoute(item, item.templateAddress);
+      },
+      error: () => {
+        this.openViewBillRoute(item, item.templateAddress);
+      }
+    });
   }
 
 //   ViewBill(item) {

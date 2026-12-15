@@ -7,6 +7,7 @@ import { MatExpansionPanel } from '@angular/material/expansion';
 import { MatPaginator, PageEvent } from '@angular/material/paginator';
 import { MatSort } from '@angular/material/sort';
 import { GeneralService } from '../general/general.service';
+import { gpsWorkingLabel } from '../allotCarAndDriver/gps-status-popup';
 
 import { DropOffByExecutiveComponent } from '../dropOffByExecutive/dropOffByExecutive.component';
 import { FormDialogDropOffByExecutiveComponent } from '../dropOffByExecutive/dialogs/form-dialog/form-dialog.component';
@@ -3653,6 +3654,18 @@ openDropOffByExectiveGPS(item: any)
       },
       error: () => openWithSummary(null),
     });
+  }
+
+  getGpsStatusText(row: any): string {
+    const value = row?.gpsStatus ?? row?.GpsStatus;
+    if (value == null || String(value).trim() === '') {
+      return '';
+    }
+    return gpsWorkingLabel(value);
+  }
+
+  isGpsStatusWorking(row: any): boolean {
+    return this.getGpsStatusText(row) === 'Working';
   }
 
   hasAutoClosure(row: any): boolean {

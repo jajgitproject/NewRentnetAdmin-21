@@ -12,6 +12,11 @@ import {
   extractComplianceFromSoftToHardResponse,
   showCarDriverCompliancePopup
 } from '../../../allotCarAndDriver/compliance-popup';
+import {
+  isGpsFailedOrInactive,
+  readGpsStatusText,
+  showGpsInactivePopup
+} from '../../../allotCarAndDriver/gps-status-popup';
 
 @Component({
   standalone: true,
@@ -29,6 +34,11 @@ export class SoftToHardDialogComponent implements OnInit
   allotmentID: any;
   allotmentTypeData:any;
   gpsStatusText = 'Reading GPS status...';
+  gpsStatusValue = '';
+  gpsStatusRequest: Promise<string> | null = null;
+  gpsInactivePopupShown = false;
+  gpsWarningPromise: Promise<void> | null = null;
+  converting = false;
   constructor(
     private snackBar: MatSnackBar,
     public dialogRef: MatDialogRef<SoftToHardDialogComponent>,
@@ -43,29 +53,50 @@ export class SoftToHardDialogComponent implements OnInit
   }
 
   ngOnInit(): void {
-    const row = Array.isArray(this.allotmentTypeData)
-      ? this.allotmentTypeData[0]
-      : this.allotmentTypeData;
-    const registrationNumber = row?.registrationNumber || row?.RegistrationNumber || '';
-    const reservationId = Number(row?.reservationID || row?.ReservationID || 0);
-    if (!registrationNumber) {
-      this.gpsStatusText = 'GPS status could not be read';
-      return;
+    // GTrack GPS status message hidden
+    // const row = Array.isArray(this.allotmentTypeData)
+    //   ? this.allotmentTypeData[0]
+    //   : this.allotmentTypeData;
+    // const registrationNumber = row?.registrationNumber || row?.RegistrationNumber || '';
+    // const reservationId = Number(row?.reservationID || row?.ReservationID || 0);
+    // if (!registrationNumber) {
+    //   this.gpsStatusText = 'GPS status could not be read';
+    //   this.gpsStatusValue = this.gpsStatusText;
+    //   this.gpsStatusRequest = Promise.resolve(this.gpsStatusValue);
+    //   return;
+    // }
+    // const params = new HttpParams()
+    //   .set('registrationNumber', registrationNumber)
+    //   .set('reservationId', String(reservationId || 0));
+    // this.gpsStatusRequest = new Promise((resolve) => {
+    //   this.http.get<any>(this._generalService.BaseURL + 'allotment/vehicleGpsStatus', { params }).subscribe(
+    //     (result) => {
+    //       this.gpsStatusValue = readGpsStatusText(result);
+    //       this.gpsStatusText = this.gpsStatusValue;
+    //       this.warnIfGpsInactive();
+    //       resolve(this.gpsStatusValue);
+    //     },
+    //     () => {
+    //       this.gpsStatusValue = 'GPS status could not be read';
+    //       this.gpsStatusText = this.gpsStatusValue;
+    //       resolve(this.gpsStatusValue);
+    //     }
+    //   );
+    // });
+  }
+
+  private warnIfGpsInactive(): Promise<void> {
+    if (this.gpsWarningPromise) {
+      return this.gpsWarningPromise;
     }
-    const params = new HttpParams()
-      .set('registrationNumber', registrationNumber)
-      .set('reservationId', String(reservationId || 0));
-    this.http.get<any>(this._generalService.BaseURL + 'allotment/vehicleGpsStatus', { params }).subscribe(
-      (result) => {
-        const ok = result?.ok === true || result?.Ok === true;
-        this.gpsStatusText = ok
-          ? (result.status || result.Status || result.message || result.Message)
-          : 'GPS status could not be read';
-      },
-      () => {
-        this.gpsStatusText = 'GPS status could not be read';
-      }
-    );
+    if (this.gpsInactivePopupShown || !isGpsFailedOrInactive(this.gpsStatusValue)) {
+      return Promise.resolve();
+    }
+    this.gpsInactivePopupShown = true;
+    this.gpsWarningPromise = showGpsInactivePopup(this.gpsStatusValue).then(() => {
+      this.gpsWarningPromise = null;
+    });
+    return this.gpsWarningPromise;
   }
   onNoClick(): void
   {
@@ -82,6 +113,24 @@ export class SoftToHardDialogComponent implements OnInit
   }
 
   confirmConverting()
+  {
+    if (this.converting) {
+      return;
+    }
+    this.converting = true;
+    this.submitSoftToHard();
+    // GTrack GPS warning wait hidden
+    // const proceed = () => {
+    //   this.warnIfGpsInactive().then(() => this.submitSoftToHard());
+    // };
+    // if (this.gpsStatusRequest) {
+    //   this.gpsStatusRequest.then(proceed, proceed);
+    //   return;
+    // }
+    // proceed();
+  }
+
+  private submitSoftToHard()
   {
     const row = Array.isArray(this.allotmentTypeData)
       ? this.allotmentTypeData[0]
@@ -116,6 +165,7 @@ export class SoftToHardDialogComponent implements OnInit
     },
     error =>
     {
+      this.converting = false;
       this.showNotification(
         'snackbar-danger',
         'Operation Failed...!!!',
