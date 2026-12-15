@@ -1,0 +1,49 @@
+<h2 mat-dialog-title>Hold history</h2>
+
+<mat-dialog-content class="inventory-hold-history-dialog">
+    <p class="inventory-hold-history-reg">
+        Registration No.: <strong>{{ registrationNumber | uppercase }}</strong>
+    </p>
+
+    <div *ngIf="loading" class="inventory-hold-history-loading">
+        <mat-spinner diameter="36"></mat-spinner>
+        <span>Loading history...</span>
+    </div>
+
+    <div *ngIf="!loading && loadError" class="alert alert-primary inventory-hold-history-empty">
+        {{ loadError }}
+    </div>
+
+    <div *ngIf="!loading && !loadError && !history.length" class="alert alert-primary inventory-hold-history-empty">
+        No hold history found for this vehicle.
+    </div>
+
+    <div class="inventory-hold-history-table-wrap" *ngIf="!loading && !loadError && history.length">
+        <table class="inventory-hold-history-table">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Time</th>
+                    <th>Status</th>
+                    <th>Reason</th>
+                    <th>Remark</th>
+                    <th>By</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr *ngFor="let row of history">
+                    <td>{{ row.onHoldDate || '—' }}</td>
+                    <td>{{ row.onHoldTime || '—' }}</td>
+                    <td>{{ row.status || '—' }}</td>
+                    <td>{{ row.onHoldReason || '—' }}</td>
+                    <td>{{ row.onHoldReasonRemark || '—' }}</td>
+                    <td>{{ row.onHoldByName || '—' }}</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+    <button mat-raised-button color="primary" type="button" (click)="onClose()">Close</button>
+</mat-dialog-actions>

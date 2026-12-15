@@ -1561,6 +1561,18 @@ export const ROUTES: RouteInfo[] = [
       },
 
       {
+        path: 'inventoryHold',
+        title: 'Inventory Hold',
+        moduleName: 'inventoryHold',
+        alternateAccessPageKeys: ['inventoryHold', 'Inventory Hold'],
+        icon: 'fas fa-pause-circle',
+        class: '',
+        groupTitle: false,
+        submenu: [],
+        isAccess: false
+      },
+
+      {
         path: 'inventoryComplianceDashboard',
         title: 'Inventory Compliance Dashboard',
         moduleName: 'inventoryComplianceDashboard',

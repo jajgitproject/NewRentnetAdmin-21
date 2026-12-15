@@ -3846,6 +3846,17 @@ const routes: Routes = [
             (m) => m.InventoryStatusHistoryModule
           )
       },
+      {
+        path: 'inventoryHold',
+        loadChildren: () =>
+          import('./inventoryHold/inventoryHold.module').then(
+            (m) => m.InventoryHoldModule
+          ),
+        data: {
+          requiredPageKey: 'Inventory Hold',
+          alternateAccessPageKeys: ['inventoryHold'],
+        },
+      },
 
       {
         path: 'customerGroup',
