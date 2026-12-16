@@ -9,6 +9,10 @@ import { CustomerCategorySoldOutConfigModel } from './customerCategorySoldOutCon
 import { FormDialogComponent } from './dialogs/form-dialog/form-dialog.component';
 import { DeleteDialogComponent } from './dialogs/delete/delete.component';
 import { GeneralService } from '../general/general.service';
+import {
+  buildSelectAllSelection,
+  isFullSelectionSelected
+} from '../customerGroupReservationCapping/multi-select-panel.helpers';
 
 @Component({
   standalone: false,
@@ -30,7 +34,9 @@ export class CustomerCategorySoldOutConfigComponent implements OnInit, OnDestroy
   ];
   dataSource: CustomerCategorySoldOutConfigModel[] = [];
   SearchActivationStatus: boolean = true;
-  SearchCustomerCategoryID: number | null = null;
+  SearchCustomerCategoryIDs: number[] = [];
+  /** Sentinel for “All” in category multi-select (not sent to API). */
+  readonly customerCategoryFilterAllValue = -1;
   SearchCityID: number | null = null;
   SearchPackageTypeID: number | null = null;
   SearchVehicleID: number | null = null;
@@ -48,6 +54,7 @@ export class CustomerCategorySoldOutConfigComponent implements OnInit, OnDestroy
   selectedVehicleLabel = '';
 
   private updateSub: Subscription;
+  private customerCategoryFilterSelectionSnapshot: number[] = [];
 
   constructor(
     public dialog: MatDialog,
@@ -90,11 +97,40 @@ export class CustomerCategorySoldOutConfigComponent implements OnInit, OnDestroy
     });
   }
 
+  private getAllCustomerCategoryIds(): number[] {
+    return (this.customerCategoryList || [])
+      .map((c) => Number(c.customerCategoryID || c.CustomerCategoryID))
+      .filter((id) => Number.isFinite(id) && id > 0);
+  }
+
+  onSearchCustomerCategoryPanelOpen(opened: boolean) {
+    if (opened) {
+      this.customerCategoryFilterSelectionSnapshot = [...(this.SearchCustomerCategoryIDs || [])];
+    } else {
+      this.customerCategoryFilterSelectionSnapshot = [...(this.SearchCustomerCategoryIDs || [])];
+    }
+  }
+
+  compareCustomerCategoryFilterValue = (a: number, b: number): boolean => Number(a) === Number(b);
+
+  onSearchCustomerCategoryIdsChange(next: number[]) {
+    const allIds = this.getAllCustomerCategoryIds();
+    const prev = [...(this.customerCategoryFilterSelectionSnapshot || [])];
+    const nextNormalized = (next || []).map(Number);
+    this.SearchCustomerCategoryIDs = buildSelectAllSelection(
+      prev,
+      nextNormalized,
+      this.customerCategoryFilterAllValue,
+      allIds
+    );
+    this.customerCategoryFilterSelectionSnapshot = [...this.SearchCustomerCategoryIDs];
+  }
+
   loadData() {
     this.isLoading = true;
     this.service
       .getTableData(
-        this.SearchCustomerCategoryID,
+        this.SearchCustomerCategoryIDs,
         this.SearchCityID,
         this.SearchPackageTypeID,
         this.SearchVehicleID,
@@ -120,7 +156,8 @@ export class CustomerCategorySoldOutConfigComponent implements OnInit, OnDestroy
   }
 
   clearFilters() {
-    this.SearchCustomerCategoryID = null;
+    this.SearchCustomerCategoryIDs = [];
+    this.customerCategoryFilterSelectionSnapshot = [];
     this.SearchCityID = null;
     this.SearchPackageTypeID = null;
     this.SearchVehicleID = null;
@@ -133,12 +170,27 @@ export class CustomerCategorySoldOutConfigComponent implements OnInit, OnDestroy
   }
 
   private updateFilterLabels() {
-    const cat = this.customerCategoryList.find(
-      (c) => (c.customerCategoryID || c.CustomerCategoryID) === this.SearchCustomerCategoryID
-    );
-    this.selectedCustomerCategoryLabel = cat
-      ? cat.customerCategory || cat.CustomerCategory || ''
-      : '';
+    const allIds = this.getAllCustomerCategoryIds();
+    if (
+      isFullSelectionSelected(
+        this.SearchCustomerCategoryIDs,
+        this.customerCategoryFilterAllValue,
+        allIds
+      )
+    ) {
+      this.selectedCustomerCategoryLabel = 'All';
+    } else {
+      const selectedIds = new Set(
+        (this.SearchCustomerCategoryIDs || [])
+          .map((id) => Number(id))
+          .filter((id) => Number.isFinite(id) && id > 0)
+      );
+      this.selectedCustomerCategoryLabel = this.customerCategoryList
+        .filter((c) => selectedIds.has(c.customerCategoryID || c.CustomerCategoryID))
+        .map((c) => c.customerCategory || c.CustomerCategory || '')
+        .filter(Boolean)
+        .join(', ');
+    }
 
     const city = this.cityList.find(
       (c) => (c.geoPointID || c.GeoPointID) === this.SearchCityID

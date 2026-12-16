@@ -16,8 +16,19 @@ export class CustomerCategorySoldOutConfigService {
     this.API_URL = generalService.BaseURL + 'customerCategorySoldOutConfig';
   }
 
+  private customerCategoryIdsSegment(ids: number[] | null | undefined): string {
+    if (!ids?.length) {
+      return 'null';
+    }
+    const normalized = ids.map((id) => Number(id)).filter((id) => Number.isFinite(id) && id > 0);
+    if (!normalized.length) {
+      return 'null';
+    }
+    return encodeURIComponent(normalized.join(','));
+  }
+
   getTableData(
-    customerCategoryID: any,
+    customerCategoryIDs: number[] | null | undefined,
     cityID: any,
     packageTypeID: any,
     vehicleID: any,
@@ -27,7 +38,7 @@ export class CustomerCategorySoldOutConfigService {
     return this.httpClient.get(
       this.API_URL +
         '/' +
-        (customerCategoryID || 'null') +
+        this.customerCategoryIdsSegment(customerCategoryIDs) +
         '/' +
         (cityID || 'null') +
         '/' +
