@@ -7,7 +7,7 @@
       <!-- HEADER -->
       <div class="header">
         <div class="header-title">
-          @if (dataSource?.invoiceAggregatorModel?.customerAggregatorName != null) 
+          @if (hasInvoiceAggregatorCustomer()) 
           {
             <strong>BILL OF SUPPLY</strong>
           }
@@ -82,7 +82,7 @@
           {{dataSource?.invoiceCustomerModel?.customerGSTStateName}},
           <strong>State Code :</strong> {{dataSource?.invoiceCustomerModel?.customerGSTStateCode}}<br />
           <strong>GST : </strong>{{dataSource?.invoiceCustomerModel?.customerGSTNumber}}
-           @if (dataSource?.invoiceAggregatorModel?.customerAggregatorName != null) {
+           @if (hasInvoiceAggregatorCustomer()) {
 
           , <strong>PANNo:</strong> {{ dataSource?.invoiceCustomerModel?.panNo }}
            }
@@ -91,7 +91,7 @@
 
           </td>
           <td class="bill-box" valign="top" align="right">
-             @if (dataSource?.invoiceAggregatorModel?.customerAggregatorName != null) {
+             @if (hasInvoiceAggregatorCustomer()) {
 *Original for Recipient<br>
              }
           <b>Bill No : </b> {{dataSource?.invoiceModel?.invoiceNumberWithPrefix}}<br>
@@ -716,17 +716,17 @@
       </div>
      <div style="clear: both;"></div>
       <!-- FOOTER -->
-        @if (dataSource?.invoiceAggregatorModel?.customerAggregatorName != null) {
+        @if (hasInvoiceAggregatorCustomer()) {
 
        It is hereby declared that the aforesaid services are supplied through an
        <strong>
-       {{dataSource?.invoiceAggregatorModel?.customerAggregatorName}}</strong>
+       {{ getAggregatorDeclarationName() }}</strong>
        , electronic commerce operator in
 terms of Section 9(5) of the CGST Act, 2017, pursuant to which the electronic commerce operator shall be deemed to be the supplier liable to pay
 GST on such notified supplies. Accordingly, the tax on such supplies shall be discharged by the electronic commerce operator, and the original
 supplier shall not be liable to pay GST thereon. <br />
 PAN NO: AABCE1357N}
-        @if (dataSource?.invoiceAggregatorModel?.customerAggregatorName == null) {
+        @if (!hasInvoiceAggregatorCustomer()) {
       <table class="footer" cellpadding="0" cellspacing="0" border="0" width="100%">
         <tr>
           <td class="terms" valign="top">

@@ -206,6 +206,15 @@ isTollOrParking(type: string): boolean {
   return type === 'Toll' || type === 'Parking';
 }
 
+/** Section 9(5) / Bill of Supply when InvoiceCustomer.aggregatorCustomerID is set. */
+hasInvoiceAggregatorCustomer(): boolean {
+  return Number(this.dataSource?.invoiceCustomerModel?.aggregatorCustomerID ?? 0) > 0;
+}
+
+getAggregatorDeclarationName(): string {
+  return (this.dataSource?.invoiceAggregatorModel?.customerAggregatorName ?? '').trim();
+}
+
 /**
  * SEZ invoice declaration: CustomerConfigurationInvoicing.IsSEZ (or GST IsSEZ / customer type SEZ).
  * Non-SEZ invoices never show this text.

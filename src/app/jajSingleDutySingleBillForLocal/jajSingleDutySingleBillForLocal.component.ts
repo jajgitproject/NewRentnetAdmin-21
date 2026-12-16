@@ -204,12 +204,20 @@ isTollOrParking(type: string): boolean {
   return type === 'Toll' || type === 'Parking';
 }
 
+/** Section 9(5) / Bill of Supply when InvoiceCustomer.aggregatorCustomerID is set. */
+hasInvoiceAggregatorCustomer(): boolean {
+  return Number(this.dataSource?.invoiceCustomerModel?.aggregatorCustomerID ?? 0) > 0;
+}
+
+getAggregatorDeclarationName(): string {
+  return (this.dataSource?.invoiceAggregatorModel?.customerAggregatorName ?? '').trim();
+}
+
 /** Bill "To" name: aggregator customer when InvoiceCustomer has AggregatorCustomerID, else billed customer. */
 getBillToCustomerName(): string {
   const customer = this.dataSource?.invoiceCustomerModel;
-  const aggregatorId = Number(customer?.aggregatorCustomerID ?? 0);
-  if (aggregatorId > 0) {
-    const aggregatorName = (this.dataSource?.invoiceAggregatorModel?.customerAggregatorName ?? '').trim();
+  if (this.hasInvoiceAggregatorCustomer()) {
+    const aggregatorName = this.getAggregatorDeclarationName();
     if (aggregatorName) {
       return aggregatorName;
     }
