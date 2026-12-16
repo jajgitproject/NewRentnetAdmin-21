@@ -8,4 +8,37 @@
   .view-empty {
     margin: 16px 0;
   }
+
+  mat-dialog-content {
+    max-height: calc(90vh - 72px);
+    overflow-y: auto;
+    padding-top: 8px;
+  }
+
+  &__card {
+    margin-bottom: 16px;
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+
+    mat-card-title {
+      font-size: 1rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+  }
+
+  &__inc-exc {
+    .settled-rate-view-dialog__heading {
+      font-size: 0.95rem;
+      font-weight: 600;
+      margin: 0 0 8px;
+    }
+
+    ul {
+      margin: 0 0 12px;
+      padding-left: 1.25rem;
+    }
+  }
 }

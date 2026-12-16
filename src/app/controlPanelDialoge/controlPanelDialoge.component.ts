@@ -483,10 +483,10 @@ export class ControlPanelDialogeComponent {
     this.dialog.open(SettledRateViewDialogComponent, {
       width: '900px',
       maxWidth: '95vw',
+      maxHeight: '90vh',
       autoFocus: false,
       data: {
         reservationID: this.reservationID,
-        showChargeInclusionHint: true,
       },
     });
   }

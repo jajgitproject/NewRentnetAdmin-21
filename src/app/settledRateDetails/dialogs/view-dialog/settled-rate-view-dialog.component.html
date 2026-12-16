@@ -24,14 +24,40 @@
       No settled rate details found for this reservation.
     </div>
 
-    <div *ngIf="!isLoading && advanceTableSRD.length">
-      <app-settledRateDetails
-        [advanceTableSRD]="advanceTableSRD"
-        [reservationID]="reservationID"
-        [readOnly]="true"
-        [disableAutoLoad]="true"
-        [showChargeInclusionHint]="showChargeInclusionHint">
-      </app-settledRateDetails>
-    </div>
+    <ng-container *ngIf="!isLoading && advanceTableSRD.length">
+      <mat-card class="settled-rate-view-dialog__card">
+        <mat-card-title>Inclusions &amp; Exclusions</mat-card-title>
+        <mat-card-content class="settled-rate-view-dialog__inc-exc">
+          <div class="row">
+            <div class="col-md-6">
+              <h3 class="settled-rate-view-dialog__heading">Inclusions</h3>
+              <ul>
+                <li *ngFor="let item of inclusions">{{ item }}</li>
+                <li *ngIf="!inclusions.length" class="text-muted">—</li>
+              </ul>
+            </div>
+            <div class="col-md-6">
+              <h3 class="settled-rate-view-dialog__heading">Exclusions</h3>
+              <ul>
+                <li *ngFor="let item of exclusions">{{ item }}</li>
+                <li *ngIf="!exclusions.length" class="text-muted">—</li>
+              </ul>
+            </div>
+          </div>
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card class="settled-rate-view-dialog__card">
+        <mat-card-title>Settled Rate Details</mat-card-title>
+        <mat-card-content>
+          <app-settledRateDetails
+            [advanceTableSRD]="advanceTableSRD"
+            [reservationID]="reservationID"
+            [readOnly]="true"
+            [disableAutoLoad]="true">
+          </app-settledRateDetails>
+        </mat-card-content>
+      </mat-card>
+    </ng-container>
   </mat-dialog-content>
 </div>

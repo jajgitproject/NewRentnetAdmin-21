@@ -4,6 +4,8 @@ import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { HttpErrorResponse } from '@angular/common/http';
 import { SettledRateDetailsService } from '../../settledRateDetails.service';
 import { SettledRateDetails } from '../../settledRateDetails.model';
+import { buildInclusionsExclusions } from '../../../shared/b2c-booking-inclusions.util';
+import { pickActiveSettledRateFromApiResponse } from '../../../shared/b2c-settled-rate-summary.util';
 
 @Component({
   standalone: false,
@@ -15,16 +17,16 @@ export class SettledRateViewDialogComponent {
   isLoading = true;
   advanceTableSRD: SettledRateDetails[] = [];
   reservationID: number;
-  showChargeInclusionHint = false;
+  inclusions: string[] = [];
+  exclusions: string[] = [];
 
   constructor(
     public dialogRef: MatDialogRef<SettledRateViewDialogComponent>,
-    @Inject(MAT_DIALOG_DATA) public data: { reservationID: number; showChargeInclusionHint?: boolean },
+    @Inject(MAT_DIALOG_DATA) public data: { reservationID: number },
     private settledRateDetailsService: SettledRateDetailsService,
     private cdr: ChangeDetectorRef
   ) {
     this.reservationID = data?.reservationID;
-    this.showChargeInclusionHint = !!data?.showChargeInclusionHint;
     this.loadData();
   }
 
@@ -36,13 +38,19 @@ export class SettledRateViewDialogComponent {
     }
     this.isLoading = true;
     this.settledRateDetailsService.getTableData(this.reservationID, true, 0).subscribe({
-      next: (data: any) => {
-        this.advanceTableSRD = this.toArray<SettledRateDetails>(data);
+      next: (rawResponse: any) => {
+        this.advanceTableSRD = this.toArray<SettledRateDetails>(rawResponse);
+        const summary = pickActiveSettledRateFromApiResponse(rawResponse);
+        const lists = buildInclusionsExclusions(summary);
+        this.inclusions = lists.inclusions ?? [];
+        this.exclusions = lists.exclusions ?? [];
         this.isLoading = false;
         this.cdr.detectChanges();
       },
       error: (_error: HttpErrorResponse) => {
         this.advanceTableSRD = [];
+        this.inclusions = [];
+        this.exclusions = [];
         this.isLoading = false;
         this.cdr.detectChanges();
       }
