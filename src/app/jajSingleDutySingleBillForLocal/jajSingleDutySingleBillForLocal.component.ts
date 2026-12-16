@@ -204,6 +204,23 @@ isTollOrParking(type: string): boolean {
   return type === 'Toll' || type === 'Parking';
 }
 
+/** Bill "To" name: aggregator customer when InvoiceCustomer has AggregatorCustomerID, else billed customer. */
+getBillToCustomerName(): string {
+  const customer = this.dataSource?.invoiceCustomerModel;
+  const aggregatorId = Number(customer?.aggregatorCustomerID ?? 0);
+  if (aggregatorId > 0) {
+    const aggregatorName = (this.dataSource?.invoiceAggregatorModel?.customerAggregatorName ?? '').trim();
+    if (aggregatorName) {
+      return aggregatorName;
+    }
+  }
+  const customerName = (customer?.customerName ?? '').toString();
+  if ((customer?.customerType ?? '') === 'Corporate Individual') {
+    return customerName.split('##')[0] ?? customerName;
+  }
+  return customerName;
+}
+
 /**
  * SEZ invoice declaration: CustomerConfigurationInvoicing.IsSEZ (or GST IsSEZ / customer type SEZ).
  * Non-SEZ invoices never show this text.

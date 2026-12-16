@@ -71,11 +71,7 @@
           <td class="customer-box" valign="top">
           To,
           <br />
-          <strong> {{
-            (dataSource?.invoiceCustomerModel?.customerType === 'Corporate Individual')
-            ? (dataSource?.invoiceCustomerModel?.customerName?.split('##')[0])
-            : dataSource?.invoiceCustomerModel?.customerName}}
-          </strong>
+          <strong>{{ getBillToCustomerName() }}</strong>
           <br />
           <strong>Billing Address:</strong>
           {{dataSource?.invoiceCustomerModel?.billingAddress}}
