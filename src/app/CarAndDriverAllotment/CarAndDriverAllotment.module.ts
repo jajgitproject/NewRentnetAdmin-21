@@ -60,12 +60,9 @@ import { ReservationLocationTransferLogComponent } from '../reservationLocationT
 import { AdhocCarAndDriverService } from '../adhocCarAndDriver/adhocCarAndDriver.service';
 import { AdhocCarAndDriverModule } from '../adhocCarAndDriver/adhocCarAndDriver.module';
 import { DriverInventoryAssociationModule } from '../driverInventoryAssociation/driverInventoryAssociation.module';
-<<<<<<< Updated upstream
 import { LocationOutTimeEditComponent } from '../reservation/dialogs/locationOutTimeEdit/locationOutTimeEdit.component';
 import { ReservationService } from '../reservation/reservation.service';
-=======
 import { InventoryOnHoldDetailsDialogComponent } from './dialogs/inventory-on-hold-details/inventory-on-hold-details-dialog.component';
->>>>>>> Stashed changes
 
 @NgModule({
   declarations: [

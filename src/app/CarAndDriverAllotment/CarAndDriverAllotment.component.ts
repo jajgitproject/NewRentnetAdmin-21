@@ -90,12 +90,9 @@ import { SoftToHardDialogComponent } from '../cancelAllotment/dialogs/softToHard
 import { CancelAllotmentService } from '../cancelAllotment/cancelAllotment.service';
 import { UpdateDriverMobileComponent } from '../driverInventoryAssociation/dialogs/updateDriverMobile/updateDriverMobile.component';
 import { AllotmentHistoryDialogComponent } from './allotmentHistory/allotmentHistory.component';
-<<<<<<< Updated upstream
 import { openAllotmentLocationOutTimeEditDialog } from '../reservation/dialogs/locationOutTimeEdit/location-out-time-edit-dialog.helper';
 import { ReservationService } from '../reservation/reservation.service';
-=======
 import { InventoryOnHoldDetailsDialogComponent } from './dialogs/inventory-on-hold-details/inventory-on-hold-details-dialog.component';
->>>>>>> Stashed changes
 import { environment } from 'src/environments/environment';
 
 @Component({
