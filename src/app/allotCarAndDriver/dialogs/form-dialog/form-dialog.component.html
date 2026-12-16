@@ -131,12 +131,14 @@
                 <div class="col-xl-12 col-lg-12 col-md-12 col-sm-12 mb-2">
                     <div class="example-button-row" *ngIf="allotmentType !== 'Soft or Hard'">
                         <button mat-raised-button color="primary" [type]="submit" *ngIf="saveDisabled" [disabled]="!advanceTableForm.valid || isSubmitting || buttonDisabled"  (click)="Post()"> Confirm Allotment</button>
+                        <button mat-raised-button color="primary" type="button" (click)="openLotUpdate()">LOT Update</button>
                         <mat-spinner *ngIf="!saveDisabled" diameter="30"></mat-spinner>
                         <!-- <button mat-raised-button color="warn" (click)="onNoClick()" tabindex="-1">Reset</button> -->
                     </div>
                     <div class="example-button-row" *ngIf="allotmentType === 'Soft or Hard'">
                         <button mat-raised-button color="primary" [type]="submit" *ngIf="saveDisabled" [disabled]="!advanceTableForm.valid || isSubmitting || buttonDisabled"  (click)="SoftPost()"> Soft Allotment</button>
                         <button mat-raised-button color="primary" [type]="submit" *ngIf="saveDisabled" [disabled]="!advanceTableForm.valid || isSubmitting || buttonDisabled"  (click)="HardPost()"> Hard Allotment</button>
+                        <button mat-raised-button color="primary" type="button" (click)="openLotUpdate()">LOT Update</button>
                         <mat-spinner *ngIf="!saveDisabled" diameter="30"></mat-spinner>
                     </div>
                 </div>

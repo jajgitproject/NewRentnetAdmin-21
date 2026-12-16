@@ -90,6 +90,8 @@ import { SoftToHardDialogComponent } from '../cancelAllotment/dialogs/softToHard
 import { CancelAllotmentService } from '../cancelAllotment/cancelAllotment.service';
 import { UpdateDriverMobileComponent } from '../driverInventoryAssociation/dialogs/updateDriverMobile/updateDriverMobile.component';
 import { AllotmentHistoryDialogComponent } from './allotmentHistory/allotmentHistory.component';
+import { openAllotmentLocationOutTimeEditDialog } from '../reservation/dialogs/locationOutTimeEdit/location-out-time-edit-dialog.helper';
+import { ReservationService } from '../reservation/reservation.service';
 import { environment } from 'src/environments/environment';
 
 @Component({
@@ -334,7 +336,8 @@ export class CarAndDriverAllotmentComponent implements OnInit {
     public dispatchByExecutiveService: DispatchByExecutiveService,
     public reservationLocationTransferLogService: ReservationLocationTransferLogService,
     public cancelAllotmentService: CancelAllotmentService,
-    public router: ActivatedRoute
+    public router: ActivatedRoute,
+    private reservationService: ReservationService
   ) { }
 
   @ViewChild(MatPaginator, { static: true }) paginator: MatPaginator;
@@ -499,6 +502,15 @@ export class CarAndDriverAllotmentComponent implements OnInit {
       this.reservationInfo = null;
       this.allotmentModeOfPayment = null;
     }
+  }
+
+  private buildAllotmentLotDialogExtras(): { reservationLotContext: any; onLotUpdated: () => void } {
+    return {
+      reservationLotContext: this.reservationInfo?.[0] ?? { reservationID: this.reservationID },
+      onLotUpdated: () => {
+        this.loadData(this._filters, this.currentPage, this.recordsPerPage, false);
+      },
+    };
   }
 
   private refreshReservationHeaderLite(reloadGrid = false): void {
@@ -1815,7 +1827,8 @@ export class CarAndDriverAllotmentComponent implements OnInit {
           reservationID: this.reservationID,
           allotmentType: allotmentType,
           status: this.status,
-          reservationPreferences: this.getAllotmentAppBasedPreferenceContext()
+          reservationPreferences: this.getAllotmentAppBasedPreferenceContext(),
+          ...this.buildAllotmentLotDialogExtras(),
         }
       });
 
@@ -1843,7 +1856,8 @@ export class CarAndDriverAllotmentComponent implements OnInit {
         allotmentType: allotmentType,
         allotmentID: activeAllotmentId,
         status: this.status,
-        reservationPreferences: this.getAllotmentAppBasedPreferenceContext()
+        reservationPreferences: this.getAllotmentAppBasedPreferenceContext(),
+        ...this.buildAllotmentLotDialogExtras(),
       }
     });
 
@@ -1984,7 +1998,9 @@ export class CarAndDriverAllotmentComponent implements OnInit {
             advanceTable: this.driverInventoryAssociationDataSource[i],
             action: 'add',
             Text: 'opencarWithDriver',
-            reservationID: this.reservationID
+            reservationID: this.reservationID,
+            status: this.status,
+            ...this.buildAllotmentLotDialogExtras(),
           }
         });
       dialogRef.afterClosed().subscribe(res => {
@@ -2039,7 +2055,9 @@ export class CarAndDriverAllotmentComponent implements OnInit {
             advanceTable: this.driverInventoryAssociationDataSource[i],
             action: 'add',
             Text: 'openDriverWithCar',
-            reservationID: this.reservationID
+            reservationID: this.reservationID,
+            status: this.status,
+            ...this.buildAllotmentLotDialogExtras(),
           }
         });
       dialogRef.afterClosed().subscribe(res => {
@@ -3078,6 +3096,27 @@ export class CarAndDriverAllotmentComponent implements OnInit {
   submit() {
 
   }
+  openLotUpdateFromScreen(): void {
+    const row = this.reservationInfo?.[0];
+    const reservationID = Number(row?.reservationID) || Number(this.reservationID);
+    if (!reservationID) {
+      this.showNotification('snackbar-danger', 'Reservation not available.', 'top', 'center');
+      return;
+    }
+    const lotRow = row ?? { reservationID };
+    openAllotmentLocationOutTimeEditDialog(
+      this.dialog,
+      this.reservationService,
+      lotRow,
+      this.status,
+      (res) => {
+        if (res) {
+          this.loadData(this._filters, this.currentPage, this.recordsPerPage, false);
+        }
+      }
+    );
+  }
+
   openAllotmentHistory() {
     const row = this.reservationInfo?.[0];
     const reservationID =

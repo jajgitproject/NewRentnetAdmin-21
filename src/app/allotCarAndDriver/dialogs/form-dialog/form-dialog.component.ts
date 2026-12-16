@@ -32,6 +32,8 @@ import {
   showGpsInactivePopup,
   showGpsStatusResponsePopup
 } from '../../gps-status-popup';
+import { openAllotmentLocationOutTimeEditDialog } from '../../../reservation/dialogs/locationOutTimeEdit/location-out-time-edit-dialog.helper';
+import { ReservationService } from '../../../reservation/reservation.service';
 
 
 @Component({
@@ -50,7 +52,10 @@ import {
       MatIconModule,
       MatProgressSpinnerModule,
     ],
-    providers: [{ provide: MAT_DATE_LOCALE, useValue: 'en-GB' }]
+    providers: [
+      { provide: MAT_DATE_LOCALE, useValue: 'en-GB' },
+      ReservationService,
+    ]
   })
 
 export class FormDialogComponent implements OnInit {
@@ -91,7 +96,8 @@ allotmentType: any;
     private fb: FormBuilder,
     private snackBar: MatSnackBar,
     public dialog: MatDialog,
-    public _generalService: GeneralService) {
+    public _generalService: GeneralService,
+    private reservationService: ReservationService) {
     this.action = data.action;
     // status gating
     // this.status = data?.status;
@@ -426,6 +432,26 @@ allotmentType: any;
     }
 
   }
+  openLotUpdate(): void {
+    const row =
+      this.data?.reservationLotContext ?? {
+        reservationID: this.data?.reservationID ?? this.advanceTable?.reservationID,
+        customerID: this.data?.customerID,
+      };
+    const lotStatus = this.status || this.data?.status || '';
+    openAllotmentLocationOutTimeEditDialog(
+      this.dialog,
+      this.reservationService,
+      row,
+      lotStatus,
+      (res) => {
+        if (res) {
+          this.data?.onLotUpdated?.();
+        }
+      }
+    );
+  }
+
   public Post(): void {
     this.confirmAppBasedDriverIfNeeded(() =>
       // this.afterGpsWarning(() =>

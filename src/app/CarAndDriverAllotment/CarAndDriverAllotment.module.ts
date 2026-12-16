@@ -60,6 +60,8 @@ import { ReservationLocationTransferLogComponent } from '../reservationLocationT
 import { AdhocCarAndDriverService } from '../adhocCarAndDriver/adhocCarAndDriver.service';
 import { AdhocCarAndDriverModule } from '../adhocCarAndDriver/adhocCarAndDriver.module';
 import { DriverInventoryAssociationModule } from '../driverInventoryAssociation/driverInventoryAssociation.module';
+import { LocationOutTimeEditComponent } from '../reservation/dialogs/locationOutTimeEdit/locationOutTimeEdit.component';
+import { ReservationService } from '../reservation/reservation.service';
 
 @NgModule({
   declarations: [
@@ -103,7 +105,8 @@ import { DriverInventoryAssociationModule } from '../driverInventoryAssociation/
     ReservationLocationTransferLogModule,
     AdhocCarAndDriverModule,
     DriverInventoryAssociationModule,
-    AllotmentHistoryModule
+    AllotmentHistoryModule,
+    LocationOutTimeEditComponent,
   ],
   providers: [CarAndDriverAllotmentService,
               OtherFilterService,
@@ -111,7 +114,7 @@ import { DriverInventoryAssociationModule } from '../driverInventoryAssociation/
               AllotCarAndDriverService,CancelAllotmentService,DriverFeedbackInfoService,PassengerHistoryService,VendorDetailsService,
               LocationDetailsService,FeedBackDetailsService,PickUpDetailShowService,
                   LocationInDetailShowService,
-                  DropOffDetailShowService,DispatchByExecutiveService ,ControlPanelDesignService,ReservationLocationTransferLogService,AdhocCarAndDriverService]
+                  DropOffDetailShowService,DispatchByExecutiveService ,ControlPanelDesignService,ReservationLocationTransferLogService,AdhocCarAndDriverService,ReservationService]
 })
 export class CarAndDriverAllotmentModule { }
 
