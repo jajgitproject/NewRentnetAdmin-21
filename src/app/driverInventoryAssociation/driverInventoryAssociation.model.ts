@@ -33,6 +33,12 @@ export class DriverInventoryAssociation {
   supplierName:string;
   inventory:string;
   supplier:string;
+  inventoryStatus?: string;
+  onHoldReason?: string;
+  onHoldReasonRemark?: string;
+  onHoldByName?: string;
+  onHoldDate?: string | Date;
+  onHoldTime?: string;
 
   constructor(driverInventoryAssociation) {
     {

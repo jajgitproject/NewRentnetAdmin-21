@@ -1,0 +1,27 @@
+.inventory-on-hold-details {
+  min-width: 320px;
+  max-width: 480px;
+}
+
+.inventory-on-hold-reg {
+  margin-bottom: 16px;
+}
+
+.inventory-on-hold-list {
+  margin: 0;
+
+  div {
+    margin-bottom: 12px;
+  }
+
+  dt {
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+
+  dd {
+    margin: 0;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+}

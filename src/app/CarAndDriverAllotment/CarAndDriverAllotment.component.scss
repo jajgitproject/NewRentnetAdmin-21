@@ -733,6 +733,21 @@ mat-checkbox {
     background: rgba(18, 25, 41, 0.04);
   }
 
+  tbody tr.row-on-hold td {
+    background: #f3f4f6;
+    color: rgba(18, 25, 41, 0.72);
+    cursor: pointer;
+  }
+
+  tbody tr.row-on-hold:hover td {
+    background: #eceff3;
+  }
+
+  .allotment-actions-btn[disabled] {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
   .col-actions {
     white-space: nowrap;
   }

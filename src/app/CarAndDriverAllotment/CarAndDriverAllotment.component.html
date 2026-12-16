@@ -1387,11 +1387,14 @@
                     </thead>
               <tbody>
                       <tr *ngFor="let data of driverInventoryAssociationDataSource; index as i; trackBy: trackByInventoryId"
-                          [class.row-alt]="i % 2 === 1">
-                        <td class="col-actions">
+                          [class.row-alt]="i % 2 === 1"
+                          [class.row-on-hold]="isInventoryOnHoldRow(data)"
+                          (click)="onAllotmentGridRowClick($event, data)">
+                        <td class="col-actions" (click)="$event.stopPropagation()">
                           <div class="allotment-actions-cell">
                             <button mat-button class="BoldButton allotment-actions-btn"
                               [matMenuTriggerFor]="rowActionsMenu"
+                              [disabled]="isInventoryOnHoldRow(data)"
                               (click)="rowActionsMenuIndex = i">
                               Actions
                             </button>
@@ -1431,14 +1434,18 @@
                 </table>
                   <mat-menu #rowActionsMenu="matMenu" class="allotment-row-actions-menu">
                     <button mat-menu-item
+                            [disabled]="isInventoryOnHoldRow(driverInventoryAssociationDataSource?.[rowActionsMenuIndex])"
                             (click)="openAllotCarAndDriver(rowActionsMenuIndex,'Soft',reservationInfo[0].allotmentID)">
                       Allot Car & Driver (Soft)
                                     </button>
                     <button mat-menu-item
+                            [disabled]="isInventoryOnHoldRow(driverInventoryAssociationDataSource?.[rowActionsMenuIndex])"
                             (click)="openAllotCarAndDriver(rowActionsMenuIndex,'Hard',reservationInfo[0].allotmentID)">
                       Allot Car & Driver (Hard)
                                     </button>
-                    <button mat-menu-item (click)="AttachAnotherDriver(rowActionsMenuIndex)">
+                    <button mat-menu-item
+                            [disabled]="isInventoryOnHoldRow(driverInventoryAssociationDataSource?.[rowActionsMenuIndex])"
+                            (click)="AttachAnotherDriver(rowActionsMenuIndex)">
                       Attach another Driver
                                     </button>
                     <button mat-menu-item (click)="DriverFeedbackInfo(rowActionsMenuIndex)">

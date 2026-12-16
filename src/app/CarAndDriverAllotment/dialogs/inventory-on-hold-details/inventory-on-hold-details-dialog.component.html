@@ -1,0 +1,30 @@
+<h2 mat-dialog-title>Vehicle On Hold</h2>
+
+<mat-dialog-content class="inventory-on-hold-details">
+  <p class="inventory-on-hold-reg" *ngIf="registrationNumber">
+    Registration No.: <strong>{{ registrationNumber }}</strong>
+  </p>
+
+  <dl class="inventory-on-hold-list">
+    <div>
+      <dt>Hold reason</dt>
+      <dd>{{ row?.onHoldReason || '—' }}</dd>
+    </div>
+    <div>
+      <dt>Hold remark</dt>
+      <dd>{{ row?.onHoldReasonRemark || '—' }}</dd>
+    </div>
+    <div>
+      <dt>Held by</dt>
+      <dd>{{ row?.onHoldByName || '—' }}</dd>
+    </div>
+    <div>
+      <dt>Held since</dt>
+      <dd>{{ data?.heldSinceLabel || '—' }}</dd>
+    </div>
+  </dl>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-raised-button color="primary" (click)="close()">Close</button>
+</mat-dialog-actions>

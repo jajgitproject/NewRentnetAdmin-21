@@ -90,8 +90,12 @@ import { SoftToHardDialogComponent } from '../cancelAllotment/dialogs/softToHard
 import { CancelAllotmentService } from '../cancelAllotment/cancelAllotment.service';
 import { UpdateDriverMobileComponent } from '../driverInventoryAssociation/dialogs/updateDriverMobile/updateDriverMobile.component';
 import { AllotmentHistoryDialogComponent } from './allotmentHistory/allotmentHistory.component';
+<<<<<<< Updated upstream
 import { openAllotmentLocationOutTimeEditDialog } from '../reservation/dialogs/locationOutTimeEdit/location-out-time-edit-dialog.helper';
 import { ReservationService } from '../reservation/reservation.service';
+=======
+import { InventoryOnHoldDetailsDialogComponent } from './dialogs/inventory-on-hold-details/inventory-on-hold-details-dialog.component';
+>>>>>>> Stashed changes
 import { environment } from 'src/environments/environment';
 
 @Component({
@@ -613,9 +617,75 @@ export class CarAndDriverAllotmentComponent implements OnInit {
   }
 
   private enrichGridRow(element: DriverInventoryAssociation): void {
+    this.normalizeInventoryOnHoldFields(element);
     Object.assign(element, {
       checked: false,
     });
+  }
+
+  private normalizeInventoryOnHoldFields(element: DriverInventoryAssociation): void {
+    if (!element) {
+      return;
+    }
+    element.inventoryStatus = element.inventoryStatus ?? element.InventoryStatus;
+    element.onHoldReason = element.onHoldReason ?? element.OnHoldReason;
+    element.onHoldReasonRemark = element.onHoldReasonRemark ?? element.OnHoldReasonRemark;
+    element.onHoldByName = element.onHoldByName ?? element.OnHoldByName;
+    element.onHoldDate = element.onHoldDate ?? element.OnHoldDate;
+    element.onHoldTime = element.onHoldTime ?? element.OnHoldTime;
+  }
+
+  isInventoryOnHoldRow(row: DriverInventoryAssociation): boolean {
+    if (!row) {
+      return false;
+    }
+    const status = (row.inventoryStatus ?? row.InventoryStatus ?? '').toString().trim();
+    const normalized = status.toLowerCase().replace(/\s+/g, '');
+    return normalized === 'onhold';
+  }
+
+  formatInventoryHeldSince(row: DriverInventoryAssociation): string {
+    if (!row) {
+      return '';
+    }
+    const rawDate = row.onHoldDate ?? row.OnHoldDate;
+    const rawTime = row.onHoldTime ?? row.OnHoldTime;
+    if (!rawDate && !rawTime) {
+      return '';
+    }
+    let datePart = '';
+    if (rawDate) {
+      const parsed = moment(rawDate);
+      datePart = parsed.isValid() ? parsed.format('DD-MMM-YYYY') : String(rawDate);
+    }
+    let timePart = '';
+    if (rawTime) {
+      const timeCandidate = moment(rawTime, ['HH:mm:ss', 'H:mm:ss', 'hh:mm:ss A', moment.ISO_8601], true);
+      timePart = timeCandidate.isValid() ? timeCandidate.format('hh:mm A') : String(rawTime).trim();
+    }
+    return [datePart, timePart].filter(Boolean).join(' ');
+  }
+
+  openInventoryOnHoldDetailsDialog(row: DriverInventoryAssociation): void {
+    if (!row) {
+      return;
+    }
+    this.dialog.open(InventoryOnHoldDetailsDialogComponent, {
+      width: '480px',
+      data: {
+        row,
+        heldSinceLabel: this.formatInventoryHeldSince(row) || '—',
+      },
+    });
+  }
+
+  onAllotmentGridRowClick(event: MouseEvent, row: DriverInventoryAssociation): void {
+    if (!this.isInventoryOnHoldRow(row)) {
+      return;
+    }
+    event?.preventDefault?.();
+    event?.stopPropagation?.();
+    this.openInventoryOnHoldDetailsDialog(row);
   }
 
   private scheduleAutoOpenSingleSearchResult(): void {
@@ -1529,6 +1599,10 @@ export class CarAndDriverAllotmentComponent implements OnInit {
   }
 
   private autoOpenSingleSearchResult(): void {
+    const row = this.driverInventoryAssociationDataSource?.[0];
+    if (row && this.isInventoryOnHoldRow(row)) {
+      return;
+    }
     requestAnimationFrame(() => {
         this.openAllotCarAndDriver(0, 'Soft or Hard', this.reservationInfo[0]?.allotmentID);
     });
@@ -1775,6 +1849,12 @@ export class CarAndDriverAllotmentComponent implements OnInit {
   private gpsHardAllotmentPending = false;
 
   openAllotCarAndDriver(i: any, allotmentType: string, allotmentID: any) {
+    const targetRow = this.driverInventoryAssociationDataSource?.[i];
+    if (targetRow && this.isInventoryOnHoldRow(targetRow)) {
+      this.openInventoryOnHoldDetailsDialog(targetRow);
+      return;
+    }
+
     if (this.hasHardAllotment()) {
       Swal.fire({
         title: '',
@@ -2377,6 +2457,12 @@ export class CarAndDriverAllotmentComponent implements OnInit {
   }
 
   AttachAnotherDriver(i: any) {
+    const targetRow = this.driverInventoryAssociationDataSource?.[i];
+    if (targetRow && this.isInventoryOnHoldRow(targetRow)) {
+      this.openInventoryOnHoldDetailsDialog(targetRow);
+      return;
+    }
+
     const dialogRef = this.dialog.open(MyFormDialogComponent, {
       data: {
         advanceTable: this.advanceTable,
@@ -2409,6 +2495,12 @@ export class CarAndDriverAllotmentComponent implements OnInit {
   }
 
   AttachAnotherDriverForUnassoicated(i: any) {
+    const targetRow = this.driverInventoryAssociationDataSource?.[i];
+    if (targetRow && this.isInventoryOnHoldRow(targetRow)) {
+      this.openInventoryOnHoldDetailsDialog(targetRow);
+      return;
+    }
+
     const dialogRef = this.dialog.open(MyFormDialogComponent, {
       data: {
         advanceTable: this.advanceTable,
