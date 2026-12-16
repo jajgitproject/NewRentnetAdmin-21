@@ -115,7 +115,7 @@ export function isGpsNotFoundStatus(value: any): boolean {
   if (!text || isGpsWorkingStatus(value)) {
     return false;
   }
-  if (text === 'gps not found') {
+  if (text === 'gps not found' || text === 'not installed') {
     return true;
   }
   return (
@@ -135,7 +135,7 @@ export function gpsWorkingLabel(value: any): string {
     return 'Working';
   }
   if (isGpsNotFoundStatus(value)) {
-    return 'Gps not Found';
+    return 'Not Installed';
   }
   return 'Not Working';
 }
