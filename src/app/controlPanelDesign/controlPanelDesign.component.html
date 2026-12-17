@@ -1719,8 +1719,12 @@
                     <mat-expansion-panel style="width: 265%" *ngFor="let data of reservationHeaderInfo; let i = index"
                       #resExpPanel="matExpansionPanel"
                       (expandedChange)="onCpReservationExpandedChange($event, resExpPanel)"
-                      [ngClass]="{ 'striped-header-odd': i % 2 !== 0, 'striped-header-even': i % 2 === 0 }">
-                      <mat-expansion-panel-header style="height: 100%;">
+                      [ngClass]="[
+                        i % 2 !== 0 ? 'striped-header-odd' : 'striped-header-even',
+                        getDispatchBookingRowClass(data)
+                      ]">
+                      <mat-expansion-panel-header style="height: 100%;"
+                        [ngStyle]="getDispatchBookingRowBackgroundStyle(data)">
                         <!-- <mat-expansion-panel style="width: 200%" *ngFor="let data of reservationHeaderInfo; let i = index"
                       [expanded]="isExpanded[i]"  (opened)="loadData(data.reservationID,i)"
                       [ngClass]="{ 'striped-header-odd': i % 2 !== 0, 'striped-header-even': i % 2 === 0 }">

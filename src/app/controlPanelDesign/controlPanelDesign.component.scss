@@ -374,6 +374,37 @@ app-controlPanelDesign .control-panel-main-header .cp-booking-category-field .ma
   background-color: #fff;
 }
 
+/* Dispatch tint must override default panel/header backgrounds (see rules above striped headers too). */
+:host ::ng-deep .accordion-container mat-expansion-panel.cp-dispatch-booking--dispatched {
+  background-color: #dff0df !important;
+}
+
+:host ::ng-deep .accordion-container mat-expansion-panel.cp-dispatch-booking--not-dispatched {
+  background-color: #f2dede !important;
+}
+
+:host ::ng-deep .accordion-container mat-expansion-panel.cp-dispatch-booking--not-dispatched-pending {
+  background-color: #ffffff !important;
+}
+
+:host ::ng-deep .accordion-container mat-expansion-panel.cp-dispatch-booking--dispatched > .mat-expansion-panel-header,
+:host ::ng-deep .accordion-container mat-expansion-panel.cp-dispatch-booking--dispatched.mat-expanded > .mat-expansion-panel-header,
+:host ::ng-deep .accordion-container mat-expansion-panel.cp-dispatch-booking--dispatched:not(.mat-expanded) > .mat-expansion-panel-header:not([aria-disabled='true']):hover {
+  background-color: #dff0df !important;
+}
+
+:host ::ng-deep .accordion-container mat-expansion-panel.cp-dispatch-booking--not-dispatched > .mat-expansion-panel-header,
+:host ::ng-deep .accordion-container mat-expansion-panel.cp-dispatch-booking--not-dispatched.mat-expanded > .mat-expansion-panel-header,
+:host ::ng-deep .accordion-container mat-expansion-panel.cp-dispatch-booking--not-dispatched:not(.mat-expanded) > .mat-expansion-panel-header:not([aria-disabled='true']):hover {
+  background-color: #f2dede !important;
+}
+
+:host ::ng-deep .accordion-container mat-expansion-panel.cp-dispatch-booking--not-dispatched-pending > .mat-expansion-panel-header,
+:host ::ng-deep .accordion-container mat-expansion-panel.cp-dispatch-booking--not-dispatched-pending.mat-expanded > .mat-expansion-panel-header,
+:host ::ng-deep .accordion-container mat-expansion-panel.cp-dispatch-booking--not-dispatched-pending:not(.mat-expanded) > .mat-expansion-panel-header:not([aria-disabled='true']):hover {
+  background-color: #ffffff !important;
+}
+
 /* Optional env watermark nodes (class/id substring) must not intercept clicks or stack over data */
 :host ::ng-deep [class*='watermark'],
 :host ::ng-deep [class*='WaterMark'],

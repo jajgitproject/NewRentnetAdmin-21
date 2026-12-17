@@ -4081,6 +4081,99 @@ getLifeCycleDisplay(status: any): { label: string; color: string } {
   return { label: 'N/A', color: 'black' };
 }
 
+  /** Subtle row background for Control Panel dispatch status (lifeCycleStatus flags). */
+  getDispatchBookingRowClass(row: any): string {
+    if (this.isDispatchBookingDispatched(row)) {
+      return 'cp-dispatch-booking--dispatched';
+    }
+    if (!this.isDispatchBookingNotDispatched(row)) {
+      return '';
+    }
+    if (this.hasLocationOutDateTimePassed(row)) {
+      return 'cp-dispatch-booking--not-dispatched';
+    }
+    return 'cp-dispatch-booking--not-dispatched-pending';
+  }
+
+  getDispatchBookingRowBackgroundStyle(row: any): { 'background-color': string } | null {
+    const bg = this.getDispatchBookingRowBackground(row);
+    return bg != null ? { 'background-color': bg } : null;
+  }
+
+  private getDispatchBookingRowBackground(row: any): string | null {
+    if (this.isDispatchBookingDispatched(row)) {
+      return '#dff0df';
+    }
+    if (!this.isDispatchBookingNotDispatched(row)) {
+      return null;
+    }
+    if (this.hasLocationOutDateTimePassed(row)) {
+      return '#f2dede';
+    }
+    return '#ffffff';
+  }
+
+  private hasLocationOutDateTimePassed(row: any): boolean {
+    const locationOutMs = this.getLocationOutDateTimeMs(row);
+    if (locationOutMs == null) {
+      return false;
+    }
+    return Date.now() > locationOutMs;
+  }
+
+  /** Reservation location out (or calculated fallback used on Control Panel). */
+  private getLocationOutDateTimeMs(row: any): number | null {
+    const fromReservation = this.combineDateAndTimeMs(
+      row?.locationOutDate ?? row?.garageOutDate,
+      row?.locationOutTime ?? row?.garageOutTime,
+    );
+    if (fromReservation != null) {
+      return fromReservation;
+    }
+    const calculated = row?.calculatedLocationOutDateTime;
+    if (!calculated) {
+      return null;
+    }
+    const dt = new Date(calculated);
+    return isNaN(dt.getTime()) ? null : dt.getTime();
+  }
+
+  private combineDateAndTimeMs(datePart: any, timePart: any): number | null {
+    if (!datePart || !timePart) {
+      return null;
+    }
+    const date = new Date(datePart);
+    const time = new Date(timePart);
+    if (isNaN(date.getTime()) || isNaN(time.getTime())) {
+      return null;
+    }
+    const combined = new Date(
+      date.getFullYear(),
+      date.getMonth(),
+      date.getDate(),
+      time.getHours(),
+      time.getMinutes(),
+      time.getSeconds(),
+    );
+    return combined.getTime();
+  }
+
+  private isDispatchBookingDispatched(row: any): boolean {
+    const status = row?.lifeCycleStatus;
+    if (!status) {
+      return false;
+    }
+    return status.dispatched === 'Yes';
+  }
+
+  private isDispatchBookingNotDispatched(row: any): boolean {
+    const status = row?.lifeCycleStatus;
+    if (!status) {
+      return false;
+    }
+    return status.dispatched === 'No' || status.notDispatched === 'Yes';
+  }
+
   incidence(item: any): void {
     this.openIncidenceListDialog(item, 'incidence');
   }
