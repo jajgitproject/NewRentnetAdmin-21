@@ -61,7 +61,7 @@ import { FormBuilder, FormControl, FormGroup } from '@angular/forms';
 import { Address } from '@compat/google-places-shim-objects/address';
 import { DriverDropDown } from '../customerPersonDriverRestriction/driverDropDown.model';
 import { forkJoin, merge, Observable, of } from 'rxjs';
-import { map, startWith } from 'rxjs/operators';
+import { catchError, map, startWith, switchMap } from 'rxjs/operators';
 import { SearchDriverByLocationComponent } from '../searchDriverByLocation/searchDriverByLocation.component';
 import { VehicleCategoryDropDown } from '../general/vehicleCategoryDropDown.model';
 import { VehicleDropDown } from '../vehicle/vehicleDropDown.model';
@@ -90,9 +90,9 @@ import { SoftToHardDialogComponent } from '../cancelAllotment/dialogs/softToHard
 import { CancelAllotmentService } from '../cancelAllotment/cancelAllotment.service';
 import { UpdateDriverMobileComponent } from '../driverInventoryAssociation/dialogs/updateDriverMobile/updateDriverMobile.component';
 import { AllotmentHistoryDialogComponent } from './allotmentHistory/allotmentHistory.component';
-import { openAllotmentLocationOutTimeEditDialog } from '../reservation/dialogs/locationOutTimeEdit/location-out-time-edit-dialog.helper';
 import { ReservationService } from '../reservation/reservation.service';
 import { InventoryOnHoldDetailsDialogComponent } from './dialogs/inventory-on-hold-details/inventory-on-hold-details-dialog.component';
+import { InventoryHoldService } from '../inventoryHold/inventoryHold.service';
 import { environment } from 'src/environments/environment';
 
 @Component({
@@ -338,7 +338,8 @@ export class CarAndDriverAllotmentComponent implements OnInit {
     public reservationLocationTransferLogService: ReservationLocationTransferLogService,
     public cancelAllotmentService: CancelAllotmentService,
     public router: ActivatedRoute,
-    private reservationService: ReservationService
+    private reservationService: ReservationService,
+    private inventoryHoldService: InventoryHoldService
   ) { }
 
   @ViewChild(MatPaginator, { static: true }) paginator: MatPaginator;
@@ -641,6 +642,212 @@ export class CarAndDriverAllotmentComponent implements OnInit {
     return normalized === 'onhold';
   }
 
+  formatOnHoldReason(row: DriverInventoryAssociation): string {
+    if (!row) {
+      return '—';
+    }
+    const reason = (row.onHoldReason ?? '').toString().trim();
+    const remark = (row.onHoldReasonRemark ?? '').toString().trim();
+    if (reason && remark && reason !== remark) {
+      return `${reason} / ${remark}`;
+    }
+    return reason || remark || '—';
+  }
+
+  get onHoldRowsInResults(): DriverInventoryAssociation[] {
+    return (this.driverInventoryAssociationDataSource ?? []).filter((row) =>
+      this.isInventoryOnHoldRow(row)
+    );
+  }
+
+  private isInventoryHoldApiStatus(status: unknown): boolean {
+    const normalized = (status ?? '').toString().trim().toLowerCase().replace(/\s+/g, '');
+    return normalized === 'onhold';
+  }
+
+  private normalizeRegistrationForSearch(value: unknown): string {
+    return (value ?? '')
+      .toString()
+      .trim()
+      .replace(/\s+/g, '')
+      .toUpperCase();
+  }
+
+  /** Strip autocomplete suffixes and extra spaces from reg search input. */
+  cleanRegistrationInput(value: unknown): string {
+    let raw = (value ?? '').toString().trim();
+    const emDashIdx = raw.indexOf('—');
+    if (emDashIdx > 0) {
+      raw = raw.slice(0, emDashIdx).trim();
+    }
+    const hyphenHoldIdx = raw.toUpperCase().indexOf(' - ON HOLD');
+    if (hyphenHoldIdx > 0) {
+      raw = raw.slice(0, hyphenHoldIdx).trim();
+    }
+    return raw.replace(/\s+/g, '');
+  }
+
+  private getRowRegistrationValues(row: DriverInventoryAssociation): string[] {
+    return [
+      row?.inventoryName,
+      row?.inventory,
+      row?.registrationNumber,
+      (row as any)?.RegistrationNumber,
+    ]
+      .filter((v) => v !== null && v !== undefined && `${v}`.trim() !== '')
+      .map((v) => `${v}`);
+  }
+
+  private hasGridRowMatchingRegistration(
+    rows: DriverInventoryAssociation[] | null | undefined,
+    searchedReg: string
+  ): boolean {
+    const target = this.normalizeRegistrationForSearch(searchedReg);
+    if (!target) {
+      return false;
+    }
+    return (rows ?? []).some((row) =>
+      this.getRowRegistrationValues(row).some(
+        (value) => this.normalizeRegistrationForSearch(value) === target
+      )
+    );
+  }
+
+  private parseHoldSearchRow(data: unknown): Record<string, unknown> | null {
+    if (data === null || data === undefined) {
+      return null;
+    }
+    if (typeof data === 'string') {
+      const text = data.trim();
+      if (!text || text.toLowerCase() === 'null') {
+        return null;
+      }
+      try {
+        return JSON.parse(text) as Record<string, unknown>;
+      } catch {
+        return null;
+      }
+    }
+    const row = Array.isArray(data) ? data[0] : data;
+    return row && typeof row === 'object' ? (row as Record<string, unknown>) : null;
+  }
+
+  private isOnHoldStatusFromApi(row: Record<string, unknown> | null | undefined): boolean {
+    if (!row) {
+      return false;
+    }
+    const status =
+      row.status ??
+      row.Status ??
+      row.inventoryStatus ??
+      row.InventoryStatus;
+    return this.isInventoryHoldApiStatus(status);
+  }
+
+  private mapInventoryHoldSearchToGridRow(data: any): DriverInventoryAssociation {
+    const row = new DriverInventoryAssociation({});
+    Object.assign(row, {
+      inventoryID: data?.inventoryID ?? data?.InventoryID ?? 0,
+      inventoryName: data?.registrationNumber ?? data?.RegistrationNumber ?? '',
+      vehicle: data?.vehicle ?? data?.Vehicle ?? '',
+      vehicleCategory: data?.vehicleCategory ?? data?.VehicleCategory ?? '',
+      inventorySupplierName: data?.supplierName ?? data?.SupplierName ?? '',
+      organizationalEntityName: data?.locationHub ?? data?.LocationHub ?? '',
+      inventoryStatus: data?.status ?? data?.Status ?? 'On Hold',
+      onHoldReason: data?.onHoldReason ?? data?.OnHoldReason,
+      onHoldReasonRemark: data?.onHoldReasonRemark ?? data?.OnHoldReasonRemark,
+      onHoldByName: data?.onHoldByName ?? data?.OnHoldByName,
+      onHoldDate: data?.onHoldDate ?? data?.OnHoldDate,
+      onHoldTime: data?.onHoldTime ?? data?.OnHoldTime,
+      driverName: '—',
+      inventorySupplierType: '',
+      appBasedDriver: 'No',
+    });
+    return row;
+  }
+
+  /**
+   * Registration search: inventory hold API first (on-hold cars are omitted from allotment grid API),
+   * then fall back to matching rows from the main search.
+   */
+  private finalizeRegistrationSearchGrid(
+    searchedReg: string,
+    shouldAutoOpenIfSingle: boolean,
+    onComplete: () => void
+  ): void {
+    const regForApi = this.cleanRegistrationInput(searchedReg);
+    const target = this.normalizeRegistrationForSearch(regForApi);
+    if (!target) {
+      onComplete();
+      return;
+    }
+
+    const mainRows = this.driverInventoryAssociationDataSource ?? [];
+    const matchingMainRows = mainRows.filter((row) =>
+      this.getRowRegistrationValues(row).some(
+        (value) => this.normalizeRegistrationForSearch(value) === target
+      )
+    );
+
+    const applyMatchingMainRows = (): boolean => {
+      if (matchingMainRows.length === 0) {
+        return false;
+      }
+      this.driverInventoryAssociationDataSource = matchingMainRows;
+      this.unassociatedTotalData = matchingMainRows.length;
+      if (
+        shouldAutoOpenIfSingle &&
+        matchingMainRows.length === 1 &&
+        !this.isInventoryOnHoldRow(matchingMainRows[0])
+      ) {
+        this.preloadPassengerRestrictions();
+        this.scheduleAutoOpenSingleSearchResult();
+      }
+      return true;
+    };
+
+    const showNotFound = () => {
+      this.driverInventoryAssociationDataSource = [];
+      this.unassociatedTotalData = 0;
+      if (this.isSearchClicked) {
+        Swal.fire({
+          text: 'No records found',
+          icon: 'warning',
+          confirmButtonText: 'OK',
+        });
+      }
+    };
+
+    this.inventoryHoldService.searchByRegistrationNumber(regForApi).subscribe({
+      next: (raw) => {
+        const data = this.parseHoldSearchRow(raw);
+        if (data && this.isOnHoldStatusFromApi(data)) {
+          const row = this.mapInventoryHoldSearchToGridRow(data);
+          const apiReg = this.normalizeRegistrationForSearch(
+            row.inventoryName || data.registrationNumber || data.RegistrationNumber || regForApi
+          );
+          if (!target || apiReg === target) {
+            this.driverInventoryAssociationDataSource = [row];
+            this.unassociatedTotalData = 1;
+            this.enrichGridRow(row);
+            onComplete();
+            return;
+          }
+        }
+        if (!applyMatchingMainRows()) {
+          showNotFound();
+        }
+        onComplete();
+      },
+      error: () => {
+        if (!applyMatchingMainRows()) {
+          showNotFound();
+        }
+        onComplete();
+      },
+    });
+  }
+
   formatInventoryHeldSince(row: DriverInventoryAssociation): string {
     if (!row) {
       return '';
@@ -668,10 +875,14 @@ export class CarAndDriverAllotmentComponent implements OnInit {
       return;
     }
     this.dialog.open(InventoryOnHoldDetailsDialogComponent, {
-      width: '480px',
+      width: '520px',
+      maxWidth: '96vw',
+      autoFocus: false,
       data: {
         row,
         heldSinceLabel: this.formatInventoryHeldSince(row) || '—',
+        holdReasonLabel: this.formatOnHoldReason(row),
+        holdByLabel: (row?.onHoldByName ?? '').toString() || '—',
       },
     });
   }
@@ -925,13 +1136,56 @@ export class CarAndDriverAllotmentComponent implements OnInit {
       this.filteredRegNumberOptions = of([]);
       return;
     }
-    this._generalService.GetRegNoDropDownForControlPanel(Prefix).subscribe(
-      data => {
+    this._generalService
+      .GetRegNoDropDownForControlPanel(Prefix)
+      .pipe(switchMap((data) => this.supplementRegDropdownWithOnHold(Prefix, data || [])))
+      .subscribe((data) => {
         this.RegNumberList = data || [];
         this.filteredRegNumberOptions = merge(of(Prefix), this.inventory.valueChanges).pipe(
-          map(value => this._filterRegNo((value || '').toString()))
+          map((value) => this._filterRegNo((value || '').toString()))
         );
-      }
+      });
+  }
+
+  /** Control-panel reg dropdown omits on-hold inventory; merge hold search when it matches typed value. */
+  private supplementRegDropdownWithOnHold(
+    prefix: string,
+    baseList: InventoryDropDown[]
+  ): Observable<InventoryDropDown[]> {
+    const normalizedPrefix = (prefix || '').trim();
+    if (normalizedPrefix.length < this._generalService.lengthToCheck) {
+      return of(baseList || []);
+    }
+    return this.inventoryHoldService.searchByRegistrationNumber(normalizedPrefix).pipe(
+      map((data) => {
+        const list = [...(baseList || [])];
+        if (!data || !this.isInventoryHoldApiStatus(data.status ?? data.Status)) {
+          return list;
+        }
+        const reg = (data.registrationNumber ?? data.RegistrationNumber ?? '').toString().trim();
+        if (!reg) {
+          return list;
+        }
+        const prefixNorm = normalizedPrefix.replace(/\s+/g, '').toLowerCase();
+        const regNorm = reg.replace(/\s+/g, '').toLowerCase();
+        if (!regNorm.includes(prefixNorm) && !prefixNorm.includes(regNorm)) {
+          return list;
+        }
+        const exists = list.some(
+          (item) =>
+            (item.registrationNumber || '').replace(/\s+/g, '').toLowerCase() === regNorm
+        );
+        if (!exists) {
+          const entry = new InventoryDropDown({
+            inventoryID: data.inventoryID ?? data.InventoryID,
+            registrationNumber: reg,
+          });
+          (entry as any).isOnHold = true;
+          list.push(entry);
+        }
+        return list;
+      }),
+      catchError(() => of(baseList || []))
     );
   }
 
@@ -1378,7 +1632,10 @@ export class CarAndDriverAllotmentComponent implements OnInit {
       this.inventory.setValue(this.modalInventory.value || '');
     }
     this.isSearchClicked = true;
-    const registrationSearch = (this.inventory.value || '').trim();
+    const registrationSearch = this.cleanRegistrationInput(this.inventory.value);
+    if (registrationSearch && registrationSearch !== this.inventory.value) {
+      this.inventory.setValue(registrationSearch, { emitEvent: false });
+    }
     this.pendingAutoOpenSingleResult = registrationSearch.length > 0;
     this.resetPagination();
     this.carAndDriverAllotmentDataForUnassociated();
@@ -1535,54 +1792,64 @@ export class CarAndDriverAllotmentComponent implements OnInit {
     }
     const shouldAutoOpenIfSingle = this.pendingAutoOpenSingleResult;
     this.pendingAutoOpenSingleResult = false;
+    const registrationForApi = this.cleanRegistrationInput(this.inventory.value);
     this.driverInventoryAssociationService.getDataInventoryUnassociation(transferedLocationID,
       this.driverID, this.driver.value,
       this.driverOfficialIdentityNumber.value, this.supplier.value, this.category.value,
-      this.vehicle.value, this.inventory.value, this.searchInventoryName,
+      this.vehicle.value, registrationForApi, this.searchInventoryName,
       this.vendorType.value, this.ownedSupplier.value, this.bookingCount.value, this.monthlyTarget.value,
       this.otherCriteria.value, this.appBasedCustomer.value, pickupDateParam, this.searchActivationStatus, this.PageNumber
     ).subscribe(
       (data: CarAndDriverAllotmentData) => {
         const rowCount = data?.driverInventoryAssociationModel?.length ?? 0;
-        const searchedReg = (this.inventory.value || '').trim();
+        const searchedReg = this.cleanRegistrationInput(this.inventory.value);
+        const finishGridLoad = () => {
+          this.isLoadingdataUnassociated = false;
+          this.isLoading = false;
+          this.tryLoadDeferredFullReservationDetails();
+        };
         if (data != null) {
-          this.driverInventoryAssociationDataSource = data.driverInventoryAssociationModel;
+          this.driverInventoryAssociationDataSource = data.driverInventoryAssociationModel ?? [];
           this.driverInventoryAssociationDataSource?.forEach(element => {
             this.enrichGridRow(element);
           });
           this.unassociatedTotalData = data.totalRecords;
           this.markPerf('allotment_grid_loaded');
-          if (this.isSearchClicked && searchedReg && rowCount === 0) {
-            Swal.fire({
-              text: 'No records found',
-              icon: 'warning',
-              confirmButtonText: 'OK'
-            });
-          } else if (shouldAutoOpenIfSingle && rowCount === 1) {
-            this.preloadPassengerRestrictions();
-            this.scheduleAutoOpenSingleSearchResult();
+          if (this.isSearchClicked && searchedReg) {
+            this.finalizeRegistrationSearchGrid(searchedReg, shouldAutoOpenIfSingle, finishGridLoad);
+            return;
+          }
+          if (shouldAutoOpenIfSingle && rowCount === 1) {
+            const sole = this.driverInventoryAssociationDataSource?.[0];
+            if (sole && !this.isInventoryOnHoldRow(sole)) {
+              this.preloadPassengerRestrictions();
+              this.scheduleAutoOpenSingleSearchResult();
+            }
           }
         }
         else {
-          this.driverInventoryAssociationDataSource = null;
+          this.driverInventoryAssociationDataSource = [];
           this.unassociatedTotalData = 0;
           if (this.isSearchClicked && searchedReg) {
-            Swal.fire({
-              text: 'No records found',
-              icon: 'warning',
-              confirmButtonText: 'OK'
-            });
+            this.finalizeRegistrationSearchGrid(searchedReg, shouldAutoOpenIfSingle, finishGridLoad);
+            return;
           }
         }
-        this.isLoadingdataUnassociated = false;
-        this.isLoading = false;
-        this.tryLoadDeferredFullReservationDetails();
+        finishGridLoad();
       },
       (error: HttpErrorResponse) => {
-        this.driverInventoryAssociationDataSource = null;
+        const searchedReg = this.cleanRegistrationInput(this.inventory.value);
+        const finishGridLoad = () => {
+          this.isLoadingdataUnassociated = false;
+          this.isLoading = false;
+          this.tryLoadDeferredFullReservationDetails();
+        };
+        this.driverInventoryAssociationDataSource = [];
         this.unassociatedTotalData = 0;
-        this.isLoadingdataUnassociated = false;
-        this.isLoading = false;
+        if (this.isSearchClicked && searchedReg) {
+          this.finalizeRegistrationSearchGrid(searchedReg, shouldAutoOpenIfSingle, finishGridLoad);
+          return;
+        }
         if (this.isSearchClicked) {
           Swal.fire({
             text: 'Search timed out or failed. Please try again.',
@@ -1590,7 +1857,7 @@ export class CarAndDriverAllotmentComponent implements OnInit {
             confirmButtonText: 'OK'
           });
         }
-        this.tryLoadDeferredFullReservationDetails();
+        finishGridLoad();
       }
     );
   }
@@ -3185,27 +3452,6 @@ export class CarAndDriverAllotmentComponent implements OnInit {
   submit() {
 
   }
-  openLotUpdateFromScreen(): void {
-    const row = this.reservationInfo?.[0];
-    const reservationID = Number(row?.reservationID) || Number(this.reservationID);
-    if (!reservationID) {
-      this.showNotification('snackbar-danger', 'Reservation not available.', 'top', 'center');
-      return;
-    }
-    const lotRow = row ?? { reservationID };
-    openAllotmentLocationOutTimeEditDialog(
-      this.dialog,
-      this.reservationService,
-      lotRow,
-      this.status,
-      (res) => {
-        if (res) {
-          this.loadData(this._filters, this.currentPage, this.recordsPerPage, false);
-        }
-      }
-    );
-  }
-
   openAllotmentHistory() {
     const row = this.reservationInfo?.[0];
     const reservationID =

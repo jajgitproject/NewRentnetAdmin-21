@@ -63,6 +63,8 @@ import { DriverInventoryAssociationModule } from '../driverInventoryAssociation/
 import { LocationOutTimeEditComponent } from '../reservation/dialogs/locationOutTimeEdit/locationOutTimeEdit.component';
 import { ReservationService } from '../reservation/reservation.service';
 import { InventoryOnHoldDetailsDialogComponent } from './dialogs/inventory-on-hold-details/inventory-on-hold-details-dialog.component';
+import { InventoryOnHoldAlertComponent } from './dialogs/inventory-on-hold-alert/inventory-on-hold-alert.component';
+import { InventoryHoldService } from '../inventoryHold/inventoryHold.service';
 
 @NgModule({
   declarations: [
@@ -109,6 +111,7 @@ import { InventoryOnHoldDetailsDialogComponent } from './dialogs/inventory-on-ho
     DriverInventoryAssociationModule,
     AllotmentHistoryModule,
     LocationOutTimeEditComponent,
+    InventoryOnHoldAlertComponent,
   ],
   providers: [CarAndDriverAllotmentService,
               OtherFilterService,
@@ -116,7 +119,7 @@ import { InventoryOnHoldDetailsDialogComponent } from './dialogs/inventory-on-ho
               AllotCarAndDriverService,CancelAllotmentService,DriverFeedbackInfoService,PassengerHistoryService,VendorDetailsService,
               LocationDetailsService,FeedBackDetailsService,PickUpDetailShowService,
                   LocationInDetailShowService,
-                  DropOffDetailShowService,DispatchByExecutiveService ,ControlPanelDesignService,ReservationLocationTransferLogService,AdhocCarAndDriverService,ReservationService]
+                  DropOffDetailShowService,DispatchByExecutiveService ,ControlPanelDesignService,ReservationLocationTransferLogService,AdhocCarAndDriverService,ReservationService,InventoryHoldService]
 })
 export class CarAndDriverAllotmentModule { }
 

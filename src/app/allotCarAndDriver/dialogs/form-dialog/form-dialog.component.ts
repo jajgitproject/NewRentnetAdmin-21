@@ -1,11 +1,13 @@
 // @ts-nocheck
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef, MatDialogModule } from '@angular/material/dialog';
-import { Component, Inject, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, Inject, OnInit } from '@angular/core';
 import { CommonModule, formatDate } from '@angular/common';
 import { AllotCarAndDriverService } from '../../allotCarAndDriver.service';
 import { FormControl, Validators, FormGroup, FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { AllotCarAndDriver } from '../../allotCarAndDriver.model';
 import { MAT_DATE_LOCALE } from '@angular/material/core';
+import { MatDatepickerModule } from '@angular/material/datepicker';
+import { OwlDateTimeModule, OwlNativeDateTimeModule } from '@danielmoncada/angular-datetime-picker';
 import { GeneralService } from '../../../general/general.service';
 import { Observable } from 'rxjs';
 import { VehicleDropDown } from 'src/app/vehicle/vehicleDropDown.model';
@@ -32,8 +34,21 @@ import {
   showGpsInactivePopup,
   showGpsStatusResponsePopup
 } from '../../gps-status-popup';
-import { openAllotmentLocationOutTimeEditDialog } from '../../../reservation/dialogs/locationOutTimeEdit/location-out-time-edit-dialog.helper';
+import {
+  buildLocationOutAdvanceTable,
+  mergeReservationLotFromBooking,
+} from '../../../reservation/dialogs/locationOutTimeEdit/location-out-time-edit-dialog.helper';
+import {
+  buildLocationOutUpdatePayload,
+  calculateLotFromPickup,
+  combineLotDateAndTime,
+  extractReservationLotFromRow,
+  formatSavedLotDisplay,
+  getLotControlsDefaultNow,
+  hasUsableLotParts,
+} from '../../../reservation/dialogs/locationOutTimeEdit/location-out-lot-form.helper';
 import { ReservationService } from '../../../reservation/reservation.service';
+import { finalize } from 'rxjs/operators';
 
 
 @Component({
@@ -51,6 +66,9 @@ import { ReservationService } from '../../../reservation/reservation.service';
       MatButtonModule,
       MatIconModule,
       MatProgressSpinnerModule,
+      MatDatepickerModule,
+      OwlDateTimeModule,
+      OwlNativeDateTimeModule,
     ],
     providers: [
       { provide: MAT_DATE_LOCALE, useValue: 'en-GB' },
@@ -88,6 +106,10 @@ allotmentType: any;
   gpsInactivePopupShown = false;
   gpsWarningPromise: Promise<void> | null = null;
   gpsHardAllotmentPending = false;
+  savedLotDisplayText: string | null = null;
+  lotFieldsLocked = false;
+  lotUpdateInProgress = false;
+  showReservationLotSection = false;
 
   constructor(
     public dialogRef: MatDialogRef<FormDialogComponent>,
@@ -97,7 +119,8 @@ allotmentType: any;
     private snackBar: MatSnackBar,
     public dialog: MatDialog,
     public _generalService: GeneralService,
-    private reservationService: ReservationService) {
+    private reservationService: ReservationService,
+    private cdr: ChangeDetectorRef) {
     this.action = data.action;
     // status gating
     // this.status = data?.status;
@@ -188,6 +211,12 @@ allotmentType: any;
 
     if (this.data.Text === 'opencarWithDriver') {
       this.advanceTableForm.controls["vehicleName"].disable();
+    }
+
+    this.showReservationLotSection =
+      !!this.data?.reservationLotContext || typeof this.data?.onLotUpdated === 'function';
+    if (this.showReservationLotSection) {
+      this.initReservationLotSection();
     }
   }
 
@@ -347,8 +376,113 @@ allotmentType: any;
         driverAcceptanceRemark: [this.advanceTable.driverAcceptanceRemark],
 
         driverAcceptanceEnteredByEmployeeID: [this.advanceTable.driverAcceptanceEnteredByEmployeeID],
-        allotmentType:[this.advanceTable.allotmentType]
+        allotmentType:[this.advanceTable.allotmentType],
+        locationOutDate: [null],
+        locationOutTime: [null],
       });
+  }
+
+  private initReservationLotSection(): void {
+    this.lotFieldsLocked = false;
+    this.applyLotFieldsLockState();
+
+    const lotRow = buildLocationOutAdvanceTable(
+      this.data?.reservationLotContext ?? {
+        reservationID: this.data?.reservationID ?? this.advanceTable?.reservationID,
+      }
+    );
+    const calculatedLot = calculateLotFromPickup(lotRow);
+    const contextualLot = extractReservationLotFromRow(lotRow);
+    this.refreshLotUiFromSources(contextualLot, calculatedLot);
+
+    const reservationID = Number(
+      lotRow?.reservationID ?? this.data?.reservationID ?? this.advanceTable?.reservationID
+    );
+    if (!Number.isFinite(reservationID) || reservationID <= 0) {
+      return;
+    }
+
+    this.reservationService.getBookingDetails(reservationID).subscribe({
+      next: (data: unknown) => {
+        const booking = Array.isArray(data) ? data[0] : data;
+        if (!booking) {
+          return;
+        }
+        const merged = mergeReservationLotFromBooking(lotRow, booking);
+        const fromMerged = extractReservationLotFromRow(merged);
+        const fromBooking = extractReservationLotFromRow(booking);
+        const reservationLot = hasUsableLotParts(fromMerged)
+          ? fromMerged
+          : fromBooking;
+        this.refreshLotUiFromSources(reservationLot, calculatedLot);
+      },
+      error: () => {
+        this.refreshLotUiFromSources({ date: null, time: null }, calculatedLot);
+      },
+    });
+  }
+
+  /** Saved reservation LOT wins; otherwise show pickup-based calculated LOT; else N/A + now. */
+  private refreshLotUiFromSources(
+    reservationLot: { date: Date | null; time: Date | null },
+    calculatedLot: { date: Date | null; time: Date | null }
+  ): void {
+    if (this.lotFieldsLocked) {
+      return;
+    }
+
+    const displayLot = hasUsableLotParts(reservationLot)
+      ? reservationLot
+      : hasUsableLotParts(calculatedLot)
+        ? calculatedLot
+        : null;
+
+    if (!displayLot) {
+      this.savedLotDisplayText = null;
+      const { date, time } = getLotControlsDefaultNow();
+      this.advanceTableForm.patchValue(
+        { locationOutDate: date, locationOutTime: time },
+        { emitEvent: false }
+      );
+      this.cdr.markForCheck();
+      return;
+    }
+
+    const merged = combineLotDateAndTime(displayLot.date, displayLot.time);
+    this.savedLotDisplayText = formatSavedLotDisplay(merged.date, merged.time);
+    this.advanceTableForm.patchValue(
+      {
+        locationOutDate: merged.date ?? getLotControlsDefaultNow().date,
+        locationOutTime: merged.time ?? getLotControlsDefaultNow().time,
+      },
+      { emitEvent: false }
+    );
+    this.cdr.markForCheck();
+  }
+
+  private applyLotFieldsLockState(): void {
+    const controls = ['locationOutDate', 'locationOutTime'];
+    for (const name of controls) {
+      const control = this.advanceTableForm.get(name);
+      if (!control) {
+        continue;
+      }
+      if (this.lotFieldsLocked) {
+        control.disable({ emitEvent: false });
+      } else {
+        control.enable({ emitEvent: false });
+      }
+    }
+    this.cdr.markForCheck();
+  }
+
+  private getReservationIdForLot(): number | null {
+    const raw =
+      this.data?.reservationLotContext?.reservationID ??
+      this.data?.reservationID ??
+      this.advanceTable?.reservationID;
+    const reservationID = Number(raw);
+    return Number.isFinite(reservationID) && reservationID > 0 ? reservationID : null;
   }
 
   public noWhitespaceValidator(control: FormControl) {
@@ -433,23 +567,76 @@ allotmentType: any;
 
   }
   openLotUpdate(): void {
-    const row =
-      this.data?.reservationLotContext ?? {
-        reservationID: this.data?.reservationID ?? this.advanceTable?.reservationID,
-        customerID: this.data?.customerID,
-      };
-    const lotStatus = this.status || this.data?.status || '';
-    openAllotmentLocationOutTimeEditDialog(
-      this.dialog,
-      this.reservationService,
-      row,
-      lotStatus,
-      (res) => {
-        if (res) {
-          this.data?.onLotUpdated?.();
-        }
-      }
+    if (this.buttonDisabled || this.lotUpdateInProgress || this.lotFieldsLocked) {
+      return;
+    }
+
+    const reservationID = this.getReservationIdForLot();
+    if (!reservationID) {
+      this.showNotification(
+        'snackbar-danger',
+        'Reservation not available. Cannot save LOT.',
+        'bottom',
+        'center'
+      );
+      return;
+    }
+
+    const raw = this.advanceTableForm.getRawValue();
+    const locationOutDate = raw.locationOutDate;
+    const locationOutTime = raw.locationOutTime;
+    if (!locationOutDate || !locationOutTime) {
+      this.showNotification(
+        'snackbar-danger',
+        'Location Out Date and Time are required.',
+        'bottom',
+        'center'
+      );
+      return;
+    }
+
+    const payload = buildLocationOutUpdatePayload(
+      reservationID,
+      locationOutDate,
+      locationOutTime
     );
+    this.lotUpdateInProgress = true;
+    this.reservationService
+      .updateLocationOutEdit(payload)
+      .pipe(finalize(() => (this.lotUpdateInProgress = false)))
+      .subscribe({
+        next: () => {
+          const lot = extractReservationLotFromRow({
+            locationOutDate: payload.locationOutDate,
+            locationOutTime: payload.locationOutTime,
+          });
+          this.savedLotDisplayText = formatSavedLotDisplay(lot.date, lot.time);
+          this.advanceTableForm.patchValue(
+            {
+              locationOutDate: lot.date,
+              locationOutTime: lot.time,
+            },
+            { emitEvent: false }
+          );
+          this.lotFieldsLocked = true;
+          this.applyLotFieldsLockState();
+          this.data?.onLotUpdated?.();
+          this.showNotification(
+            'snackbar-success',
+            'Location Out Date & Time Updated...!!!',
+            'bottom',
+            'center'
+          );
+        },
+        error: () => {
+          this.showNotification(
+            'snackbar-danger',
+            'Operation Failed.....!!!',
+            'bottom',
+            'center'
+          );
+        },
+      });
   }
 
   public Post(): void {

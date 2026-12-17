@@ -126,19 +126,61 @@
                         </div>
                         
                     </div> -->
+            <ng-container *ngIf="showReservationLotSection">
+            <div class="row">
+                <div class="col-xl-12 col-lg-12 col-md-12 col-sm-12 mb-2">
+                    <b>Location Out Time</b><br />
+                    <span *ngIf="savedLotDisplayText; else noSavedLot">{{ savedLotDisplayText }}</span>
+                    <ng-template #noSavedLot>N/A</ng-template>
+                </div>
+            </div>
+            <div class="row" [class.lot-fields-locked]="lotFieldsLocked">
+                <div class="col-xl-6 col-lg-6 col-md-12 col-sm-12 mb-2">
+                    <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
+                        <mat-label>Location Out Date</mat-label>
+                        <input matInput [matDatepicker]="allotLocationOutDatePicker" formControlName="locationOutDate"
+                            [readonly]="lotFieldsLocked">
+                        <mat-datepicker-toggle matSuffix [for]="allotLocationOutDatePicker"
+                            [disabled]="lotFieldsLocked"></mat-datepicker-toggle>
+                        <mat-datepicker #allotLocationOutDatePicker [disabled]="lotFieldsLocked"></mat-datepicker>
+                    </mat-form-field>
+                </div>
+                <div class="col-xl-6 col-lg-6 col-md-12 col-sm-12 mb-2">
+                    <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
+                        <mat-label>Location Out Time</mat-label>
+                        <input matInput
+                            [owlDateTimeTrigger]="lotFieldsLocked ? null : allotLotTime"
+                            [owlDateTime]="allotLotTime"
+                            formControlName="locationOutTime"
+                            [readonly]="lotFieldsLocked">
+                        <button mat-icon-button matSuffix type="button"
+                            [owlDateTimeTrigger]="lotFieldsLocked ? null : allotLotTime"
+                            [disabled]="lotFieldsLocked"
+                            class="date-icon" aria-label="Open time picker"><mat-icon>schedule</mat-icon></button>
+                        <owl-date-time [pickerType]="'timer'" #allotLotTime></owl-date-time>
+                    </mat-form-field>
+                </div>
+            </div>
+            </ng-container>
             <div class="row">
                  <!-- <span style="color:red;margin-bottom: 10px;">{{status}}</span> -->
                 <div class="col-xl-12 col-lg-12 col-md-12 col-sm-12 mb-2">
                     <div class="example-button-row" *ngIf="allotmentType !== 'Soft or Hard'">
                         <button mat-raised-button color="primary" [type]="submit" *ngIf="saveDisabled" [disabled]="!advanceTableForm.valid || isSubmitting || buttonDisabled"  (click)="Post()"> Confirm Allotment</button>
-                        <button mat-raised-button color="primary" type="button" (click)="openLotUpdate()">LOT Update</button>
+                        <button mat-raised-button color="primary" type="button"
+                          *ngIf="showReservationLotSection"
+                          (click)="openLotUpdate()"
+                          [disabled]="buttonDisabled || lotUpdateInProgress || lotFieldsLocked">LOT Update</button>
                         <mat-spinner *ngIf="!saveDisabled" diameter="30"></mat-spinner>
                         <!-- <button mat-raised-button color="warn" (click)="onNoClick()" tabindex="-1">Reset</button> -->
                     </div>
                     <div class="example-button-row" *ngIf="allotmentType === 'Soft or Hard'">
                         <button mat-raised-button color="primary" [type]="submit" *ngIf="saveDisabled" [disabled]="!advanceTableForm.valid || isSubmitting || buttonDisabled"  (click)="SoftPost()"> Soft Allotment</button>
                         <button mat-raised-button color="primary" [type]="submit" *ngIf="saveDisabled" [disabled]="!advanceTableForm.valid || isSubmitting || buttonDisabled"  (click)="HardPost()"> Hard Allotment</button>
-                        <button mat-raised-button color="primary" type="button" (click)="openLotUpdate()">LOT Update</button>
+                        <button mat-raised-button color="primary" type="button"
+                          *ngIf="showReservationLotSection"
+                          (click)="openLotUpdate()"
+                          [disabled]="buttonDisabled || lotUpdateInProgress || lotFieldsLocked">LOT Update</button>
                         <mat-spinner *ngIf="!saveDisabled" diameter="30"></mat-spinner>
                     </div>
                 </div>
