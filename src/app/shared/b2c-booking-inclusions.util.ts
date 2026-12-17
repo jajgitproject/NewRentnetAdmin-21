@@ -33,14 +33,14 @@ export function buildInclusionsExclusions(
 
 export function isFgrIncludedOnSettledRate(settled: {
   fgrKm?: number | null;
-  fgrAmount?: number | null;
+  fgrHours?: number | null;
   FGRKm?: number | null;
-  FGRAmount?: number | null;
+  FGRHours?: number | null;
 } | null | undefined): boolean {
   if (!settled) {
     return false;
   }
   const km = Number(settled.fgrKm ?? settled.FGRKm ?? 0);
-  const amount = Number(settled.fgrAmount ?? settled.FGRAmount ?? 0);
-  return km > 0 || amount > 0;
+  const hours = Number(settled.fgrHours ?? settled.FGRHours ?? 0);
+  return km > 0 || hours > 0;
 }

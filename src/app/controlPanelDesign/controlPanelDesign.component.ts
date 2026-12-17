@@ -3580,6 +3580,15 @@ openDropOffByExectiveGPS(item: any)
     );
   }
 
+  hasVehicleCarrierImp(row: any): boolean {
+    return (
+      row?.hasCarrier === true ||
+      row?.hasCarrier === 1 ||
+      row?.hasCarrier === '1' ||
+      row?.HasCarrier === true
+    );
+  }
+
   showB2cSettledRateExtrasImp(row: any): boolean {
     return showB2cSettledRateExtras(row);
   }

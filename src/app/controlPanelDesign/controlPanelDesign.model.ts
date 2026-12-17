@@ -36,6 +36,7 @@ export class ControlPanelHeaderDetails {
   newCustomer:boolean;
   hasActiveUpsell?: boolean;
   hasSettledRate?: boolean;
+  hasCarrier?: boolean;
   modeOfPayment?: string;
   autoClosure?: boolean;
   customerCategory?: string;
@@ -65,6 +66,12 @@ export class ControlPanelHeaderDetails {
       controlPanelHeaderDetails.hasSettledRate === true ||
       controlPanelHeaderDetails.hasSettledRate === 'true' ||
       controlPanelHeaderDetails.HasSettledRate === true;
+    this.hasCarrier =
+      controlPanelHeaderDetails.hasCarrier === true ||
+      controlPanelHeaderDetails.hasCarrier === 1 ||
+      controlPanelHeaderDetails.hasCarrier === '1' ||
+      controlPanelHeaderDetails.hasCarrier === 'true' ||
+      controlPanelHeaderDetails.HasCarrier === true;
     this.modeOfPayment = controlPanelHeaderDetails.modeOfPayment || '';
     this.customerCategory = controlPanelHeaderDetails.customerCategory || '';
     const autoClosureFlag =
@@ -124,6 +131,7 @@ export class ControlPanelDetails {
   isPostPickUpCallAllowedToCustomer:boolean;
   isPostPickUpCallAllowedToCustomerPerson:boolean;
   modeOfPayment?: string;
+  hasCarrier?: boolean;
 
   constructor(details) {
     this.reservationID = details.reservationID || '';
@@ -140,6 +148,11 @@ export class ControlPanelDetails {
     this.carVendor = details.carVendor;
     this.pickupCityID = details.pickupCityID;
     this.modeOfPayment = details.modeOfPayment || '';
+    this.hasCarrier =
+      details.hasCarrier === true ||
+      details.hasCarrier === 1 ||
+      details.hasCarrier === '1' ||
+      details.HasCarrier === true;
   }
 }
 

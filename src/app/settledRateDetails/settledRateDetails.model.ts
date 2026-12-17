@@ -31,7 +31,7 @@ export class SettledRateDetails {
   activationStatus: boolean;
   userID:number;
   nextDayCharging:string;
-  fgrAmount: number;
+  fgrHours: number;
   fgrKm: number;
   fuelSurcharge: boolean;
   constructor(settledRateDetails) {
@@ -63,7 +63,7 @@ export class SettledRateDetails {
        this.airportFee=settledRateDetails.airportFee || '';
        this.activationStatus = settledRateDetails.activationStatus || '';
        this.nextDayCharging = settledRateDetails.nextDayCharging || '';
-       this.fgrAmount = settledRateDetails.fgrAmount ?? null;
+       this.fgrHours = settledRateDetails.fgrHours ?? settledRateDetails.FGRHours ?? null;
        this.fgrKm = settledRateDetails.fgrKm ?? null;
        this.fuelSurcharge = settledRateDetails.fuelSurcharge ?? false;
     }

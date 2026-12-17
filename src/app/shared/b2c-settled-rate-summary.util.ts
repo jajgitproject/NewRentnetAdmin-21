@@ -6,7 +6,7 @@ import { hasControlPanelSettledRate } from './b2c-control-panel-booking.util';
 
 export interface B2cActiveSettledRateSummary extends B2cSettledRateChargeFlags {
   fgrKm?: number | null;
-  fgrAmount?: number | null;
+  fgrHours?: number | null;
 }
 
 export function settledRateRowsFromApiResponse(body: any): any[] {
@@ -45,7 +45,7 @@ export function pickActiveSettledRateFromApiResponse(body: any): B2cActiveSettle
     interstateCharges: active.interstateCharges ?? active.InterstateCharges,
     airportFee: active.airportFee ?? active.AirportFee,
     fgrKm: active.fgrKm ?? active.FGRKm,
-    fgrAmount: active.fgrAmount ?? active.FGRAmount,
+    fgrHours: active.fgrHours ?? active.FGRHours,
   };
 }
 
@@ -59,8 +59,8 @@ export function settledRateSummaryFromHeaderRow(row: any): B2cActiveSettledRateS
     row?.SettledRateParkingCharges != null ||
     row?.settledRateFgrKm != null ||
     row?.SettledRateFgrKm != null ||
-    row?.settledRateFgrAmount != null ||
-    row?.SettledRateFgrAmount != null;
+    row?.settledRateFgrHours != null ||
+    row?.SettledRateFgrHours != null;
   if (!hasChargeFields && hasControlPanelSettledRate(row)) {
     return {
       parkingCharges: false,
@@ -68,7 +68,7 @@ export function settledRateSummaryFromHeaderRow(row: any): B2cActiveSettledRateS
       interstateCharges: false,
       airportFee: false,
       fgrKm: null,
-      fgrAmount: null,
+      fgrHours: null,
     };
   }
   if (!hasChargeFields) {
@@ -80,7 +80,7 @@ export function settledRateSummaryFromHeaderRow(row: any): B2cActiveSettledRateS
     interstateCharges: row.settledRateInterstateCharges ?? row.SettledRateInterstateCharges,
     airportFee: row.settledRateAirportFee ?? row.SettledRateAirportFee,
     fgrKm: row.settledRateFgrKm ?? row.SettledRateFgrKm,
-    fgrAmount: row.settledRateFgrAmount ?? row.SettledRateFgrAmount,
+    fgrHours: row.settledRateFgrHours ?? row.SettledRateFgrHours,
   };
 }
 

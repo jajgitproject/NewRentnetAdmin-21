@@ -123,6 +123,11 @@
                       Vehicle Booked
                     </button></b><br />
                   {{ item.vehicle.vehicle }}<br />
+                  <span *ngIf="item?.hasCarrier === true || item?.hasCarrier === 1 || item?.HasCarrier === true"
+                        class="cp-vehicle-carrier-label">
+                    Vehicle with carrier
+                  </span>
+                  <br *ngIf="item?.hasCarrier === true || item?.hasCarrier === 1 || item?.HasCarrier === true" />
                   <b><button class="BoldButton BoldButtonTopMargin" mat-button (click)="PackageInfo(item)">
                       Package Booked
                     </button></b><br />
@@ -994,16 +999,6 @@
                       Settled Rate
                     </button>
                   </b>
-                  <ng-container *ngIf="hasB2cResNo(item) && showB2cSettledRateExtrasForDialog(item)">
-                    <span class="cp-b2c-inc-exc-link" (click)="openB2cInclusionsExclusionsDialog()">
-                      Inc. &amp; Exc.
-                    </span>
-                    <span class="cp-b2c-fgr-label"
-                          [matTooltip]="getFgrIncludedTooltipForDialog()"
-                          matTooltipShowDelay="200">
-                      FGR Included
-                    </span>
-                  </ng-container>
                   <br *ngIf="hasB2cResNo(item)" />
 
                   <!-- <b>

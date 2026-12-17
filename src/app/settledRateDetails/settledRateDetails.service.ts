@@ -61,7 +61,7 @@ export class SettledRateDetailsService
   }
 
   private normalizeFgrPayload(advanceTable: SettledRateDetails): void {
-    advanceTable.fgrAmount = this.toNullableNumber(advanceTable.fgrAmount);
+    advanceTable.fgrHours = this.toNullableNumber(advanceTable.fgrHours);
     advanceTable.fgrKm = this.toNullableNumber(advanceTable.fgrKm);
   }
 

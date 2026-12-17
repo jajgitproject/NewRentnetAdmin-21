@@ -119,7 +119,7 @@ this.buttonDisabled = this.status !== 'Changes allow'; // true अगर status 
       this.advanceTableForm.patchValue({interstateCharges: this.advanceTable.interstateCharges});
       this.advanceTableForm.patchValue({airportFee: this.advanceTable.airportFee});
       this.advanceTableForm.patchValue({nextDayCharging: this.advanceTable.nextDayCharging});
-      this.advanceTableForm.patchValue({fgrAmount: this.advanceTable.fgrAmount});
+      this.advanceTableForm.patchValue({fgrHours: this.advanceTable.fgrHours});
       this.advanceTableForm.patchValue({fgrKm: this.advanceTable.fgrKm});
       this.advanceTableForm.patchValue({fuelSurcharge: this.advanceTable.fuelSurcharge});
     }
@@ -382,18 +382,18 @@ this.buttonDisabled = this.status !== 'Changes allow'; // true अगर status 
       airportFee: [this.advanceTable.airportFee],
       activationStatus: [this.advanceTable.activationStatus] ,
       nextDayCharging: [this.advanceTable.nextDayCharging || null],
-      fgrAmount: [this.advanceTable.fgrAmount ?? null],
+      fgrHours: [this.advanceTable.fgrHours ?? null],
       fgrKm: [this.advanceTable.fgrKm ?? null],
       fuelSurcharge: [this.advanceTable.fuelSurcharge ?? false]
     }, { validators: [this.validateFgrFields] });
   }
 
   validateFgrFields = (group: AbstractControl): ValidationErrors | null => {
-    const amount = group.get('fgrAmount')?.value;
+    const hours = group.get('fgrHours')?.value;
     const km = group.get('fgrKm')?.value;
-    const amountProvided = amount !== null && amount !== undefined && amount !== '';
+    const hoursProvided = hours !== null && hours !== undefined && hours !== '';
     const kmProvided = km !== null && km !== undefined && km !== '';
-    if (!amountProvided && !kmProvided) {
+    if (!hoursProvided && !kmProvided) {
       return { fgrRequired: true };
     }
     return null;
@@ -483,7 +483,7 @@ this.buttonDisabled = this.status !== 'Changes allow'; // true अगर status 
     if (this.advanceTableForm.errors?.fgrRequired) {
       this.showNotification(
         'snackbar-danger',
-        'Either FGR Amount or FGR Km is required',
+        'Either FGR Hours or FGR Km is required',
         'bottom',
         'center'
       );
