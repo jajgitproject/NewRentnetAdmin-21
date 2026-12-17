@@ -407,6 +407,19 @@ export class FeedbackEmailMISComponent implements OnInit, OnDestroy {
     return 'No';
   }
 
+  formatFeedbackEmailAllowed(value: any): string {
+    if (value === null || value === undefined || value === '') {
+      return 'NA';
+    }
+    if (value === true || value === 1 || value === '1' || value === 'true') {
+      return 'Yes';
+    }
+    if (this.isExplicitFeedbackEmailNo(value)) {
+      return 'No';
+    }
+    return 'NA';
+  }
+
   getFeedbackEmailSent(row: any): any {
     if (!row) {
       return false;

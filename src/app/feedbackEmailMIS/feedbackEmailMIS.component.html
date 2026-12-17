@@ -250,7 +250,7 @@
                                             <ng-container matColumnDef="PassengerFeedbackEmailAllowed">
                                                 <mat-header-cell *matHeaderCellDef mat-sort-header>Passenger Feedback Email Allowed</mat-header-cell>
                                                 <mat-cell *matCellDef="let row">
-                                                    {{ formatYesNo(row.passengerFeedbackEmailAllowed) }}</mat-cell>
+                                                    {{ formatFeedbackEmailAllowed(row.passengerFeedbackEmailAllowed) }}</mat-cell>
                                             </ng-container>
 
                                             <ng-container matColumnDef="CustomerName">
@@ -268,7 +268,7 @@
                                             <ng-container matColumnDef="CustomerFeedbackEmailAllowed">
                                                 <mat-header-cell *matHeaderCellDef mat-sort-header>Customer Feedback Email Allowed</mat-header-cell>
                                                 <mat-cell *matCellDef="let row">
-                                                    {{ formatYesNo(row.customerFeedbackEmailAllowed) }}</mat-cell>
+                                                    {{ formatFeedbackEmailAllowed(row.customerFeedbackEmailAllowed) }}</mat-cell>
                                             </ng-container>
 
                                             <ng-container matColumnDef="KAM">
