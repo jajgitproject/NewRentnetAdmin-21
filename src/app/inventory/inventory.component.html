@@ -130,13 +130,13 @@
 
                                                     <mat-form-field class="example-full-width mb-3" appearance="outline"
                                                         floatLabel="always">
-                                                        <mat-label>Activation Status</mat-label>
+                                                        <mat-label>Status</mat-label>
                                                         <mat-select [(value)]="SearchActivationStatus"
                                                             (selectionChange)="onActivationStatusChange($event.value)">
                                                             <mat-option value="All">--All--</mat-option>
                                                             <mat-option value="Active">Active</mat-option>
                                                             <mat-option value="Maintenance">Maintenance</mat-option>
-                                                            <mat-option value="OnHold">On Hold</mat-option>
+                                                            <mat-option value="OnHold" disabled>On Hold</mat-option>
                                                             <mat-option value="Deactive">Deactive</mat-option>
                                                         </mat-select>
                                                     </mat-form-field>
@@ -183,7 +183,7 @@
                                                 <option value="All">--All--</option>
                                                 <option value="Active">Active</option>
                                                 <option value="Maintenance">Maintenance</option>
-                                                <option value="OnHold">On Hold</option>
+                                                <option value="OnHold" disabled>On Hold</option>
                                                 <option value="Deactive">Deactive</option>
                                             </select>
 

@@ -1,0 +1,25 @@
+<button mat-icon-button class="inventory-on-hold-dialog-close" (click)="close()" aria-label="Close">
+  <mat-icon>close</mat-icon>
+</button>
+
+<h2 mat-dialog-title class="inventory-on-hold-dialog-title">Vehicle On Hold</h2>
+
+<mat-dialog-content class="inventory-on-hold-details">
+  <app-inventory-on-hold-alert
+    [registrationNumber]="registrationNumber"
+    [reason]="holdReasonLabel"
+    [holdBy]="holdByLabel"
+    [since]="heldSinceLabel">
+  </app-inventory-on-hold-alert>
+
+  <dl class="inventory-on-hold-list" *ngIf="holdRemarkLabel">
+    <div>
+      <dt>Hold remark</dt>
+      <dd>{{ holdRemarkLabel }}</dd>
+    </div>
+  </dl>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-raised-button color="primary" (click)="close()">Close</button>
+</mat-dialog-actions>

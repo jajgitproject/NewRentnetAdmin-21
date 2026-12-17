@@ -39,12 +39,17 @@ export class FeedbackEmailMIS {
     this.pickupCity = feedbackEmailMIS.pickupCity || '';
     this.passengerName = feedbackEmailMIS.passengerName || '';
     this.passengerEmail = feedbackEmailMIS.passengerEmail || '';
-    this.passengerID = feedbackEmailMIS.passengerID || '';
+    const passengerId = feedbackEmailMIS.passengerID ?? feedbackEmailMIS.PassengerID;
+    this.passengerID = passengerId !== null && passengerId !== undefined && passengerId !== ''
+      ? passengerId
+      : (feedbackEmailMIS.customerPersonID ?? feedbackEmailMIS.CustomerPersonID ?? '');
     this.passengerMobile = feedbackEmailMIS.passengerMobile || '';
-    this.passengerFeedbackEmailAllowed = feedbackEmailMIS.passengerFeedbackEmailAllowed;
+    this.passengerFeedbackEmailAllowed =
+      feedbackEmailMIS.passengerFeedbackEmailAllowed ?? feedbackEmailMIS.PassengerFeedbackEmailAllowed;
     this.customerName = feedbackEmailMIS.customerName || '';
     this.customerType = feedbackEmailMIS.customerType || '';
-    this.customerFeedbackEmailAllowed = feedbackEmailMIS.customerFeedbackEmailAllowed;
+    this.customerFeedbackEmailAllowed =
+      feedbackEmailMIS.customerFeedbackEmailAllowed ?? feedbackEmailMIS.CustomerFeedbackEmailAllowed;
     this.kam = feedbackEmailMIS.kam || '';
     this.kamMobile = feedbackEmailMIS.kamMobile || '';
     this.customerPersonID = feedbackEmailMIS.customerPersonID || '';

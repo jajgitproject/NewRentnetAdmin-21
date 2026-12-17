@@ -40,8 +40,14 @@
                             <div class="col-xl-6 col-lg-6 col-md-12 col-sm-12 mb-2">
                               <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
                                 <mat-label>Customer Category</mat-label>
-                                <mat-select [(value)]="SearchCustomerCategoryID">
-                                  <mat-option [value]="null">All</mat-option>
+                                <mat-select
+                                  multiple
+                                  [(ngModel)]="SearchCustomerCategoryIDs"
+                                  [compareWith]="compareCustomerCategoryFilterValue"
+                                  (openedChange)="onSearchCustomerCategoryPanelOpen($event)"
+                                  (ngModelChange)="onSearchCustomerCategoryIdsChange($event)"
+                                >
+                                  <mat-option [value]="customerCategoryFilterAllValue">All</mat-option>
                                   <mat-option
                                     *ngFor="let c of customerCategoryList"
                                     [value]="c.customerCategoryID || c.CustomerCategoryID"

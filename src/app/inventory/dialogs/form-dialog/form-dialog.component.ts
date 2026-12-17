@@ -178,7 +178,10 @@ export class FormDialogComponent
 
   public ngOnInit(): void
   {
-    this.advanceTableForm.patchValue({status:'Active'});
+    if (this.action === 'add') {
+      this.advanceTableForm.patchValue({ status: 'Active' });
+    }
+    this.applyStatusFieldState();
     this.initVehicleCategories();
     this.InitCompany();
     this.InitLocationHub();
@@ -861,6 +864,41 @@ export class FormDialogComponent
       : this.formControl.hasError('email')
       ? 'Not a valid email'
       : '';
+  }
+
+  private isInventoryStatusOnHold(status?: string | null): boolean {
+    const raw =
+      status ??
+      this.advanceTableForm?.get('status')?.value ??
+      this.advanceTable?.status ??
+      '';
+    const normalized = String(raw).trim().toLowerCase().replace(/\s+/g, '');
+    return normalized === 'onhold';
+  }
+
+  get statusIsOnHold(): boolean {
+    return this.isInventoryStatusOnHold();
+  }
+
+  get statusDisplayLabel(): string {
+    const raw =
+      this.advanceTableForm?.get('status')?.value ?? this.advanceTable?.status ?? '';
+    if (this.isInventoryStatusOnHold(raw)) {
+      return 'On Hold';
+    }
+    return String(raw).trim();
+  }
+
+  private applyStatusFieldState(): void {
+    const control = this.advanceTableForm?.get('status');
+    if (!control) {
+      return;
+    }
+    if (this.isInventoryStatusOnHold()) {
+      control.disable({ emitEvent: false });
+      return;
+    }
+    control.enable({ emitEvent: false });
   }
 
   /** Matches template `activationStatus` (Active=true / Deleted=false); supports API camelCase or PascalCase. */

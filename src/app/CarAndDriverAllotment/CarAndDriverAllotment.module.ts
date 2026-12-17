@@ -60,6 +60,11 @@ import { ReservationLocationTransferLogComponent } from '../reservationLocationT
 import { AdhocCarAndDriverService } from '../adhocCarAndDriver/adhocCarAndDriver.service';
 import { AdhocCarAndDriverModule } from '../adhocCarAndDriver/adhocCarAndDriver.module';
 import { DriverInventoryAssociationModule } from '../driverInventoryAssociation/driverInventoryAssociation.module';
+import { LocationOutTimeEditComponent } from '../reservation/dialogs/locationOutTimeEdit/locationOutTimeEdit.component';
+import { ReservationService } from '../reservation/reservation.service';
+import { InventoryOnHoldDetailsDialogComponent } from './dialogs/inventory-on-hold-details/inventory-on-hold-details-dialog.component';
+import { InventoryOnHoldAlertComponent } from './dialogs/inventory-on-hold-alert/inventory-on-hold-alert.component';
+import { InventoryHoldService } from '../inventoryHold/inventoryHold.service';
 
 @NgModule({
   declarations: [
@@ -67,6 +72,7 @@ import { DriverInventoryAssociationModule } from '../driverInventoryAssociation/
     FormDialogNotificationComponent,
     AllotmentNotificationDialogComponent,
     AllotmentNotificationReplyDialogComponent,
+    InventoryOnHoldDetailsDialogComponent,
   ],
   imports: [
     HttpClientJsonpModule,
@@ -103,7 +109,9 @@ import { DriverInventoryAssociationModule } from '../driverInventoryAssociation/
     ReservationLocationTransferLogModule,
     AdhocCarAndDriverModule,
     DriverInventoryAssociationModule,
-    AllotmentHistoryModule
+    AllotmentHistoryModule,
+    LocationOutTimeEditComponent,
+    InventoryOnHoldAlertComponent,
   ],
   providers: [CarAndDriverAllotmentService,
               OtherFilterService,
@@ -111,7 +119,7 @@ import { DriverInventoryAssociationModule } from '../driverInventoryAssociation/
               AllotCarAndDriverService,CancelAllotmentService,DriverFeedbackInfoService,PassengerHistoryService,VendorDetailsService,
               LocationDetailsService,FeedBackDetailsService,PickUpDetailShowService,
                   LocationInDetailShowService,
-                  DropOffDetailShowService,DispatchByExecutiveService ,ControlPanelDesignService,ReservationLocationTransferLogService,AdhocCarAndDriverService]
+                  DropOffDetailShowService,DispatchByExecutiveService ,ControlPanelDesignService,ReservationLocationTransferLogService,AdhocCarAndDriverService,ReservationService,InventoryHoldService]
 })
 export class CarAndDriverAllotmentModule { }
 

@@ -1,0 +1,49 @@
+.inventory-hold-search
+  display: flex
+  align-items: flex-start
+  gap: 12px
+  flex-wrap: wrap
+  margin-bottom: 16px
+
+.inventory-hold-search-field
+  flex: 1 1 320px
+  min-width: 220px
+
+.inventory-hold-empty
+  text-align: center
+  background: #E8E8E8
+
+.inventory-hold-result
+  margin-top: 8px
+
+.inventory-hold-result-header
+  display: flex
+  align-items: center
+  justify-content: space-between
+  gap: 12px
+  margin-bottom: 12px
+
+.inventory-hold-result-actions
+  display: flex
+  align-items: center
+  gap: 8px
+  flex-wrap: wrap
+
+.inventory-hold-grid,
+.inventory-hold-onhold-meta
+  display: grid
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr))
+  gap: 10px 16px
+  margin-bottom: 16px
+
+  > div
+    display: flex
+    flex-direction: column
+    gap: 4px
+
+    strong
+      font-size: 12px
+      color: rgba(0, 0, 0, 0.6)
+
+.uppercase-input
+  text-transform: uppercase

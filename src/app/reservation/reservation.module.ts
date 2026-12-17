@@ -69,7 +69,6 @@ import { SecurityGuardSectionComponent } from './security-guard-section/security
     ReservationComponent,
     SavedAddressComponent,
     FormDialogComponent,
-    LocationOutTimeEditComponent,
     KamPickupAddressHistoryDialogComponent,
     SoftCappingBypassDialogComponent
   ],
@@ -104,7 +103,8 @@ import { SecurityGuardSectionComponent } from './security-guard-section/security
     InternalNoteDetailsModule,
     SettledRateDetailsModule,
     EmailInfoModule,
-    SecurityGuardSectionComponent
+    SecurityGuardSectionComponent,
+    LocationOutTimeEditComponent,
   ],
   exports: [ReservationComponent, FormDialogComponent],
   providers: [ReservationService,AddPassengersService,CustomerShortService,PersonShortService,ViewKAMService,

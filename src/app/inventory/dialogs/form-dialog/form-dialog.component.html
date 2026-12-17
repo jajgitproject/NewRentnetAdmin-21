@@ -468,19 +468,25 @@
                 </div>
 
                 <div class="col-xl-6 col-lg-6 col-md-12 col-sm-12 mb-2">
-                    <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
-                        <mat-label>Activation Status</mat-label>
-                        <mat-select panelWidth="auto" panelClass="inventory-select-panel" formControlName="status" required>
+                    <mat-form-field *ngIf="!statusIsOnHold" class="example-full-width" appearance="outline"
+                        floatLabel="always">
+                        <mat-label>Status</mat-label>
+                        <mat-select panelWidth="auto" panelClass="inventory-select-panel" formControlName="status"
+                            required>
                             <mat-option value="Active">Active</mat-option>
                             <mat-option value="Maintenance">Maintenance</mat-option>
-                            <mat-option value="OnHold">On Hold</mat-option>
                             <mat-option value="Deactive">Deactive</mat-option>
                         </mat-select>
 
                         <mat-error *ngIf="advanceTableForm.get('status').hasError('required')">
-                            Activation Status is required
+                            Status is required
                         </mat-error>
                     </mat-form-field>
+
+                    <div *ngIf="statusIsOnHold" class="inventory-status-readonly">
+                        <span class="inventory-status-readonly-label">Status</span>
+                        <span class="inventory-status-readonly-value">{{ statusDisplayLabel }}</span>
+                    </div>
 
                 </div>
             </div>

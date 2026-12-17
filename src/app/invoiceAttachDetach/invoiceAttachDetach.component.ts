@@ -134,6 +134,9 @@ export class InvoiceAttachDetachComponent implements OnInit {
   InvoiceID: any;
   voidRegenerateMode = false;
   voidInvoiceStateCode = '';
+  invoicePrefix = '';
+  invoiceBranchId = 0;
+  invoiceBranchIsEcommerce = false;
   invoiceBillDate: Date | null = null;
   invoiceCustomerName: string = '';
   invoiceType: string = '';
@@ -210,6 +213,9 @@ export class InvoiceAttachDetachComponent implements OnInit {
           this.InvoiceNumberWithPrefix = response.invoiceNumberWithPrefix;
         }
         this.voidInvoiceStateCode = response?.stateCode || '';
+        this.invoicePrefix = (response?.invoicePrefix || '').toString().trim();
+        this.invoiceBranchId = Number(response?.invoiceBranchId ?? response?.branchId ?? 0) || 0;
+        this.invoiceBranchIsEcommerce = !!(response?.invoiceBranchIsEcommerce);
         this.invoiceBillDate = response?.invoiceDate ? new Date(response.invoiceDate) : null;
         this.invoiceCustomerName = response?.invoiceCustomerName || '';
         this.invoiceType = response?.invoiceType || '';
@@ -218,6 +224,11 @@ export class InvoiceAttachDetachComponent implements OnInit {
         this.hasMixedInvoiceGst = !!response?.hasMixedGst;
         this.applyInvoiceGstAnchor();
         this.buildGroupedDutySections();
+        if (this.dataSource?.length) {
+          this.selectedInvoices = (this.selectedInvoices || []).filter(r => this.isRowSelectable(r));
+          this.rematchCheckedFromSelection();
+          this.syncSelectAllState();
+        }
       },
       () => {
         this.resetInvoiceGstContext();
@@ -234,6 +245,9 @@ export class InvoiceAttachDetachComponent implements OnInit {
 
   resetInvoiceGstContext() {
     this.invoiceBillDate = null;
+    this.invoicePrefix = '';
+    this.invoiceBranchId = 0;
+    this.invoiceBranchIsEcommerce = false;
     this.invoiceCustomerName = '';
     this.invoiceType = '';
     this.hasAttachedDuties = false;
@@ -342,7 +356,10 @@ export class InvoiceAttachDetachComponent implements OnInit {
 
   getGstSelectionBanner(): string {
     if (this.voidRegenerateMode && !this.hasAttachedDuties) {
-      return 'Void invoice: select duties from one GSTIN group only (same as new multi-duty invoice).';
+      const branchHint = this.invoicePrefix
+        ? ` Only duties for invoice branch prefix ${this.invoicePrefix} can be selected.`
+        : '';
+      return `Void invoice: select duties from one GSTIN group only (same as new multi-duty invoice).${branchHint}`;
     }
     if (this.hasMixedInvoiceGst && this.InvoiceID) {
       return 'This invoice already has multiple GSTINs on Finance Dashboard — contact billing. You may only attach duties from one GSTIN group at a time.';
@@ -1058,9 +1075,89 @@ export class InvoiceAttachDetachComponent implements OnInit {
     return this.isTrueValue(row?.verifyDuty) && this.isTrueValue(row?.goodForBilling);
   }
 
+  private getDutyBranchPrefix(row: any): string {
+    return (row?.branchPrefix ?? row?.BranchPrefix ?? '').toString().trim();
+  }
+
+  private getDutyBranchId(row: any): number {
+    return Number(row?.branchId ?? row?.branchID ?? row?.BranchID ?? 0) || 0;
+  }
+
+  /** Invoice numbering prefix (NDE vs NDE-ECO); same org entity can use different prefixes. */
+  private getEffectiveInvoicePrefix(): string {
+    return (this.invoicePrefix || '').trim();
+  }
+
+  private prefixesMatchForVoidInvoice(dutyPrefix: string, invoicePrefix: string): boolean {
+    const duty = dutyPrefix.trim();
+    const invoice = invoicePrefix.trim();
+    if (!invoice || !duty) {
+      return false;
+    }
+    return duty.localeCompare(invoice, undefined, { sensitivity: 'accent' }) === 0;
+  }
+
+  private isDutyEcommerceBillingBranch(row: any): boolean {
+    const flag = row?.billingBranchIsEcommerce ?? row?.BillingBranchIsEcommerce;
+    if (flag === true || flag === 1 || flag === '1' || flag === 'true') {
+      return true;
+    }
+    const prefix = this.getDutyBranchPrefix(row).toUpperCase();
+    if (prefix.includes('-ECO')) {
+      return true;
+    }
+    const name = (row?.branchName ?? row?.BranchName ?? '').toString().toLowerCase();
+    return name.includes('ecommerce') || name.includes('e-commerce');
+  }
+
+  private isVoidInvoiceEcommerceSeries(): boolean {
+    if (this.invoiceBranchIsEcommerce) {
+      return true;
+    }
+    const prefix = this.getEffectiveInvoicePrefix().toUpperCase();
+    return prefix.includes('-ECO');
+  }
+
+  private voidRegenerateBranchKindMismatch(row: any): boolean {
+    const dutyEcommerce = this.isDutyEcommerceBillingBranch(row);
+    const invoiceEcommerce = this.isVoidInvoiceEcommerceSeries();
+    return dutyEcommerce !== invoiceEcommerce;
+  }
+
+  /** Void regenerate: invoice prefix/branch from void shell; duty from InvoiceEcoBranch. */
+  isSameVoidInvoiceBranch(row: any): boolean {
+    if (!this.voidRegenerateMode) {
+      return true;
+    }
+
+    if (this.voidRegenerateBranchKindMismatch(row)) {
+      return false;
+    }
+
+    const invoicePrefix = this.getEffectiveInvoicePrefix();
+    const dutyPrefix = this.getDutyBranchPrefix(row);
+    const invoiceBranchId = this.invoiceBranchId;
+    const dutyBranchId = this.getDutyBranchId(row);
+
+    if (invoicePrefix && dutyPrefix) {
+      return this.prefixesMatchForVoidInvoice(dutyPrefix, invoicePrefix);
+    }
+
+    if (invoiceBranchId > 0 && dutyBranchId > 0) {
+      return invoiceBranchId === dutyBranchId;
+    }
+
+    if (invoicePrefix || invoiceBranchId > 0) {
+      return false;
+    }
+
+    return true;
+  }
+
   /** Allow select unless billing date, GST group, Verify, or GFB blocks the row. */
   isRowSelectable(row: any): boolean {
     return !this.isDutyDateAfterBillDate(row)
+      && this.isSameVoidInvoiceBranch(row)
       && this.isSameGstGroup(row)
       && this.isDutyReadyForInvoice(row);
   }
@@ -1071,6 +1168,21 @@ export class InvoiceAttachDetachComponent implements OnInit {
         return 'Billing pickup date is after bill date';
       }
       return 'Billing pickup date is after today — cannot generate/attach yet';
+    }
+    if (!this.isSameVoidInvoiceBranch(row)) {
+      if (this.voidRegenerateBranchKindMismatch(row)) {
+        return this.isDutyEcommerceBillingBranch(row)
+          ? 'E-commerce branch duty cannot be attached to a standard branch void invoice'
+          : 'Standard branch duty cannot be attached to an e-commerce branch void invoice';
+      }
+      const dutyPrefix = this.getDutyBranchPrefix(row);
+      const dutyLabel = dutyPrefix
+        ? `${row?.branchName || 'branch'} (${dutyPrefix})`
+        : (row?.branchName || 'another branch');
+      const invoicePrefix = this.getEffectiveInvoicePrefix();
+      return invoicePrefix
+        ? `Duty billing prefix ${dutyPrefix || 'N/A'} — this void invoice uses prefix ${invoicePrefix}`
+        : 'Duty belongs to a different branch than this void invoice';
     }
     if (!this.isSameGstGroup(row)) {
       if (this.InvoiceID && this.invoiceAnchorGstNumbers.length === 1) {

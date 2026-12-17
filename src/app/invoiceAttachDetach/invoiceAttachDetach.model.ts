@@ -26,6 +26,8 @@ export class InvoiceAttachDetachModel {
   discountPercentage:number;
   discount:number;
   branchID:number;
+  branchPrefix?: string;
+  billingBranchIsEcommerce?: boolean;
   branchName:string;
   checked:boolean;
 }
@@ -48,6 +50,10 @@ export interface InvoiceBillDateContext {
   hasMixedGst?: boolean;
   isVoidRegenerate?: boolean;
   invoiceNumberWithPrefix?: string;
+  invoicePrefix?: string;
+  invoiceBranchId?: number;
+  branchId?: number;
+  invoiceBranchIsEcommerce?: boolean;
   stateCode?: string;
 }
 

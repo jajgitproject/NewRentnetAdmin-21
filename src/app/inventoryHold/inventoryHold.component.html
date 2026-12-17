@@ -1,0 +1,78 @@
+<section class="content">
+    <div class="container-fluid">
+        <div class="block-header">
+            <div class="row">
+                <div class="col-xs-12 col-sm-12 col-md-12 col-lg-12">
+                    <ul>
+                        <li class="breadcrumb-item bcrumb-1">
+                            <a routerLink="/dashboard/main">
+                                <i class="fas fa-home"></i> Home</a>|
+                            <a href="#" onClick="return false;">Admin</a>|
+                            <a href="#" onClick="return false;">Inventory Hold</a>
+                        </li>
+                    </ul>
+                    <ul class="breadcrumb breadcrumb-style">
+                        <li class="breadcrumb-item">
+                            <h2>Inventory Hold</h2>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-lg-12">
+                <div class="card">
+                    <div class="body">
+                        <div class="inventory-hold-search">
+                            <mat-form-field class="inventory-hold-search-field" appearance="outline" floatLabel="always">
+                                <mat-label>Registration Number</mat-label>
+                                <input matInput class="uppercase-input" [formControl]="registrationNumberControl"
+                                    (keyup.enter)="searchVehicle()" autocomplete="off" />
+                            </mat-form-field>
+                            <button mat-raised-button color="primary" type="button" (click)="searchVehicle()"
+                                [disabled]="searchLoading">
+                                {{ searchLoading ? 'Searching...' : 'Search' }}
+                            </button>
+                        </div>
+
+                        <div class="alert alert-primary inventory-hold-empty"
+                            *ngIf="searched && !searchLoading && !vehicle">
+                            No vehicle found for the registration number entered.
+                        </div>
+
+                        <div class="inventory-hold-result" *ngIf="vehicle">
+                            <div class="inventory-hold-result-header">
+                                <h3>Vehicle details</h3>
+                                <div class="inventory-hold-result-actions">
+                                    <button mat-stroked-button color="primary" type="button" (click)="openHistoryDialog()">
+                                        Hold History
+                                    </button>
+                                    <button mat-raised-button color="accent" type="button" (click)="openStatusDialog()">
+                                        Update Status
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="inventory-hold-grid">
+                                <div><strong>Registration No.</strong><span>{{ vehicle.registrationNumber | uppercase }}</span></div>
+                                <div><strong>Vehicle</strong><span>{{ vehicle.vehicle }}</span></div>
+                                <div><strong>Category</strong><span>{{ vehicle.vehicleCategory }}</span></div>
+                                <div><strong>Supplier</strong><span>{{ vehicle.supplierName }}</span></div>
+                                <div><strong>Location</strong><span>{{ vehicle.locationHub }}</span></div>
+                                <div><strong>Status</strong><span>{{ vehicle.status }}</span></div>
+                            </div>
+
+                            <div class="inventory-hold-onhold-meta" *ngIf="isOnHold(vehicle.status)">
+                                <div><strong>On Hold Reason</strong><span>{{ vehicle.onHoldReason || '—' }}</span></div>
+                                <div><strong>Remark</strong><span>{{ vehicle.onHoldReasonRemark || '—' }}</span></div>
+                                <div><strong>On Hold By</strong><span>{{ vehicle.onHoldByName || '—' }}</span></div>
+                                <div><strong>On Hold Date</strong><span>{{ vehicle.onHoldDate || '—' }}</span></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

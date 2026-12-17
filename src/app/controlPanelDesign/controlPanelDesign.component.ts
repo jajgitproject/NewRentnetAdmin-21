@@ -1122,7 +1122,7 @@ export class ControlPanelDesignComponent implements OnInit {
             this.setCalculatedLocationOutTime(row, row.locationOutIntervalInMinutes);
         
           });
-            this.precomputeCpMsgDisplayForRows(this.reservationHeaderInfo);
+            this.clearCpMsgDisplayForRows(this.reservationHeaderInfo);
             this.loadMessagingLatestStatusBatch(this.reservationHeaderInfo, searchGeneration);
 
             if (rowIndex !== undefined)
@@ -1189,11 +1189,12 @@ export class ControlPanelDesignComponent implements OnInit {
     }
   }
 
-  private precomputeCpMsgDisplayForRows(rows: ControlPanelHeaderDetails[]): void {
+  private clearCpMsgDisplayForRows(rows: ControlPanelHeaderDetails[]): void {
     if (!rows?.length) {
       return;
     }
     rows.forEach((row) => {
+      this.clearMessagingStatusOnRow(row);
       row.cpMsgDisplay = this.getControlPanelMessagingHeaderDisplay(row);
     });
   }
@@ -1232,6 +1233,8 @@ export class ControlPanelDesignComponent implements OnInit {
             const status = statusByReservationId.get(reservationId);
             if (status) {
               this.mergeMessagingStatusOntoRow(row, status);
+            } else {
+              this.clearMessagingStatusOnRow(row);
             }
             row.cpMsgDisplay = this.getControlPanelMessagingHeaderDisplay(row);
           });
@@ -1240,9 +1243,34 @@ export class ControlPanelDesignComponent implements OnInit {
           if (searchGeneration !== this.headerSearchGeneration) {
             return;
           }
-          this.precomputeCpMsgDisplayForRows(rows);
+          this.clearCpMsgDisplayForRows(rows);
         }
       );
+  }
+
+  private clearMessagingStatusOnRow(row: any): void {
+    if (!row) {
+      return;
+    }
+    const messagingFields = [
+      'latestPassengerSmsMessageStatus',
+      'latestPassengerSmsMessageStatusDetails',
+      'latestPassengerWhatsAppMessageStatus',
+      'latestPassengerWhatsAppMessageStatusDetails',
+      'latestBookerSmsMessageStatus',
+      'latestBookerSmsMessageStatusDetails',
+      'latestBookerWhatsAppMessageStatus',
+      'latestBookerWhatsAppMessageStatusDetails',
+      'latestSmsMessageStatus',
+      'latestSmsMessageStatusDetails',
+      'latestWhatsAppMessageStatus',
+      'latestWhatsAppMessageStatusDetails',
+    ];
+    messagingFields.forEach((field) => {
+      row[field] = null;
+      const pascalField = field.charAt(0).toUpperCase() + field.slice(1);
+      row[pascalField] = null;
+    });
   }
 
   private mergeMessagingStatusOntoRow(row: any, status: any): void {
@@ -1265,10 +1293,13 @@ export class ControlPanelDesignComponent implements OnInit {
     ];
     messagingFields.forEach((field) => {
       const pascalField = field.charAt(0).toUpperCase() + field.slice(1);
-      const value = status[field] ?? status[pascalField];
-      if (value !== null && value !== undefined) {
-        row[field] = value;
-      }
+      const raw = status[field] ?? status[pascalField];
+      const normalized =
+        raw !== null && raw !== undefined && String(raw).trim() !== ''
+          ? String(raw).trim()
+          : null;
+      row[field] = normalized;
+      row[pascalField] = normalized;
     });
   }
 
@@ -4089,6 +4120,99 @@ getLifeCycleDisplay(status: any): { label: string; color: string } {
 
   return { label: 'N/A', color: 'black' };
 }
+
+  /** Subtle row background for Control Panel dispatch status (lifeCycleStatus flags). */
+  getDispatchBookingRowClass(row: any): string {
+    if (this.isDispatchBookingDispatched(row)) {
+      return 'cp-dispatch-booking--dispatched';
+    }
+    if (!this.isDispatchBookingNotDispatched(row)) {
+      return '';
+    }
+    if (this.hasLocationOutDateTimePassed(row)) {
+      return 'cp-dispatch-booking--not-dispatched';
+    }
+    return 'cp-dispatch-booking--not-dispatched-pending';
+  }
+
+  getDispatchBookingRowBackgroundStyle(row: any): { 'background-color': string } | null {
+    const bg = this.getDispatchBookingRowBackground(row);
+    return bg != null ? { 'background-color': bg } : null;
+  }
+
+  private getDispatchBookingRowBackground(row: any): string | null {
+    if (this.isDispatchBookingDispatched(row)) {
+      return '#dff0df';
+    }
+    if (!this.isDispatchBookingNotDispatched(row)) {
+      return null;
+    }
+    if (this.hasLocationOutDateTimePassed(row)) {
+      return '#f2dede';
+    }
+    return '#ffffff';
+  }
+
+  private hasLocationOutDateTimePassed(row: any): boolean {
+    const locationOutMs = this.getLocationOutDateTimeMs(row);
+    if (locationOutMs == null) {
+      return false;
+    }
+    return Date.now() > locationOutMs;
+  }
+
+  /** Reservation location out (or calculated fallback used on Control Panel). */
+  private getLocationOutDateTimeMs(row: any): number | null {
+    const fromReservation = this.combineDateAndTimeMs(
+      row?.locationOutDate ?? row?.garageOutDate,
+      row?.locationOutTime ?? row?.garageOutTime,
+    );
+    if (fromReservation != null) {
+      return fromReservation;
+    }
+    const calculated = row?.calculatedLocationOutDateTime;
+    if (!calculated) {
+      return null;
+    }
+    const dt = new Date(calculated);
+    return isNaN(dt.getTime()) ? null : dt.getTime();
+  }
+
+  private combineDateAndTimeMs(datePart: any, timePart: any): number | null {
+    if (!datePart || !timePart) {
+      return null;
+    }
+    const date = new Date(datePart);
+    const time = new Date(timePart);
+    if (isNaN(date.getTime()) || isNaN(time.getTime())) {
+      return null;
+    }
+    const combined = new Date(
+      date.getFullYear(),
+      date.getMonth(),
+      date.getDate(),
+      time.getHours(),
+      time.getMinutes(),
+      time.getSeconds(),
+    );
+    return combined.getTime();
+  }
+
+  private isDispatchBookingDispatched(row: any): boolean {
+    const status = row?.lifeCycleStatus;
+    if (!status) {
+      return false;
+    }
+    return status.dispatched === 'Yes';
+  }
+
+  private isDispatchBookingNotDispatched(row: any): boolean {
+    const status = row?.lifeCycleStatus;
+    if (!status) {
+      return false;
+    }
+    return status.dispatched === 'No' || status.notDispatched === 'Yes';
+  }
 
   incidence(item: any): void {
     this.openIncidenceListDialog(item, 'incidence');

@@ -407,6 +407,19 @@ export class FeedbackEmailMISComponent implements OnInit, OnDestroy {
     return 'No';
   }
 
+  formatFeedbackEmailAllowed(value: any): string {
+    if (value === null || value === undefined || value === '') {
+      return 'NA';
+    }
+    if (value === true || value === 1 || value === '1' || value === 'true') {
+      return 'Yes';
+    }
+    if (this.isExplicitFeedbackEmailNo(value)) {
+      return 'No';
+    }
+    return 'NA';
+  }
+
   getFeedbackEmailSent(row: any): any {
     if (!row) {
       return false;
@@ -458,8 +471,13 @@ export class FeedbackEmailMISComponent implements OnInit, OnDestroy {
       return;
     }
 
-    const withEmail = selectedRows.filter(row => this.hasValidPassengerEmail(row));
-    const missingEmail = selectedRows.length - withEmail.length;
+    const permitted = selectedRows.filter(row => this.isFeedbackEmailPermitted(row));
+    if (permitted.length === 0) {
+      return;
+    }
+
+    const withEmail = permitted.filter(row => this.hasValidPassengerEmail(row));
+    const missingEmail = permitted.length - withEmail.length;
 
     Swal.fire({
       title: 'Send Feedback Email?',
@@ -489,10 +507,29 @@ export class FeedbackEmailMISComponent implements OnInit, OnDestroy {
     return email.length > 0 && email.includes('@');
   }
 
+  private isFeedbackEmailPermitted(row: any): boolean {
+    const passenger = row?.passengerFeedbackEmailAllowed ?? row?.PassengerFeedbackEmailAllowed;
+    const customer = row?.customerFeedbackEmailAllowed ?? row?.CustomerFeedbackEmailAllowed;
+    return !this.isExplicitFeedbackEmailNo(passenger) && !this.isExplicitFeedbackEmailNo(customer);
+  }
+
+  private isExplicitFeedbackEmailNo(value: any): boolean {
+    if (value === false || value === 0 || value === '0') {
+      return true;
+    }
+    if (typeof value === 'string') {
+      const normalized = value.trim().toLowerCase();
+      return normalized === 'false' || normalized === 'no';
+    }
+    return false;
+  }
+
   private startFeedbackEmailJob(selectedRows: any[]) {
-    const rowsToSend = (selectedRows || []).filter(row => this.hasValidPassengerEmail(row));
+    const rowsToSend = (selectedRows || [])
+      .filter(row => this.hasValidPassengerEmail(row))
+      .filter(row => this.isFeedbackEmailPermitted(row));
     const reservationIDs = rowsToSend
-      .map(row => Number(row.reservationID))
+      .map(row => Number(row.reservationID ?? row.ReservationID))
       .filter(id => id > 0);
 
     if (reservationIDs.length === 0) {

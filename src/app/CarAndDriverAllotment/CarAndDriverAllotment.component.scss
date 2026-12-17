@@ -733,6 +733,48 @@ mat-checkbox {
     background: rgba(18, 25, 41, 0.04);
   }
 
+  tbody tr.row-on-hold td {
+    background: #fff5f5;
+    color: rgba(18, 25, 41, 0.85);
+    cursor: pointer;
+  }
+
+  tbody tr.row-on-hold:hover td {
+    background: #ffecec;
+  }
+
+  .allotment-on-hold-alerts {
+    padding: 0 4px 4px;
+  }
+
+  .allotment-reg-no--on-hold {
+    color: #a82227;
+    font-weight: 600;
+  }
+
+  .allotment-hold-note {
+    font-size: 10px;
+    color: #a82227;
+    margin-top: 5px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+
+  .allotment-actions-lock {
+    font-size: 12px;
+  }
+
+  .reg-dropdown-on-hold-label {
+    color: #a82227;
+    font-weight: 700;
+    font-size: 10px;
+  }
+
+  .allotment-actions-btn[disabled] {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
   .col-actions {
     white-space: nowrap;
   }
