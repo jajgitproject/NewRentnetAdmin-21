@@ -217,6 +217,7 @@
                                             <p *ngIf="voidRegenerateMode" class="invoice-attach-toolbar__hint text-info">
                                                 Void invoice {{ InvoiceNumberWithPrefix }} (ID {{ InvoiceID }}).
                                                 <span *ngIf="voidInvoiceStateCode">State {{ voidInvoiceStateCode }}.</span>
+                                                <span *ngIf="invoicePrefix">Invoice prefix <strong>{{ invoicePrefix }}</strong> — duties with a different billing prefix (e.g. NDE-ECO) are disabled.</span>
                                                 Select duties and generate to reactivate this invoice (same invoice number).
                                             </p>
                                             <p *ngIf="isInvoiceAttachEditMode() && invoiceBillDate" class="invoice-attach-toolbar__hint text-warning">
