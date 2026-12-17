@@ -1122,7 +1122,7 @@ export class ControlPanelDesignComponent implements OnInit {
             this.setCalculatedLocationOutTime(row, row.locationOutIntervalInMinutes);
         
           });
-            this.precomputeCpMsgDisplayForRows(this.reservationHeaderInfo);
+            this.clearCpMsgDisplayForRows(this.reservationHeaderInfo);
             this.loadMessagingLatestStatusBatch(this.reservationHeaderInfo, searchGeneration);
 
             if (rowIndex !== undefined)
@@ -1189,11 +1189,12 @@ export class ControlPanelDesignComponent implements OnInit {
     }
   }
 
-  private precomputeCpMsgDisplayForRows(rows: ControlPanelHeaderDetails[]): void {
+  private clearCpMsgDisplayForRows(rows: ControlPanelHeaderDetails[]): void {
     if (!rows?.length) {
       return;
     }
     rows.forEach((row) => {
+      this.clearMessagingStatusOnRow(row);
       row.cpMsgDisplay = this.getControlPanelMessagingHeaderDisplay(row);
     });
   }
@@ -1232,6 +1233,8 @@ export class ControlPanelDesignComponent implements OnInit {
             const status = statusByReservationId.get(reservationId);
             if (status) {
               this.mergeMessagingStatusOntoRow(row, status);
+            } else {
+              this.clearMessagingStatusOnRow(row);
             }
             row.cpMsgDisplay = this.getControlPanelMessagingHeaderDisplay(row);
           });
@@ -1240,9 +1243,34 @@ export class ControlPanelDesignComponent implements OnInit {
           if (searchGeneration !== this.headerSearchGeneration) {
             return;
           }
-          this.precomputeCpMsgDisplayForRows(rows);
+          this.clearCpMsgDisplayForRows(rows);
         }
       );
+  }
+
+  private clearMessagingStatusOnRow(row: any): void {
+    if (!row) {
+      return;
+    }
+    const messagingFields = [
+      'latestPassengerSmsMessageStatus',
+      'latestPassengerSmsMessageStatusDetails',
+      'latestPassengerWhatsAppMessageStatus',
+      'latestPassengerWhatsAppMessageStatusDetails',
+      'latestBookerSmsMessageStatus',
+      'latestBookerSmsMessageStatusDetails',
+      'latestBookerWhatsAppMessageStatus',
+      'latestBookerWhatsAppMessageStatusDetails',
+      'latestSmsMessageStatus',
+      'latestSmsMessageStatusDetails',
+      'latestWhatsAppMessageStatus',
+      'latestWhatsAppMessageStatusDetails',
+    ];
+    messagingFields.forEach((field) => {
+      row[field] = null;
+      const pascalField = field.charAt(0).toUpperCase() + field.slice(1);
+      row[pascalField] = null;
+    });
   }
 
   private mergeMessagingStatusOntoRow(row: any, status: any): void {
@@ -1265,10 +1293,13 @@ export class ControlPanelDesignComponent implements OnInit {
     ];
     messagingFields.forEach((field) => {
       const pascalField = field.charAt(0).toUpperCase() + field.slice(1);
-      const value = status[field] ?? status[pascalField];
-      if (value !== null && value !== undefined) {
-        row[field] = value;
-      }
+      const raw = status[field] ?? status[pascalField];
+      const normalized =
+        raw !== null && raw !== undefined && String(raw).trim() !== ''
+          ? String(raw).trim()
+          : null;
+      row[field] = normalized;
+      row[pascalField] = normalized;
     });
   }
 

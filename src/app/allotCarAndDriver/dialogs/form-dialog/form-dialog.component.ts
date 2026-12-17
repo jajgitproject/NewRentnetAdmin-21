@@ -50,6 +50,8 @@ import {
 import { ReservationService } from '../../../reservation/reservation.service';
 import { finalize } from 'rxjs/operators';
 
+const NO_DRIVER_FOR_ALLOTMENT_MESSAGE =
+  'This vehicle cannot be allotted because no driver is associated with it.';
 
 @Component({
   standalone: true,
@@ -515,7 +517,7 @@ allotmentType: any;
       if (!text || text.toLowerCase() === 'ok' || text.toLowerCase() === 'error') {
         return { status: '', message: 'Allotment failed. Check the Network tab for the allotment API response.' };
       }
-      return { status: '', message: text };
+      return { status: '', message: this.mapAllotmentUserMessage(text) };
     }
 
     const payload = error?.error ?? error;
@@ -526,9 +528,36 @@ allotmentType: any;
       validationMessage ||
       (!rawMessage || rawMessage.toLowerCase() === 'ok' || rawMessage.toLowerCase() === 'error'
         ? 'Allotment failed. Check the Network tab for the allotment API response.'
-        : rawMessage);
+        : this.mapAllotmentUserMessage(rawMessage));
 
     return { status, message };
+  }
+
+  private mapAllotmentUserMessage(message: string): string {
+    const text = String(message ?? '').trim();
+    if (!text) {
+      return text;
+    }
+    if (/drivername/i.test(text) && /null/i.test(text)) {
+      return NO_DRIVER_FOR_ALLOTMENT_MESSAGE;
+    }
+    if (/no driver is associated/i.test(text)) {
+      return NO_DRIVER_FOR_ALLOTMENT_MESSAGE;
+    }
+    return text;
+  }
+
+  private isDriverMissingForAllotment(): boolean {
+    const raw = this.advanceTableForm?.getRawValue?.() ?? {};
+    const driverId = Number(raw.driverID ?? this.advanceTable?.driverID ?? 0);
+    const driverName = String(raw.driverName ?? this.advanceTable?.driverName ?? '').trim();
+    const hasDriverId = Number.isFinite(driverId) && driverId > 0;
+    return !hasDriverId || !driverName;
+  }
+
+  private requiresDriverForAllotmentType(allotmentType: string): boolean {
+    const type = String(allotmentType ?? '').trim();
+    return type === 'Soft' || type === 'Hard';
   }
 
   private flattenValidationErrors(payload: any): string {
@@ -838,6 +867,16 @@ allotmentType: any;
     }
     if (this.buttonDisabled) {
       this.showNotification('snackbar-danger','Changes are not allowed. Status: ' + this.status,'bottom','center');
+      return;
+    }
+    if (this.requiresDriverForAllotmentType(allotmentType) && this.isDriverMissingForAllotment()) {
+      this.openShowError(NO_DRIVER_FOR_ALLOTMENT_MESSAGE);
+      this.showNotification(
+        'snackbar-danger',
+        NO_DRIVER_FOR_ALLOTMENT_MESSAGE,
+        'bottom',
+        'center'
+      );
       return;
     }
     this.saveDisabled = false;
