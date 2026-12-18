@@ -45,13 +45,6 @@ export class SendCreditNotesToDynamicsCreditNote {
     this.isGstCreditNote = row?.isGstCreditNote === true || this.creditNoteGstStatus === 'GST';
     this.creditNoteSyncStatus = row?.creditNoteSyncStatus || 'Unprocessed';
     this.invoiceSyncStatus = row?.invoiceSyncStatus || row?.InvoiceSyncStatus || 'Unprocessed';
-    if (row?.canSelectForDynamics === true || row?.canSelectForDynamics === false) {
-      this.canSelectForDynamics = row.canSelectForDynamics;
-    } else {
-      this.canSelectForDynamics = this.creditNoteSyncStatus !== 'Successful'
-        && String(this.invoiceSyncStatus || '').toLowerCase() === 'successful'
-        && String(this.approvalStatus || '').toLowerCase() === 'approved'
-        && (!this.isGstCreditNote || String(this.irnStatus || '').trim().toLowerCase() === 'generated');
-    }
+    this.canSelectForDynamics = true;
   }
 }

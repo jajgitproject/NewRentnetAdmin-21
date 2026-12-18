@@ -245,7 +245,7 @@ export class SendCreditNotesToDynamicsComponent implements OnInit {
   }
 
   isRowSelectable(row: SendCreditNotesToDynamicsCreditNote): boolean {
-    return !!row?.canSelectForDynamics;
+    return !!row && Number(row.invoiceCreditNoteID) > 0;
   }
 
   getSelectableRows(): SendCreditNotesToDynamicsCreditNote[] {
