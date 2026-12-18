@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { Component, ChangeDetectorRef, ElementRef, EventEmitter, Input, OnInit, Output, ViewChild, ViewEncapsulation } from '@angular/core';
+import { AfterViewInit, Component, ChangeDetectorRef, ElementRef, EventEmitter, Input, OnInit, Output, ViewChild, ViewEncapsulation } from '@angular/core';
 import { ControlPanelDesignService } from './controlPanelDesign.service';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
@@ -161,7 +161,7 @@ import {
   styleUrls: ['./controlPanelDesign.component.scss'],
   encapsulation:ViewEncapsulation.None
 })
-export class ControlPanelDesignComponent implements OnInit {
+export class ControlPanelDesignComponent implements OnInit, AfterViewInit {
   readonly securityGuardBadgeSrc = 'assets/images/police-badge-security-guard.gif';
   readonly customerCategoryHighPriority = 'High Priority clients';
   readonly customerCategoryHighCompliance = 'High Compliance';
@@ -325,19 +325,75 @@ export class ControlPanelDesignComponent implements OnInit {
   @ViewChild(MatSort, { static: true }) sort: MatSort;
   @ViewChild('filter', { static: true }) filter: ElementRef;
   // @ViewChild(MatMenuTrigger)
-  @ViewChild('topScroll') topScroll!: ElementRef;
-  @ViewChild('bottomScroll') bottomScroll!: ElementRef;
+  @ViewChild('headerScroll') headerScroll!: ElementRef<HTMLElement>;
+  @ViewChild('detailScroll') detailScroll!: ElementRef<HTMLElement>;
+  private cpGridScrollSyncLock = false;
+  private cpGridScrollAlignQueued = false;
 
-  syncScroll(event: Event, source: 'top' | 'bottom') {
-    const scrollLeft = (event.target as HTMLElement).scrollLeft;
-  
-    if (source === 'top') {
-      this.bottomScroll.nativeElement.scrollLeft = scrollLeft;
-    } else {
-      this.topScroll.nativeElement.scrollLeft = scrollLeft;
-    }
+  ngAfterViewInit(): void {
+    this.queueCpGridHorizontalScrollAlign(true);
   }
 
+  syncCpGridScroll(event: Event, source: 'header' | 'detail'): void {
+    if (this.cpGridScrollSyncLock) {
+      return;
+    }
+    const sourceEl = event.target as HTMLElement;
+    const headerEl = this.headerScroll?.nativeElement;
+    const detailEl = this.detailScroll?.nativeElement;
+    if (!headerEl || !detailEl) {
+      return;
+    }
+    const scrollLeft = Math.round(sourceEl.scrollLeft);
+    const targetEl = source === 'header' ? detailEl : headerEl;
+    if (Math.round(targetEl.scrollLeft) === scrollLeft) {
+      return;
+    }
+
+    this.cpGridScrollSyncLock = true;
+    targetEl.scrollLeft = scrollLeft;
+    requestAnimationFrame(() => {
+      targetEl.scrollLeft = scrollLeft;
+      if (source === 'header') {
+        headerEl.scrollLeft = scrollLeft;
+      } else {
+        detailEl.scrollLeft = scrollLeft;
+      }
+      this.cpGridScrollSyncLock = false;
+    });
+  }
+
+  private queueCpGridHorizontalScrollAlign(resetToZero = false): void {
+    if (this.cpGridScrollAlignQueued) {
+      return;
+    }
+    this.cpGridScrollAlignQueued = true;
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        this.cpGridScrollAlignQueued = false;
+        this.alignCpGridHorizontalScroll(resetToZero);
+      });
+    });
+  }
+
+  private alignCpGridHorizontalScroll(resetToZero = false): void {
+    const headerEl = this.headerScroll?.nativeElement;
+    const detailEl = this.detailScroll?.nativeElement;
+    if (!headerEl || !detailEl) {
+      return;
+    }
+    const scrollLeft = resetToZero
+      ? 0
+      : Math.round(Math.max(headerEl.scrollLeft, detailEl.scrollLeft));
+    this.cpGridScrollSyncLock = true;
+    headerEl.scrollLeft = scrollLeft;
+    detailEl.scrollLeft = scrollLeft;
+    requestAnimationFrame(() => {
+      headerEl.scrollLeft = scrollLeft;
+      detailEl.scrollLeft = scrollLeft;
+      this.cpGridScrollSyncLock = false;
+    });
+  }
 
   onChangedPage(pageData: PageEvent) {
     this.isLoading = true;
@@ -1124,6 +1180,7 @@ export class ControlPanelDesignComponent implements OnInit {
           });
             this.clearCpMsgDisplayForRows(this.reservationHeaderInfo);
             this.loadMessagingLatestStatusBatch(this.reservationHeaderInfo, searchGeneration);
+            this.queueCpGridHorizontalScrollAlign();
 
             if (rowIndex !== undefined)
             {
