@@ -1196,15 +1196,13 @@ export class ControlPanelDesignComponent implements OnInit, AfterViewInit {
               this.loadData(pendingId, expandIndex);
               this.pendingReservationId = null;
             }
-            if (isLoading) 
-            {
-              this.isLoading = false;
-            }
+            this.isLoading = false;
           } 
           else 
           {
             this.reservationHeaderInfo = [];
             this.totalData = 0;
+            this.isCountLoading = false;
             this.isLoading = false;
             if (this.pendingReservationId) {
               this.pendingReservationId = null;

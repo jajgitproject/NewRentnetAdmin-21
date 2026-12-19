@@ -138,7 +138,8 @@ export class ControlPanelDialogeComponent {
   readonly securityGuardBadgeSrc = 'assets/images/police-badge-security-guard.gif';
   dialogTitle: string;
   dutySlipID: number;
-  public reservationInfo: any[] = [];
+  public reservationInfo: any[] = null;
+  detailsLoading = true;
   public reservationHeaderInfo: ControlPanelHeaderDetails[];
   reservationID: any;
   index: number;
@@ -268,14 +269,18 @@ export class ControlPanelDialogeComponent {
   }
 
   public loadData(reservationID: any, index: number) {
+    this.detailsLoading = true;
     this._controlPanelDesignService.getReservationDetails(reservationID).subscribe(
       (data: ControlPanelData) => {
         const details = data?.reservationDetails;
         const list = Array.isArray(details) ? details : details != null ? [details] : [];
         this.reservationInfo = list.length > 0 ? list : null;
+        this.detailsLoading = false;
 
-        this.IsPostPickUpCallAllowedToCustomer = this.reservationInfo[0].isPostPickUpCallAllowedToCustomer;
-        this.IsPostPickUpCallAllowedToCustomerPerson =  this.reservationInfo[0].isPostPickUpCallAllowedToCustomerPerson;
+        if (this.reservationInfo) {
+          this.IsPostPickUpCallAllowedToCustomer = this.reservationInfo[0].isPostPickUpCallAllowedToCustomer;
+          this.IsPostPickUpCallAllowedToCustomerPerson =  this.reservationInfo[0].isPostPickUpCallAllowedToCustomerPerson;
+        }
 
         console.log('Fetched reservation details:', this.reservationInfo);
         this.ReservationStatus =
@@ -292,6 +297,7 @@ export class ControlPanelDialogeComponent {
         });
       },
       (error: HttpErrorResponse) => {
+        this.detailsLoading = false;
         this.reservationInfo = null;
         this.ReservationStatus = null;
         this.showReactivateReservationOption = false;
