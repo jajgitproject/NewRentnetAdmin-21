@@ -809,7 +809,7 @@ dateOfLeaving: [
       // organizationalEntityID: [this.advanceTable?.organizationalEntityID],
       // organizationalEntityName: [this.advanceTable?.organizationalEntityName],
       packageAmount: [this.advanceTable?.packageAmount],
-      vpn: [this.advanceTable?.vpn],
+      vpn: [this.advanceTable?.vpn ?? true],
       reason: [this.advanceTable?.reason],
 //  vpn: [this.advanceTable?.vpn ?? true],
 // reason: [

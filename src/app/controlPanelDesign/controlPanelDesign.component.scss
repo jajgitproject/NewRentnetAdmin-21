@@ -126,41 +126,276 @@
   background-color: #ffffff;
 }
 
-/* Align Control Panel grid header strip with reservation row cells (floated columns). */
-.cp-reservation-dblclick::after {
-  content: "";
-  display: table;
-  clear: both;
+/* Control Panel results: table layout keeps header columns aligned with row cells. */
+$cp-grid-column-padding: 6px;
+$cp-grid-expansion-indicator-offset: 23px;
+$cp-grid-panel-padding-right: 12px;
+$cp-grid-vscrollbar-width: 8px;
+
+$cp-grid-col-widths:
+  36px, /* checkbox */
+  62px, /* actions */
+  102px, /* imp */
+  96px, /* res. no. */
+  112px, /* location out time */
+  108px, /* security guard pickup / releasing */
+  108px, /* guest pickup / releasing */
+  116px, /* dispatch / transfer location */
+  86px, /* res / allot status */
+  102px, /* trip / driver acceptance */
+  118px, /* car no / car sent / driver */
+  92px, /* car booked */
+  112px, /* passenger */
+  156px, /* billing status */
+  118px, /* pickup address */
+  118px, /* drop off address */
+  68px, /* customer */
+  96px, /* duty type */
+  68px, /* city */
+  96px, /* booking special inst. */
+  92px, /* trip to */
+  92px, /* trip type */
+  92px, /* own / supplier */
+  92px, /* payment mode */
+  96px, /* booking date */
+  92px, /* booking mode */
+  92px, /* ticket number */
+  92px, /* qc status */
+  156px; /* res created by / alloted by */
+
+@function cp-grid-sum-widths($widths) {
+  $sum: 0;
+  @each $w in $widths {
+    $sum: $sum + $w;
+  }
+  @return $sum;
 }
 
-.cp-reservation-dblclick {
+/* Column widths are border-box (padding included) — do not add padding again. */
+$cp-grid-table-width: cp-grid-sum-widths($cp-grid-col-widths);
+$cp-grid-expansion-chevron-width: 24px;
+$cp-grid-scrollable-width: $cp-grid-expansion-indicator-offset + $cp-grid-table-width +
+  $cp-grid-panel-padding-right + $cp-grid-expansion-chevron-width;
+
+@mixin cp-grid-enforce-column-widths($selector) {
+  @for $i from 1 through length($cp-grid-col-widths) {
+    $w: nth($cp-grid-col-widths, $i);
+    #{$selector}:nth-child(#{$i}) {
+      width: $w !important;
+      min-width: $w !important;
+      max-width: $w !important;
+    }
+  }
+}
+
+@mixin cp-grid-cell-styles {
+  box-sizing: border-box;
+  display: table-cell !important;
+  float: none !important;
+  padding: 5px $cp-grid-column-padding;
+  line-height: 1.35;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  font-size: 12px;
+  text-align: left;
+}
+
+.cp-grid-table {
+  display: table;
+  table-layout: fixed;
+  width: $cp-grid-table-width;
+  min-width: $cp-grid-table-width;
+  border-collapse: separate;
+  border-spacing: 0;
   box-sizing: border-box;
 }
 
-/* Search results grid: horizontal spacing between column headers and row cells */
-$cp-grid-column-padding: 12px;
+.cp-grid-table--header {
+  margin-left: 0;
+  box-sizing: border-box;
+}
+
+.cp-grid-header-row,
+.cp-grid-data-row {
+  display: table-row;
+}
 
 .cp-grid-header-row > span {
-  box-sizing: border-box;
-  padding-left: $cp-grid-column-padding;
-  padding-right: $cp-grid-column-padding;
-  line-height: 1.45;
+  @include cp-grid-cell-styles;
+  font-weight: inherit;
+  cursor: inherit;
+  background-color: #f7f7f7;
+  overflow: visible;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: manual;
+  line-height: 1.3;
+
+  b {
+    display: inline-block;
+    font-weight: 600;
+    max-width: 100%;
+  }
+
+  .fas {
+    margin-left: 2px;
+    font-size: 10px;
+    vertical-align: middle;
+  }
 }
 
-/* Top synced header strip: grow with multi-line column titles; horizontal scroll only. */
-.cp-grid-header-scroll {
-  overflow-x: auto;
-  overflow-y: hidden;
+.cp-grid-data-row > span {
+  @include cp-grid-cell-styles;
+  overflow: visible;
+}
+
+@include cp-grid-enforce-column-widths('.cp-grid-header-row > span');
+@include cp-grid-enforce-column-widths('.cp-grid-data-row > span');
+
+.cp-grid-viewport {
+  width: 100%;
   max-width: 100%;
-  height: auto;
-  min-height: 72px;
 }
 
-:host ::ng-deep .cp-reservation-dblclick > span {
+.cp-grid-column-header {
+  width: 100%;
+  overflow: visible;
+  border-bottom: 1px solid #c8c8c8;
+  background-color: #f7f7f7;
+  min-height: 48px;
+}
+
+.cp-grid-header-row > span:nth-child(2) b {
+  white-space: nowrap;
+}
+
+/* Reference-style scrollbar: light track, rounded grey thumb (header + detail only). */
+@mixin cp-grid-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: #b5b5b5 #dcdcdc;
+
+  &::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background-color: #b5b5b5;
+    border-radius: 999px;
+    border: none;
+    min-height: 8px;
+    min-width: 40px;
+  }
+
+  &::-webkit-scrollbar-thumb:hover {
+    background-color: #a3a3a3;
+  }
+
+  &::-webkit-scrollbar-track {
+    background-color: #dcdcdc;
+    border-radius: 999px;
+  }
+
+  &::-webkit-scrollbar-corner {
+    background-color: #dcdcdc;
+  }
+}
+
+/* Horizontal scrollbar directly under column header row. */
+.cp-grid-header-scroll {
+  overflow-x: scroll;
+  overflow-y: hidden;
+  width: 100%;
+  max-width: 100%;
   box-sizing: border-box;
-  padding-left: $cp-grid-column-padding;
-  padding-right: $cp-grid-column-padding;
-  line-height: 1.45;
+  /* Match detail vertical scrollbar gutter so horizontal offset stays aligned. */
+  padding-right: $cp-grid-vscrollbar-width;
+  overscroll-behavior-x: contain;
+  @include cp-grid-scrollbar;
+}
+
+.cp-grid-scroll-content {
+  display: block;
+  box-sizing: border-box;
+  width: $cp-grid-scrollable-width;
+  min-width: $cp-grid-scrollable-width;
+  max-width: $cp-grid-scrollable-width;
+}
+
+/* Same left/right chrome as expansion row header so scroll positions match. */
+.cp-grid-scroll-content--header {
+  padding-left: $cp-grid-expansion-indicator-offset;
+  padding-right: $cp-grid-panel-padding-right + $cp-grid-expansion-chevron-width;
+}
+
+.cp-grid-scroll-content--detail {
+  padding-right: 0;
+}
+
+/* Horizontal scrollbar under details; vertical scroll for row list. */
+.cp-grid-detail-scroll {
+  overflow-x: scroll;
+  overflow-y: scroll;
+  width: 100%;
+  height: 480px;
+  max-width: 100% !important;
+  box-sizing: border-box;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: auto;
+  @include cp-grid-scrollbar;
+}
+
+.accordion-container.cp-grid-results {
+  overflow: visible;
+}
+
+:host ::ng-deep .cp-grid-detail-scroll .mat-accordion.mat-table,
+:host ::ng-deep .cp-grid-results > mat-accordion.mat-table {
+  display: block;
+  width: $cp-grid-scrollable-width;
+  min-width: $cp-grid-scrollable-width;
+  max-width: $cp-grid-scrollable-width;
+}
+
+:host ::ng-deep .cp-grid-expansion-panel.mat-expansion-panel {
+  overflow: visible !important;
+  width: $cp-grid-scrollable-width !important;
+  min-width: $cp-grid-scrollable-width !important;
+  max-width: $cp-grid-scrollable-width !important;
+}
+
+:host ::ng-deep .cp-grid-expansion-panel .mat-expansion-panel-header {
+  height: auto !important;
+  min-height: 48px;
+  width: $cp-grid-scrollable-width !important;
+  min-width: $cp-grid-scrollable-width !important;
+  max-width: $cp-grid-scrollable-width !important;
+  overflow: visible !important;
+  padding: 4px $cp-grid-panel-padding-right 4px $cp-grid-expansion-indicator-offset !important;
+  box-sizing: border-box;
+}
+
+:host ::ng-deep .cp-grid-expansion-panel .mat-expansion-panel-header .mat-expansion-panel-header-title {
+  flex: 0 0 auto !important;
+  width: $cp-grid-table-width !important;
+  min-width: $cp-grid-table-width !important;
+  max-width: $cp-grid-table-width !important;
+  overflow: visible !important;
+}
+
+:host ::ng-deep .cp-grid-expansion-panel .mat-expansion-panel-header .mat-content {
+  flex: 0 0 auto !important;
+  width: $cp-grid-table-width !important;
+  min-width: $cp-grid-table-width !important;
+  max-width: $cp-grid-table-width !important;
+  overflow: visible !important;
+}
+
+:host ::ng-deep .cp-grid-expansion-panel .cp-grid-table {
+  width: $cp-grid-table-width !important;
+  min-width: $cp-grid-table-width !important;
+  max-width: $cp-grid-table-width !important;
 }
 
 .cp-sg-schedule-column .cp-sg-na {
@@ -169,21 +404,25 @@ $cp-grid-column-padding: 12px;
   width: 100%;
 }
 
-:host ::ng-deep .cp-reservation-dblclick > span.cp-sg-schedule-column--na-only {
+.cp-grid-data-row > span.cp-sg-schedule-column--na-only {
   text-align: center;
 }
 
-:host ::ng-deep .accordion-container .mat-expansion-panel-header {
-  padding-left: 23px;
+:host ::ng-deep .accordion-container.cp-grid-results .mat-expansion-panel-header {
   align-items: flex-start;
+  overflow: visible !important;
 }
 
 :host ::ng-deep .accordion-container .cp-reservation-panel-title {
-  flex: 1 1 auto;
-  max-width: 100%;
-  width: 100%;
+  flex: 0 0 auto !important;
+  max-width: none;
+  width: max-content;
+  min-width: $cp-grid-table-width;
   display: block;
   box-sizing: border-box;
+  overflow: visible;
+  margin-top: 4px !important;
+  margin-bottom: 4px !important;
 }
 
 .custom-autocomplete-panel {
@@ -368,6 +607,11 @@ app-controlPanelDesign .control-panel-main-header .cp-booking-category-field .ma
 :host ::ng-deep .accordion-content {
   position: relative;
   z-index: 1;
+}
+
+/* Global .responsive_table { overflow: hidden } would clip the wide grid. */
+:host ::ng-deep .responsive_table.cp-grid-responsive-table {
+  overflow: visible !important;
 }
 
 :host ::ng-deep .accordion-container .mat-expansion-panel {

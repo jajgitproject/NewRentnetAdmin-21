@@ -99,6 +99,8 @@ export class AuthService {
       Email: email, Password: password, UserType: userType,
       loginFrom: 'WebAdmin',
       LoginFrom: 'WebAdmin',
+      loginHost: window.location.hostname,
+      LoginHost: window.location.hostname,
     };
     return this.http.post<any>(this.apiUrl + '/authenticate', body).pipe(
       map((user) => {

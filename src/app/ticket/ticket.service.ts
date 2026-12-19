@@ -46,7 +46,9 @@ export class TicketService {
     return this.shape(this.http.post(this.API_URL + '/create', {
       ...body,
       employeeID: this.employeeId(),
-      ticketApplicationID: Number(body.ticketApplicationID)
+      ticketApplicationIDs: (body.ticketApplicationIDs || [])
+        .map((id) => Number(id))
+        .filter((id) => id > 0)
     }));
   }
 
