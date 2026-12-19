@@ -15,7 +15,7 @@ export class TicketRaiseComponent implements OnInit {
   canMasters = false;
   form: any = {
     ticketType: 'Bug',
-    ticketApplicationID: '',
+    ticketApplicationIDs: [],
     title: '',
     description: '',
     priorityName: 'Highest - 1',
@@ -54,7 +54,14 @@ export class TicketRaiseComponent implements OnInit {
   }
 
   save(): void {
-    const body = { ...this.form };
+    const applicationIds = (this.form.ticketApplicationIDs || [])
+      .map((id) => Number(id))
+      .filter((id) => id > 0);
+    if (applicationIds.length === 0) {
+      this.snack.open('Choose at least one application.', 'Close', { duration: 4000 });
+      return;
+    }
+    const body = { ...this.form, ticketApplicationIDs: applicationIds };
     if (body.startDate || body.estimatedHours) {
       if (!body.startDate || !body.estimatedHours || Number(body.estimatedHours) <= 0) {
         this.snack.open('Provide both Start Date and Estimated Hours greater than zero.', 'Close', { duration: 4000 });

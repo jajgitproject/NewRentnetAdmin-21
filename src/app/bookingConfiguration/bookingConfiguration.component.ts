@@ -118,6 +118,9 @@ export class BookingConfigurationComponent implements OnInit {
   @ViewChild('infosysCustomerTrigger') infosysCustomerTrigger: MatAutocompleteTrigger;
   BookingID: any;
   returnUrl = '/bookingRequest';
+  rateRequestJsonText = '';
+  rateRequestMessage = '';
+  rateRequestLoading = false;
   contractID: any;
   action: string;
   customerTravelRequestNumber: string;
@@ -2551,6 +2554,65 @@ OnDropOffGeoLocationClick(option:any)
       return trimmedAddress;
     }
     return `${trimmedAddress} ${trimmedDetails}`;
+  }
+
+  viewRateRequest(): void {
+    this.loadRateRequest(false);
+  }
+
+  createRateRequest(): void {
+    this.loadRateRequest(true);
+  }
+
+  private loadRateRequest(create: boolean): void {
+    if (!this.BookingID) {
+      this.rateRequestMessage = 'Booking request was not found.';
+      this.rateRequestJsonText = '';
+      return;
+    }
+
+    this.rateRequestLoading = true;
+    this.rateRequestMessage = '';
+    this.rateRequestJsonText = '';
+    const request = create
+      ? this.bookingConfigurationService.createRateRequest(this.BookingID)
+      : this.bookingConfigurationService.viewRateRequest(this.BookingID);
+
+    request.subscribe(
+      (result) => {
+        this.rateRequestLoading = false;
+        const found = result?.found ?? result?.Found;
+        if (!found) {
+          this.rateRequestMessage = result?.message || result?.Message || 'No stored rate request was found for this booking.';
+          return;
+        }
+
+        const requestJson = this.parseRateJson(result?.requestJson ?? result?.RequestJson);
+        if (!create) {
+          this.rateRequestJsonText = JSON.stringify(requestJson, null, 2);
+          return;
+        }
+
+        const responseJson = this.parseRateJson(result?.responseJson ?? result?.ResponseJson);
+        this.rateRequestJsonText = JSON.stringify({ request: requestJson, response: responseJson }, null, 2);
+      },
+      () => {
+        this.rateRequestLoading = false;
+        this.rateRequestMessage = 'The rate request could not be loaded.';
+      }
+    );
+  }
+
+  private parseRateJson(value: string): any {
+    if (!value) {
+      return null;
+    }
+
+    try {
+      return JSON.parse(value);
+    } catch {
+      return value;
+    }
   }
 
   onBack(): void {
