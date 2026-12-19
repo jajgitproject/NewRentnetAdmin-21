@@ -82,12 +82,4 @@ export class BookingConfigurationService {
   {
     return this.httpClient.get(this.API_URL +"/GetReservationByID/"+BookingID);
   }
-
-  viewRateRequest(bookingId: number): Observable<any> {
-    return this.httpClient.get(this.API_URL + '/RateRequest/' + bookingId);
-  }
-
-  createRateRequest(bookingId: number): Observable<any> {
-    return this.httpClient.post(this.API_URL + '/RateRequest/' + bookingId, {});
-  }
 }

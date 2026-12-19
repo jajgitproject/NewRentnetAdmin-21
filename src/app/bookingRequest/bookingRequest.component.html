@@ -204,7 +204,30 @@
           <mat-icon>how_to_reg</mat-icon>
           <span>Configuration</span>
         </button>
+        <button mat-menu-item (click)="viewRateRequest(actionRow)" [disabled]="!actionRow || actionRow.customerName === 'Individual' || rateRequestLoading">
+          <mat-icon>receipt_long</mat-icon>
+          <span>View Rate Request</span>
+        </button>
+        <button mat-menu-item (click)="createRateRequest(actionRow)" [disabled]="!actionRow || actionRow.customerName === 'Individual' || rateRequestLoading">
+          <mat-icon>request_quote</mat-icon>
+          <span>Create Request</span>
+        </button>
       </mat-menu>
+
+      <ng-template #rateRequestDialog>
+        <h2 mat-dialog-title>{{ rateRequestDialogTitle }}</h2>
+        <mat-dialog-content>
+          <p *ngIf="rateRequestLoading">Loading rate request...</p>
+          <p class="br-rate-message" *ngIf="rateRequestMessage">{{ rateRequestMessage }}</p>
+          <h3 class="br-rate-heading" *ngIf="rateRequestJsonText">Request</h3>
+          <pre class="br-rate-json" *ngIf="rateRequestJsonText">{{ rateRequestJsonText }}</pre>
+          <h3 class="br-rate-heading" *ngIf="rateResponseJsonText">Response</h3>
+          <pre class="br-rate-json" *ngIf="rateResponseJsonText">{{ rateResponseJsonText }}</pre>
+        </mat-dialog-content>
+        <mat-dialog-actions align="end">
+          <button mat-button type="button" mat-dialog-close>Close</button>
+        </mat-dialog-actions>
+      </ng-template>
 
       <div class="br-pagination" *ngIf="dataSource?.length">
         <button mat-stroked-button color="primary" (click)="PreviousCall()" [disabled]="PageNumber === 0">Previous</button>

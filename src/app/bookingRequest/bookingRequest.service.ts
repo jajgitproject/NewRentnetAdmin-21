@@ -147,4 +147,12 @@ export class BookingRequestService {
 
   }
 
+  viewRateRequest(bookingId: number): Observable<any> {
+    return this.httpClient.get(this.generalService.BaseURL + 'bookingConfiguration/RateRequest/' + bookingId);
+  }
+
+  createRateRequest(bookingId: number): Observable<any> {
+    return this.httpClient.post(this.generalService.BaseURL + 'bookingConfiguration/RateRequest/' + bookingId, {});
+  }
+
 }

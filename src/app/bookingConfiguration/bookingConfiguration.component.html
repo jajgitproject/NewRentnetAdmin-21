@@ -231,20 +231,6 @@
             </table>
           </div>
         </div>
-
-        <div class="bc-section bc-rate-actions">
-          <h3 class="bc-section-title">Actions</h3>
-          <div class="bc-rate-action-buttons">
-            <button mat-stroked-button type="button" [disabled]="rateRequestLoading" (click)="viewRateRequest()">
-              View Rate Request
-            </button>
-            <button mat-stroked-button color="primary" type="button" [disabled]="rateRequestLoading" (click)="createRateRequest()">
-              Create Request
-            </button>
-          </div>
-          <p class="bc-rate-message" *ngIf="rateRequestMessage">{{ rateRequestMessage }}</p>
-          <pre class="bc-rate-json" *ngIf="rateRequestJsonText">{{ rateRequestJsonText }}</pre>
-        </div>
                 </div>
             </div>
             

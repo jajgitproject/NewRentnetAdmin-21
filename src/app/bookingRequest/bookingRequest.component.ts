@@ -1,5 +1,5 @@
 
-import { Component, ElementRef, OnInit, ViewChild } from '@angular/core';
+import { Component, ElementRef, OnInit, TemplateRef, ViewChild } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { MatPaginator } from '@angular/material/paginator';
@@ -45,6 +45,11 @@ export class BookingRequestComponent implements OnInit {
 
   filtersCollapsed = false;
   actionRow: BookingRequest | null = null;
+  rateRequestLoading = false;
+  rateRequestMessage = '';
+  rateRequestJsonText = '';
+  rateResponseJsonText = '';
+  rateRequestDialogTitle = '';
 
   dataSource: BookingRequest[] | null;
   bookingCount = 0;
@@ -83,6 +88,7 @@ export class BookingRequestComponent implements OnInit {
   @ViewChild('filter', { static: true }) filter: ElementRef;
   @ViewChild(MatMenuTrigger)
   contextMenu: MatMenuTrigger;
+  @ViewChild('rateRequestDialog') rateRequestDialog: TemplateRef<any>;
   contextMenuPosition = { x: '0px', y: '0px' };
   ngOnInit() {
     this.InitCustomer();
@@ -470,6 +476,64 @@ export class BookingRequestComponent implements OnInit {
       returnUrl: '/bookingRequest',
       } }));
       window.open(baseUrl + url, '_blank');
+  }
+
+  viewRateRequest(rowItem: any): void {
+    this.openRateRequest(rowItem, false);
+  }
+
+  createRateRequest(rowItem: any): void {
+    this.openRateRequest(rowItem, true);
+  }
+
+  private openRateRequest(rowItem: any, create: boolean): void {
+    const bookingId = rowItem?.integrationRequestID;
+    if (!bookingId || !this.rateRequestDialog) {
+      return;
+    }
+
+    this.rateRequestLoading = true;
+    this.rateRequestMessage = '';
+    this.rateRequestJsonText = '';
+    this.rateResponseJsonText = '';
+    this.rateRequestDialogTitle = create ? 'Create Request' : 'View Rate Request';
+    this.dialog.open(this.rateRequestDialog, { width: '720px', maxWidth: '95vw' });
+
+    const request = create
+      ? this.bookingRequestService.createRateRequest(bookingId)
+      : this.bookingRequestService.viewRateRequest(bookingId);
+
+    request.subscribe(
+      (result) => {
+        this.rateRequestLoading = false;
+        const found = result?.found ?? result?.Found;
+        if (!found) {
+          this.rateRequestMessage = result?.message || result?.Message || 'No stored rate request was found for this booking.';
+          return;
+        }
+
+        const requestJson = this.parseRateJson(result?.requestJson ?? result?.RequestJson);
+        const responseJson = this.parseRateJson(result?.responseJson ?? result?.ResponseJson);
+        this.rateRequestJsonText = JSON.stringify(requestJson, null, 2);
+        this.rateResponseJsonText = JSON.stringify(responseJson, null, 2);
+      },
+      () => {
+        this.rateRequestLoading = false;
+        this.rateRequestMessage = 'The rate request could not be loaded.';
+      }
+    );
+  }
+
+  private parseRateJson(value: string): any {
+    if (!value) {
+      return null;
+    }
+
+    try {
+      return JSON.parse(value);
+    } catch {
+      return value;
+    }
   }
 }
 
