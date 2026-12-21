@@ -9,6 +9,7 @@ export class CustomerGroup {
    activationStatus: boolean;
    isGSTMandatoryWithReservation:boolean;
    sendDutySlipAfterDSVerification:boolean;
+   sendFeedBackLink:boolean;
    customerGroupDomain: string;
    updatedBy:number;
    userID:number;
@@ -24,6 +25,7 @@ export class CustomerGroup {
        this.activationStatus = customerGroup.activationStatus || '';
        this.isGSTMandatoryWithReservation = customerGroup.isGSTMandatoryWithReservation || '';
        this.sendDutySlipAfterDSVerification = customerGroup.sendDutySlipAfterDSVerification === true;
+       this.sendFeedBackLink = customerGroup.sendFeedBackLink === true;
        this.customerGroupDomain = customerGroup.customerGroupDomain || '';
        this.updatedBy=customerGroup.updatedBy || 10;
        this.updateDateTime = customerGroup.updateDateTime;

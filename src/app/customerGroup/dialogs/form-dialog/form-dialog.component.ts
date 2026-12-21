@@ -43,6 +43,7 @@ export class FormDialogComponent
           this.advanceTable = new CustomerGroup({});
           this.advanceTable.activationStatus=true;
           this.advanceTable.sendDutySlipAfterDSVerification = false;
+          this.advanceTable.sendFeedBackLink = false;
         }
         this.advanceTableForm = this.createContactForm();
   }
@@ -61,6 +62,7 @@ export class FormDialogComponent
       updateDateTime: [this.advanceTable.updateDateTime],
       isGSTMandatoryWithReservation: [this.advanceTable.isGSTMandatoryWithReservation],
       sendDutySlipAfterDSVerification: [this.advanceTable.sendDutySlipAfterDSVerification === true],
+      sendFeedBackLink: [this.advanceTable.sendFeedBackLink === true],
       customerGroupDomain: [this.advanceTable.customerGroupDomain, [Validators.maxLength(250)]],
     });
   }
