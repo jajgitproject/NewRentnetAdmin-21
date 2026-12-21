@@ -976,6 +976,17 @@ const routes: Routes = [
             (m) => m.DutyRegisterForContractCenterModule
           )
       },
+      {
+        path: 'ecosbcpBookingAndAllotmentMIS',
+        loadChildren: () =>
+          import('./ecosbcpBookingAndAllotmentMIS/ecosbcpBookingAndAllotmentMIS.module').then(
+            (m) => m.EcosbcpBookingAndAllotmentMISModule
+          ),
+        data: {
+          requiredPageKey: 'ECOSBCP Booking And Allotment MIS',
+          alternatePageKeys: ['ecosbcpBookingAndAllotmentMIS', 'ECOSBCP Booking And Allotment MIS'],
+        },
+      },
 
       {
         path: 'vendorMis',
