@@ -254,6 +254,7 @@ export interface AllotmentHistoryRow {
   vehicleName?: string;
   vehicleCategoryName?: string;
   driverName?: string;
+  driverAvailabilityTag?: string;
   driverMobile?: string;
   supplierName?: string;
   supplierMobile?: string;

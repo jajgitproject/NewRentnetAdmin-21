@@ -36,6 +36,7 @@ export class ControlPanelHeaderDetails {
   newCustomer:boolean;
   hasActiveUpsell?: boolean;
   hasSettledRate?: boolean;
+  hasGeoIn?: boolean;
   hasCarrier?: boolean;
   modeOfPayment?: string;
   autoClosure?: boolean;
@@ -66,6 +67,11 @@ export class ControlPanelHeaderDetails {
       controlPanelHeaderDetails.hasSettledRate === true ||
       controlPanelHeaderDetails.hasSettledRate === 'true' ||
       controlPanelHeaderDetails.HasSettledRate === true;
+    this.hasGeoIn =
+      controlPanelHeaderDetails.hasGeoIn === true ||
+      controlPanelHeaderDetails.hasGeoIn === 'true' ||
+      controlPanelHeaderDetails.hasGeoIn === 1 ||
+      controlPanelHeaderDetails.HasGeoIn === true;
     this.hasCarrier =
       controlPanelHeaderDetails.hasCarrier === true ||
       controlPanelHeaderDetails.hasCarrier === 1 ||

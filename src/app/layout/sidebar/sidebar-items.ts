@@ -1238,6 +1238,21 @@ export const ROUTES: RouteInfo[] = [
         submenu: [],
         isAccess: false
       },
+      {
+        path: 'ecosbcpBookingAndAllotmentMIS',
+        title: 'ECOSBCP Booking And Allotment MIS',
+        pageKey: 'ECOSBCP Booking And Allotment MIS',
+        moduleName: 'ecosbcpBookingAndAllotmentMIS',
+        alternateAccessPageKeys: [
+          'ecosbcpBookingAndAllotmentMIS',
+          'ECOSBCP Booking And Allotment MIS'
+        ],
+        icon: 'fas fa-file-alt',
+        class: '',
+        groupTitle: false,
+        submenu: [],
+        isAccess: false
+      },
 
       {
         path: 'zonalDutyRegister',

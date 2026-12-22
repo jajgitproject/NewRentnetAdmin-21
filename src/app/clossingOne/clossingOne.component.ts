@@ -123,6 +123,7 @@ import { NewFormService } from '../newForm/newForm.service';
 import { FormDialogComponentCSD } from '../customerSpecificDetails/dialogs/form-dialog/form-dialog.component';
 import { DutySlipImageDetailsShowComponent as DSImage } from '../dutySlipImageDetailsShow/dutySlipImageDetailsShow.component';
 import { FormDialogChangeSupplierForInventory } from './dialog/changeSupplierForInventory/changeSupplierForInventory.component';
+import { SendClosingToTravellerDialogComponent } from './dialog/sendClosingToTraveller/sendClosingToTraveller.component';
 import { resolveViewBillRoute } from '../general/view-bill-route.util';
 import {
   ClosingSectionKey,
@@ -178,6 +179,7 @@ export class ClossingOneComponent implements OnInit, AfterViewInit, OnDestroy {
   sendingMyfLatLon = false;
   sendingMyfClosingData = false;
   sendingDutySlipEmail = false;
+  sendingTravellerClosingEmail = false;
   PickupTime: Date;
   DropOffTime: Date;
   LocationOutDate: Date;
@@ -815,6 +817,83 @@ export class ClossingOneComponent implements OnInit, AfterViewInit, OnDestroy {
       gps.dropOffKMByGPS = dropOff;
       gps.locationInKMByGPS = locationIn;
     }
+  }
+
+  canSendClosingToTraveller(): boolean {
+    return !!this.DutySlipID && this.getDutyStateBillingFlags().verifyDuty && !this.sendingTravellerClosingEmail;
+  }
+
+  sendClosingToTraveller(): void {
+    if (!this.canSendClosingToTraveller()) {
+      return;
+    }
+    this.sendingTravellerClosingEmail = true;
+    this.clossingOneService.getTravellerClosingEmail(this.DutySlipID).subscribe(
+      (data) => {
+        this.sendingTravellerClosingEmail = false;
+        if (data?.alreadySent || data?.AlreadySent) {
+          this.showNotification('snackbar-warning', 'DS already sent', 'bottom', 'center');
+          return;
+        }
+        const popupMessage = data?.message || data?.Message || '';
+        if (popupMessage && popupMessage !== 'Running details are missing. DS cannot be sent.') {
+          this.showNotification('snackbar-warning', popupMessage, 'bottom', 'center');
+          return;
+        }
+        const dialogRef = this.dialog.open(SendClosingToTravellerDialogComponent, {
+          width: '420px',
+          data: {
+            travellerEmail: data?.travellerEmail || data?.TravellerEmail || '',
+            groupEmails: data?.groupEmails || data?.GroupEmails || [],
+            hasRunningDetails: data?.hasRunningDetails ?? data?.HasRunningDetails ?? false,
+            message: popupMessage
+          }
+        });
+        dialogRef.afterClosed().subscribe((result) => {
+          if (!result?.travellerEmail) {
+            return;
+          }
+          this.sendingTravellerClosingEmail = true;
+          this.clossingOneService.sendTravellerClosingEmail(this.DutySlipID, result.travellerEmail).subscribe(
+            (response) => {
+              this.sendingTravellerClosingEmail = false;
+              const message = (response && (response.message || response.Message)) || 'Duty slip email sent successfully.';
+              this.showNotification('snackbar-success', message, 'bottom', 'center');
+            },
+            (error: HttpErrorResponse | string) => {
+              this.sendingTravellerClosingEmail = false;
+              let message = 'Duty slip email could not be sent.';
+              if (typeof error === 'string' && error.trim()) {
+                message = error.trim();
+              } else if (error && typeof error === 'object') {
+                const body = (error as HttpErrorResponse).error;
+                if (typeof body === 'string' && body.trim()) {
+                  message = body.trim();
+                } else if (body && (body.message || body.Message)) {
+                  message = body.message || body.Message;
+                }
+              }
+              this.showNotification('snackbar-danger', message, 'bottom', 'center');
+            }
+          );
+        });
+      },
+      (error: HttpErrorResponse | string) => {
+        this.sendingTravellerClosingEmail = false;
+        let message = 'Traveller email details could not be loaded.';
+        if (typeof error === 'string' && error.trim()) {
+          message = error.trim();
+        } else if (error && typeof error === 'object') {
+          const body = (error as HttpErrorResponse).error;
+          if (typeof body === 'string' && body.trim()) {
+            message = body.trim();
+          } else if (body && (body.message || body.Message)) {
+            message = body.message || body.Message;
+          }
+        }
+        this.showNotification('snackbar-danger', message, 'bottom', 'center');
+      }
+    );
   }
 
   sendDutySlipOnEmail() {

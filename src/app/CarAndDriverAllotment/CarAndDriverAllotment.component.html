@@ -400,6 +400,7 @@
                             Chauffeur
                           </button></b><br />
                         {{ item.driverName || 'N/A' }}<br />
+                        <span *ngIf="item.driverAvailabilityTag || item.DriverAvailabilityTag">{{ item.driverAvailabilityTag || item.DriverAvailabilityTag }}<br /></span>
                       </td>
                       <td class="TDValue col-lg-2 col-md-2 col-sm-2 col-xs-2">
                         <b><button class="BoldButton" mat-button>
@@ -1177,6 +1178,7 @@
                                           [value]="option.driverName"
                                           (click)="getDriverID(option.driverID)">
                                 {{ option.driverName }}{{ option.mobile1 ? ' - ' + option.mobile1 : '' }}{{ option.supplier ? ' - ' + option.supplier : '' }}
+                                <span class="secondary-cell"> · Same day: {{ option.sameDayAvailability || 'Not set' }} · Next day: {{ option.nextDayAvailability || 'Not set' }}</span>
                               </mat-option>
                             </mat-autocomplete>
                           </mat-form-field>
@@ -1426,6 +1428,8 @@
                             <span class="allotment-cell-primary">{{ data.driverName }}</span>
                             <span class="secondary-cell" *ngIf="data.driverName && data.driverPhone"
                               [title]="data.driverPhone">{{ data.driverPhone }}</span>
+                            <span class="secondary-cell" *ngIf="data.driverName">Same day: {{ data.sameDayAvailability || 'Not set' }}</span>
+                            <span class="secondary-cell" *ngIf="data.driverName">Next day: {{ data.nextDayAvailability || 'Not set' }}</span>
                           </div>
                         </td>
                         <td class="col-app-based">

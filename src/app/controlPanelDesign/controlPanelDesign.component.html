@@ -1852,6 +1852,13 @@
                                   style="font-size: 11px;">
                               Autoclosure : Yes
                             </span>
+                            <br *ngIf="hasGeoIn(data)">
+                            <span *ngIf="hasGeoIn(data)"
+                                  matTooltip="Driver Geo In"
+                                  matTooltipShowDelay="200"
+                                  style="font-size: 11px;">
+                              Geo In
+                            </span>
                             <br>
                             
                             <span *ngIf="data.specialInstruction !== null" [matTooltip]="getSpecialInstructions(data.specialInstruction)"> SI </span>

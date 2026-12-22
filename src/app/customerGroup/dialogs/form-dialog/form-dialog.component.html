@@ -96,6 +96,20 @@
                     </mat-form-field>
                 </div>
                 <div class="col-xl-6 col-lg-6 col-md-12 col-sm-12 mb-3">
+                    <label class="field-label">Send FeedBack Link</label>
+                    <mat-form-field class="example-full-width" appearance="outline">
+                        <mat-select formControlName="sendFeedBackLink" required>
+                          <mat-option [value]="true">Yes</mat-option>
+                          <mat-option [value]="false">No</mat-option>
+                        </mat-select>
+                        <mat-error *ngIf="advanceTableForm.get('sendFeedBackLink').hasError('required')">
+                            Send FeedBack Link is required
+                        </mat-error>
+                      </mat-form-field>
+                </div>
+              </div>
+              <div class="row">
+                <div class="col-xl-6 col-lg-6 col-md-12 col-sm-12 mb-3">
                     <label class="field-label">Activation Status</label>
                     <mat-form-field class="example-full-width" appearance="outline">
                             <mat-select formControlName="activationStatus">

@@ -73,6 +73,7 @@ export class AllotmentHistoryDialogComponent implements OnInit {
       vehicleName: row.vehicleName ?? row.VehicleName,
       vehicleCategoryName: row.vehicleCategoryName ?? row.VehicleCategoryName,
       driverName: row.driverName ?? row.DriverName,
+      driverAvailabilityTag: row.driverAvailabilityTag ?? row.DriverAvailabilityTag ?? '',
       driverMobile: row.driverMobile ?? row.DriverMobile,
       supplierName: row.supplierName ?? row.SupplierName,
       supplierMobile: row.supplierMobile ?? row.SupplierMobile,

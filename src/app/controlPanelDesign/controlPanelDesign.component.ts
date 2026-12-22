@@ -1196,15 +1196,13 @@ export class ControlPanelDesignComponent implements OnInit, AfterViewInit {
               this.loadData(pendingId, expandIndex);
               this.pendingReservationId = null;
             }
-            if (isLoading) 
-            {
-              this.isLoading = false;
-            }
+            this.isLoading = false;
           } 
           else 
           {
             this.reservationHeaderInfo = [];
             this.totalData = 0;
+            this.isCountLoading = false;
             this.isLoading = false;
             if (this.pendingReservationId) {
               this.pendingReservationId = null;
@@ -3768,6 +3766,16 @@ openDropOffByExectiveGPS(item: any)
   hasAutoClosure(row: any): boolean {
     const flag = row?.autoClosure ?? row?.AutoClosure;
     return flag === true || flag === 'true' || flag === 1;
+  }
+
+  hasGeoIn(row: any): boolean {
+    return (
+      row?.hasGeoIn === true ||
+      row?.hasGeoIn === 1 ||
+      row?.hasGeoIn === '1' ||
+      row?.hasGeoIn === 'true' ||
+      row?.HasGeoIn === true
+    );
   }
 
   openSettledRateDialog(row: any): void {

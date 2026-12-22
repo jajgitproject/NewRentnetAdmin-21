@@ -3,6 +3,14 @@
 
 @import '../shared/b2c-control-panel-settled-rate.scss';
 
+.cp-reservation-details-loading {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 180px;
+  width: 100%;
+}
+
 .control-panel-main-dialog {
   --cp-v-gap: 0px;
   --cp-row-lh: 14px;
