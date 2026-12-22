@@ -36,6 +36,7 @@ export class ControlPanelHeaderDetails {
   newCustomer:boolean;
   hasActiveUpsell?: boolean;
   hasSettledRate?: boolean;
+  hasGeoIn?: boolean;
   modeOfPayment?: string;
   autoClosure?: boolean;
   customerCategory?: string;
@@ -65,6 +66,11 @@ export class ControlPanelHeaderDetails {
       controlPanelHeaderDetails.hasSettledRate === true ||
       controlPanelHeaderDetails.hasSettledRate === 'true' ||
       controlPanelHeaderDetails.HasSettledRate === true;
+    this.hasGeoIn =
+      controlPanelHeaderDetails.hasGeoIn === true ||
+      controlPanelHeaderDetails.hasGeoIn === 'true' ||
+      controlPanelHeaderDetails.hasGeoIn === 1 ||
+      controlPanelHeaderDetails.HasGeoIn === true;
     this.modeOfPayment = controlPanelHeaderDetails.modeOfPayment || '';
     this.customerCategory = controlPanelHeaderDetails.customerCategory || '';
     const autoClosureFlag =

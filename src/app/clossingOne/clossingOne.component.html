@@ -303,6 +303,16 @@
           <img *ngIf="sendingDutySlipEmail" src="assets/images/loader4.gif" width="30" alt="">
         </div>
 
+        <div class="col-xl-3 col-lg-6 col-md-12 col-sm-12 mb-2">
+          <h5>
+            <a (click)="sendClosingToTraveller()"
+              [class.closing-entry-disabled]="!canSendClosingToTraveller()"
+              [style.cursor]="canSendClosingToTraveller() ? 'pointer' : 'not-allowed'"
+              [style.color]="canSendClosingToTraveller() ? '#007bff' : '#6c757d'">Send Closing to Traveller</a>
+          </h5>
+          <img *ngIf="sendingTravellerClosingEmail" src="assets/images/loader4.gif" width="30" alt="">
+        </div>
+
       </div>
     </div>
 

@@ -123,6 +123,7 @@ import { DutySlipImageService } from '../dutySlipImage/dutySlipImage.service';
 import { DutySlipImageDetailsShowModule } from '../dutySlipImageDetailsShow/dutySlipImageDetailsShow.module';
 import { FormDialogChangeSupplierForInventory } from './dialog/changeSupplierForInventory/changeSupplierForInventory.component';
 import { ClosingSectionViewDialogComponent } from './dialog/closingSectionViewDialog/closingSectionViewDialog.component';
+import { SendClosingToTravellerDialogComponent } from './dialog/sendClosingToTraveller/sendClosingToTraveller.component';
 import { ClosingImageViewModule } from '../shared/closing-image-view/closing-image-view.module';
 import { StaticImageComponent } from '../shared/static-image/static-image.component';
 
@@ -135,7 +136,8 @@ import { StaticImageComponent } from '../shared/static-image/static-image.compon
     CurrentdataInformationComponent,
     DutySACComponent,
     FormDialogChangeSupplierForInventory,
-    ClosingSectionViewDialogComponent
+    ClosingSectionViewDialogComponent,
+    SendClosingToTravellerDialogComponent
     ],
   imports: [
     MatTabsModule,

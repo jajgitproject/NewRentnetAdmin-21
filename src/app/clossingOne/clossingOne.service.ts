@@ -81,6 +81,18 @@ export class ClossingOneService
     return this.httpClient.post(this.API_URL + '/sendMyfLatLon/' + dutySlipID, {});
   }
 
+  getTravellerClosingEmail(dutySlipID: number | string): Observable<any> {
+    return this.httpClient.get(this.API_URL + '/travellerClosingEmail/' + dutySlipID);
+  }
+
+  sendTravellerClosingEmail(dutySlipID: number | string, travellerEmail: string): Observable<any> {
+    const userID = this.generalService.getUserID();
+    return this.httpClient.post(
+      this.API_URL + '/sendTravellerClosingEmail/' + dutySlipID,
+      { travellerEmail, userID }
+    ).pipe(timeout(180000));
+  }
+
   sendDutySlipOnEmail(dutySlipID: number | string): Observable<any> {
     const userID = this.generalService.getUserID();
     return this.httpClient.post(

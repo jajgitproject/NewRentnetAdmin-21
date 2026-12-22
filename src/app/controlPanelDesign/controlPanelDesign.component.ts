@@ -3759,6 +3759,16 @@ openDropOffByExectiveGPS(item: any)
     return flag === true || flag === 'true' || flag === 1;
   }
 
+  hasGeoIn(row: any): boolean {
+    return (
+      row?.hasGeoIn === true ||
+      row?.hasGeoIn === 1 ||
+      row?.hasGeoIn === '1' ||
+      row?.hasGeoIn === 'true' ||
+      row?.HasGeoIn === true
+    );
+  }
+
   openSettledRateDialog(row: any): void {
     const reservationID = Number(row?.reservationID ?? row);
     if (Number.isNaN(reservationID) || reservationID <= 0) {

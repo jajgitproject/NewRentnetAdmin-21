@@ -1524,6 +1524,17 @@ nameEmailDuplicateMobile(payload: {
       this.BaseURL + 'customerPersonDriverRestriction/ForDropDown'
     );
   }
+
+  getDriverAvailabilityTodayAndTomorrow(driverIds: number[], pickupDate?: string): Observable<any> {
+    const body: { driverIds: number[]; pickupDate?: string } = { driverIds: driverIds || [] };
+    if (pickupDate) {
+      body.pickupDate = pickupDate;
+    }
+    return this.http.post(
+      this.BaseURL + 'driverDutyAvailability/GetTodayAndTomorrow',
+      body
+    );
+  }
   GetDriversByLocationPrefix(locationID: number, prefix: string): Observable<DriverDropDown[]> {
     return this.http.get<DriverDropDown[]>(
       this.BaseURL + 'driver/GetDriversByLocationPrefix/' + locationID + '/' + encodeURIComponent(prefix)

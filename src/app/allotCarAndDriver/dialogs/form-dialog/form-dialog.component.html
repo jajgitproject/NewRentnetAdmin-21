@@ -9,10 +9,17 @@
                         <div *ngIf="normalizedStatus !== 'changes allow' && status" style="color:rgb(150, 4, 4); margin-top:5px; font-style: italic;">
                             ({{status}}!!!!!)
                         </div>
-                        <div>
-                            Current Duty : {{ getDateTime(data?.advanceTable?.currentDuty) }}
-                            <br>
-                            Future Duty : {{ getDateTime(data?.advanceTable?.futureDuty) }}
+                        <div class="duty-availability-row">
+                            <div>
+                                Current Duty : {{ getDateTime(data?.advanceTable?.currentDuty) }}
+                                <br>
+                                Future Duty : {{ getDateTime(data?.advanceTable?.futureDuty) }}
+                            </div>
+                            <div class="driver-availability-lines" *ngIf="driverName">
+                                Same day: {{ sameDayAvailability }}<br>
+                                Next day: {{ nextDayAvailability }}<br>
+                                Pickup date: {{ pickupDateAvailability }}
+                            </div>
                         </div>
                     </div>
                 </div>

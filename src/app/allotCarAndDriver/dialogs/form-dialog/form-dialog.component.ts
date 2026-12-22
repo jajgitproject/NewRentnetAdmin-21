@@ -93,6 +93,9 @@ export class FormDialogComponent implements OnInit {
   filteredDriverOptions: Observable<DriverDropDown[]>;
   public DriverList?: DriverDropDown[] = [];
   driverID: any;
+  sameDayAvailability = 'Not set';
+  nextDayAvailability = 'Not set';
+  pickupDateAvailability = 'Not set';
   public isChecked = true;
   filteredVehicleOptions: Observable<VehicleDropDown[]>;
   public VehicleList?: VehicleDropDown[] = [];
@@ -164,6 +167,11 @@ allotmentType: any;
 
       this.advanceTable.driverID = this.advanceTableDIA.driverID;
       this.advanceTable.driverName = this.advanceTableDIA.driverName;
+      this.sameDayAvailability = this.advanceTableDIA?.sameDayAvailability || 'Not set';
+      this.nextDayAvailability = this.advanceTableDIA?.nextDayAvailability || 'Not set';
+      this.pickupDateAvailability = 'Not set';
+      this.driverName = this.advanceTable.driverName;
+      this.driverID = this.advanceTable.driverID;
       this.advanceTable.driverOwnedSupplier = this.advanceTableDIA.driverOwnedSupplier;
       this.advanceTable.driverSupplierID = this.advanceTableDIA.driverSupplierID;
       this.advanceTable.driverSupplierName = this.advanceTableDIA.driverSupplierName;
@@ -188,6 +196,7 @@ allotmentType: any;
   
 
   ngOnInit(): void {
+    this.loadDriverAvailability(this.driverID);
     if (this.data.Text !== 'AllotCarDriver') {
       this.InitDriver();
       this.InitVehicle();
@@ -315,6 +324,81 @@ allotmentType: any;
     this.driverName = driverName;
     this.advanceTableForm.patchValue({ driverID: this.driverID });
     this.advanceTableForm.patchValue({ driverName: this.driverName });
+    this.loadDriverAvailability(driverID);
+  }
+
+  private loadDriverAvailability(driverID: any): void {
+    const id = Number(driverID);
+    this.sameDayAvailability = 'Not set';
+    this.nextDayAvailability = 'Not set';
+    this.pickupDateAvailability = 'Not set';
+    if (!id) {
+      return;
+    }
+    const pickupDate = this.pickupDateText();
+    this._generalService.getDriverAvailabilityTodayAndTomorrow([id], pickupDate).subscribe(
+      (result) => {
+        if (Number(this.driverID) !== id) {
+          return;
+        }
+        const data = result?.data ?? result?.Data ?? [];
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const tomorrow = new Date(today);
+        tomorrow.setDate(tomorrow.getDate() + 1);
+        data.forEach((item) => {
+          const dateText = (item?.availabilityDate ?? item?.AvailabilityDate ?? '').toString().substring(0, 10);
+          const label = this.formatAvailabilityStatus(item?.availabilityStatus ?? item?.AvailabilityStatus);
+          if (dateText === this.formatLocalDate(today)) {
+            this.sameDayAvailability = label;
+          }
+          if (dateText === this.formatLocalDate(tomorrow)) {
+            this.nextDayAvailability = label;
+          }
+          if (pickupDate && dateText === pickupDate) {
+            this.pickupDateAvailability = label;
+          }
+        });
+      },
+      () => {
+        this.sameDayAvailability = 'Not set';
+        this.nextDayAvailability = 'Not set';
+        this.pickupDateAvailability = 'Not set';
+      }
+    );
+  }
+
+  private formatAvailabilityStatus(status: string): string {
+    const normalized = (status || '').toString().trim().toLowerCase();
+    if (normalized === 'available') {
+      return 'Available';
+    }
+    if (normalized === 'notavailable' || normalized === 'not available') {
+      return 'Not available';
+    }
+    return 'Not set';
+  }
+
+  private formatLocalDate(value: Date): string {
+    const month = String(value.getMonth() + 1).padStart(2, '0');
+    const day = String(value.getDate()).padStart(2, '0');
+    return `${value.getFullYear()}-${month}-${day}`;
+  }
+
+  private pickupDateText(): string {
+    const raw = this.data?.pickupDate;
+    if (!raw) {
+      return '';
+    }
+    const text = raw.toString();
+    if (/^\d{4}-\d{2}-\d{2}/.test(text)) {
+      return text.substring(0, 10);
+    }
+    const parsed = new Date(raw);
+    if (isNaN(parsed.getTime())) {
+      return '';
+    }
+    return this.formatLocalDate(parsed);
   }
 
   InitVehicle() {

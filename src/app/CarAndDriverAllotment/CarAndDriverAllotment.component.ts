@@ -618,7 +618,90 @@ export class CarAndDriverAllotmentComponent implements OnInit {
     this.normalizeInventoryOnHoldFields(element);
     Object.assign(element, {
       checked: false,
+      sameDayAvailability: element?.sameDayAvailability || 'Not set',
+      nextDayAvailability: element?.nextDayAvailability || 'Not set',
     });
+  }
+
+  private formatAvailabilityStatus(status: string): string {
+    const normalized = (status || '').toString().trim().toLowerCase();
+    if (normalized === 'available') {
+      return 'Available';
+    }
+    if (normalized === 'notavailable' || normalized === 'not available') {
+      return 'Not available';
+    }
+    return 'Not set';
+  }
+
+  private attachDriverAvailability(rows: any[]): void {
+    const list = rows || [];
+    list.forEach((row) => {
+      if (!row) {
+        return;
+      }
+      row.sameDayAvailability = row.sameDayAvailability || 'Not set';
+      row.nextDayAvailability = row.nextDayAvailability || 'Not set';
+    });
+    const ids = Array.from(new Set(
+      list
+        .map((row) => Number(row?.driverID ?? row?.DriverID))
+        .filter((id) => id > 0)
+    ));
+    if (!ids.length) {
+      return;
+    }
+    const pageSize = 20;
+    const requests = [];
+    for (let index = 0; index < ids.length; index += pageSize) {
+      requests.push(
+        this._generalService.getDriverAvailabilityTodayAndTomorrow(ids.slice(index, index + pageSize)).pipe(
+          catchError(() => of(null))
+        )
+      );
+    }
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const tomorrow = new Date(today);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    forkJoin(requests).subscribe((results: any[]) => {
+      const byDriver = new Map<number, { same: string; next: string }>();
+      (results || []).forEach((result) => {
+        const data = result?.data ?? result?.Data ?? [];
+        data.forEach((item) => {
+          const driverId = Number(item?.driverID ?? item?.DriverID);
+          if (!driverId) {
+            return;
+          }
+          const dateText = (item?.availabilityDate ?? item?.AvailabilityDate ?? '').toString().substring(0, 10);
+          const label = this.formatAvailabilityStatus(item?.availabilityStatus ?? item?.AvailabilityStatus);
+          if (!byDriver.has(driverId)) {
+            byDriver.set(driverId, { same: 'Not set', next: 'Not set' });
+          }
+          const entry = byDriver.get(driverId);
+          const todayText = this.formatLocalDate(today);
+          const tomorrowText = this.formatLocalDate(tomorrow);
+          if (dateText === todayText) {
+            entry.same = label;
+          }
+          if (dateText === tomorrowText) {
+            entry.next = label;
+          }
+        });
+      });
+      list.forEach((row) => {
+        const driverId = Number(row?.driverID ?? row?.DriverID);
+        const entry = byDriver.get(driverId);
+        row.sameDayAvailability = entry?.same ?? 'Not set';
+        row.nextDayAvailability = entry?.next ?? 'Not set';
+      });
+    });
+  }
+
+  private formatLocalDate(value: Date): string {
+    const month = String(value.getMonth() + 1).padStart(2, '0');
+    const day = String(value.getDate()).padStart(2, '0');
+    return `${value.getFullYear()}-${month}-${day}`;
   }
 
   private normalizeInventoryOnHoldFields(element: DriverInventoryAssociation): void {
@@ -794,6 +877,7 @@ export class CarAndDriverAllotmentComponent implements OnInit {
         return false;
       }
       this.driverInventoryAssociationDataSource = matchingMainRows;
+      this.attachDriverAvailability(matchingMainRows);
       this.unassociatedTotalData = matchingMainRows.length;
       if (
         shouldAutoOpenIfSingle &&
@@ -830,6 +914,7 @@ export class CarAndDriverAllotmentComponent implements OnInit {
             this.driverInventoryAssociationDataSource = [row];
             this.unassociatedTotalData = 1;
             this.enrichGridRow(row);
+            this.attachDriverAvailability([row]);
             onComplete();
             return;
           }
@@ -1200,6 +1285,7 @@ export class CarAndDriverAllotmentComponent implements OnInit {
     this.driverInventoryAssociationService.GetAllDriverList(Prefix).subscribe(
       data => {
         this.DriverList = data || [];
+        this.attachDriverAvailability(this.DriverList);
         this.filteredOptions = merge(of(Prefix), this.driver.valueChanges).pipe(
           map(value => this._filterQuickSearchDriver((value || '').toString()))
         );
@@ -1743,6 +1829,7 @@ export class CarAndDriverAllotmentComponent implements OnInit {
           this.driverInventoryAssociationDataSource?.forEach(element => {
             Object.assign(element, { checked: false });
           });
+          this.attachDriverAvailability(this.driverInventoryAssociationDataSource);
           this.totalData = data.totalRecords;
         }
         else {
@@ -1813,6 +1900,7 @@ export class CarAndDriverAllotmentComponent implements OnInit {
           this.driverInventoryAssociationDataSource?.forEach(element => {
             this.enrichGridRow(element);
           });
+          this.attachDriverAvailability(this.driverInventoryAssociationDataSource);
           this.unassociatedTotalData = data.totalRecords;
           this.markPerf('allotment_grid_loaded');
           if (this.isSearchClicked && searchedReg) {
@@ -1895,6 +1983,7 @@ export class CarAndDriverAllotmentComponent implements OnInit {
             this.driverInventoryAssociationDataSource?.forEach(element => {
               Object.assign(element, { checked: false });
             });
+            this.attachDriverAvailability(this.driverInventoryAssociationDataSource);
             this.totalData = data.totalRecords;
           }
           else {
@@ -2171,6 +2260,7 @@ export class CarAndDriverAllotmentComponent implements OnInit {
           reservationID: this.reservationID,
           allotmentType: allotmentType,
           status: this.status,
+          pickupDate: this.reservationInfo?.[0]?.pickup?.pickupDate,
           reservationPreferences: this.getAllotmentAppBasedPreferenceContext(),
           ...this.buildAllotmentLotDialogExtras(),
         }
@@ -2200,6 +2290,7 @@ export class CarAndDriverAllotmentComponent implements OnInit {
         allotmentType: allotmentType,
         allotmentID: activeAllotmentId,
         status: this.status,
+        pickupDate: this.reservationInfo?.[0]?.pickup?.pickupDate,
         reservationPreferences: this.getAllotmentAppBasedPreferenceContext(),
         ...this.buildAllotmentLotDialogExtras(),
       }
@@ -3387,6 +3478,7 @@ export class CarAndDriverAllotmentComponent implements OnInit {
             this.driverInventoryAssociationDataSource.push(...data.driverInventoryAssociationModel);
           }
         });
+        this.attachDriverAvailability(this.driverInventoryAssociationDataSource);
 
         const totalFromApi = results.reduce((sum, data) => sum + (data?.totalRecords || 0), 0);
         this.unassociatedTotalData = totalFromApi || this.driverInventoryAssociationDataSource.length;
@@ -3435,6 +3527,7 @@ export class CarAndDriverAllotmentComponent implements OnInit {
           this.driverInventoryAssociationDataSource.forEach(element => {
             Object.assign(element, { checked: false });
           });
+          this.attachDriverAvailability(this.driverInventoryAssociationDataSource);
           this.totalData = data.totalRecords;
         } else {
           console.warn("No data received from API");
