@@ -13,7 +13,8 @@ import {
   EmailBookingExtracted,
   EmailBookingAttachmentItem,
   EmailBookingRequestDetail,
-  EmailBookingReservationCandidate
+  EmailBookingReservationCandidate,
+  KaptureTicketEmailView
 } from '../emailBookingRequest/emailBookingRequest.model';
 import { EmailBookingRequestService } from '../emailBookingRequest/emailBookingRequest.service';
 import { GeneralService } from '../general/general.service';
@@ -329,7 +330,7 @@ export class EmailBookingConfigurationComponent implements OnInit, OnDestroy {
           dropoffAddress: this.pick(ai, 'dropoffAddress'),
           dropoffDate: this.toDateInput(this.pick(ai, 'dropoffDate')),
           dropoffTime: this.toTimeInput(this.pick(ai, 'dropoffTime')),
-          ticketNumber: this.pick(ai, 'ticketNumber'),
+          ticketNumber: this.kaptureTicketNumber(raw) || this.pick(ai, 'ticketNumber'),
           specialRequest: this.pick(ai, 'specialRequest'),
           paymentMode: this.pick(ai, 'paymentMode') || this.pick(req, 'paymentMode')
         };
@@ -415,6 +416,44 @@ export class EmailBookingConfigurationComponent implements OnInit, OnDestroy {
         this.snackBar.open('Could not load this email booking.', '', { duration: 4000 });
       }
     );
+  }
+
+  get requestNumber(): string {
+    return this.detail?.requestNumber
+      || this.detail?.kaptureEmails?.[0]?.ticketId
+      || '';
+  }
+
+  get kaptureEmails(): KaptureTicketEmailView[] {
+    const rows = this.detail?.kaptureEmails || [];
+    if (rows.length > 0) {
+      return rows;
+    }
+    return [{
+      ticketId: this.detail?.requestNumber,
+      emailSubject: this.detail?.subject,
+      emailBodyHtml: this.detail?.htmlBody,
+      emailBodyText: this.detail?.textBody,
+      customerEmail: this.detail?.fromAddress,
+      emailDate: this.detail?.receivedUtc
+    }];
+  }
+
+  formatKaptureDate(value?: string): string {
+    return this.formatReceivedUtc(value) || '--';
+  }
+
+  sourceDoc(html?: string): string {
+    return this.buildSourceEmailSrcdoc(html || '');
+  }
+
+  private kaptureTicketNumber(raw: any): string {
+    const value = String(
+      this.pick(raw, 'requestNumber', 'RequestNumber')
+      || this.pick((raw?.kaptureEmails ?? raw?.KaptureEmails ?? [])[0], 'ticketId', 'TicketId')
+      || ''
+    ).trim();
+    return /^[0-9]{12,15}$/.test(value) ? value : '';
   }
 
   get passengerCount(): string {
@@ -2329,8 +2368,25 @@ export class EmailBookingConfigurationComponent implements OnInit, OnDestroy {
       learnedCustomerName: this.pick(raw, 'learnedCustomerName'),
       learnedCustomerId: Number(this.pick(raw, 'learnedCustomerId') || 0) || undefined,
       correspondence: this.normalizeCorrespondence(raw?.correspondence ?? raw?.Correspondence),
-      attachments: this.normalizeAttachments(raw?.attachments ?? raw?.Attachments)
+      attachments: this.normalizeAttachments(raw?.attachments ?? raw?.Attachments),
+      requestNumber: this.pick(raw, 'requestNumber', 'RequestNumber'),
+      kaptureEmails: this.normalizeKaptureEmails(raw?.kaptureEmails ?? raw?.KaptureEmails)
     };
+  }
+
+  private normalizeKaptureEmails(rows: any): KaptureTicketEmailView[] {
+    if (!Array.isArray(rows)) {
+      return [];
+    }
+    return rows.map((row) => ({
+      kaptureTicketId: Number(this.pick(row, 'kaptureTicketId', 'KaptureTicketId') || 0),
+      ticketId: this.pick(row, 'ticketId', 'TicketId'),
+      emailSubject: this.pick(row, 'emailSubject', 'EmailSubject'),
+      emailBodyHtml: this.pick(row, 'emailBodyHtml', 'EmailBodyHtml'),
+      emailBodyText: this.pick(row, 'emailBodyText', 'EmailBodyText'),
+      customerEmail: this.pick(row, 'customerEmail', 'CustomerEmail'),
+      emailDate: this.pick(row, 'emailDate', 'EmailDate')
+    }));
   }
 
   private normalizeAttachments(rows: any): EmailBookingAttachmentItem[] {

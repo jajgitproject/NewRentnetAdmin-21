@@ -2127,6 +2127,15 @@
 
                           <span style="font-size: 12px;text-align: left;width: 140px;float: left;">
                             Pickup Address : {{data.pickupAddressDetails !== '' ? data.pickupAddressDetails : 'N/A'}}
+                            <ng-container *ngIf="data.airportCode || data.AirportCode">
+                              <br />Airport : {{ data.airportCode || data.AirportCode }}
+                            </ng-container>
+                            <ng-container *ngIf="data.airLineCode || data.AirLineCode">
+                              <br />Airline : {{ data.airLineCode || data.AirLineCode }}
+                            </ng-container>
+                            <ng-container *ngIf="data.flightDetails || data.FlightDetails">
+                              <br />Flight No. : {{ data.flightDetails || data.FlightDetails }}
+                            </ng-container>
                           </span>
 
                           <span style="font-size: 12px;text-align: left;width: 140px;float: left;">

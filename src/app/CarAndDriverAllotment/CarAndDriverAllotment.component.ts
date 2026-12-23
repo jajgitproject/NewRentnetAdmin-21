@@ -93,6 +93,7 @@ import { AllotmentHistoryDialogComponent } from './allotmentHistory/allotmentHis
 import { ReservationService } from '../reservation/reservation.service';
 import { InventoryOnHoldDetailsDialogComponent } from './dialogs/inventory-on-hold-details/inventory-on-hold-details-dialog.component';
 import { InventoryHoldService } from '../inventoryHold/inventoryHold.service';
+import { formatInventoryHoldDateTime } from '../inventoryHold/inventoryHold.model';
 import { environment } from 'src/environments/environment';
 
 @Component({
@@ -708,12 +709,20 @@ export class CarAndDriverAllotmentComponent implements OnInit {
     if (!element) {
       return;
     }
+    const record = element as Record<string, unknown>;
     element.inventoryStatus = element.inventoryStatus ?? element.InventoryStatus;
     element.onHoldReason = element.onHoldReason ?? element.OnHoldReason;
     element.onHoldReasonRemark = element.onHoldReasonRemark ?? element.OnHoldReasonRemark;
     element.onHoldByName = element.onHoldByName ?? element.OnHoldByName;
-    element.onHoldDate = element.onHoldDate ?? element.OnHoldDate;
-    element.onHoldTime = element.onHoldTime ?? element.OnHoldTime;
+    element.onHoldDate = element.onHoldDate ?? element.OnHoldDate ?? record.onHoldDate;
+    const holdTime =
+      element.onHoldTime ??
+      element.OnHoldTime ??
+      record.onHoldTime ??
+      record.OnHoldTime;
+    if (holdTime !== undefined && holdTime !== null && holdTime !== '') {
+      element.onHoldTime = holdTime as string;
+    }
   }
 
   isInventoryOnHoldRow(row: DriverInventoryAssociation): boolean {
@@ -879,6 +888,8 @@ export class CarAndDriverAllotmentComponent implements OnInit {
       this.driverInventoryAssociationDataSource = matchingMainRows;
       this.attachDriverAvailability(matchingMainRows);
       this.unassociatedTotalData = matchingMainRows.length;
+      matchingMainRows.forEach((row) => this.enrichGridRow(row));
+      this.hydrateOnHoldDateTimeForGridRows();
       if (
         shouldAutoOpenIfSingle &&
         matchingMainRows.length === 1 &&
@@ -937,22 +948,70 @@ export class CarAndDriverAllotmentComponent implements OnInit {
     if (!row) {
       return '';
     }
-    const rawDate = row.onHoldDate ?? row.OnHoldDate;
-    const rawTime = row.onHoldTime ?? row.OnHoldTime;
-    if (!rawDate && !rawTime) {
-      return '';
+    const record = row as Record<string, unknown>;
+    const rawDate = row.onHoldDate ?? row.OnHoldDate ?? record.onHoldDate;
+    const rawTime =
+      row.onHoldTime ?? row.OnHoldTime ?? record.onHoldTime ?? record.OnHoldTime;
+    return formatInventoryHoldDateTime(rawDate, rawTime);
+  }
+
+  private hasOnHoldDateTimeTime(row: DriverInventoryAssociation): boolean {
+    const formatted = this.formatInventoryHeldSince(row);
+    return formatted.trim().includes(' ');
+  }
+
+  /** Bulk allotment grid omits hold time; fill from inventory hold search (same source as reg search). */
+  private hydrateOnHoldDateTimeForGridRows(): void {
+    const rows = (this.driverInventoryAssociationDataSource ?? []).filter(
+      (row) => this.isInventoryOnHoldRow(row) && !this.hasOnHoldDateTimeTime(row)
+    );
+    if (!rows.length) {
+      return;
     }
-    let datePart = '';
-    if (rawDate) {
-      const parsed = moment(rawDate);
-      datePart = parsed.isValid() ? parsed.format('DD-MMM-YYYY') : String(rawDate);
-    }
-    let timePart = '';
-    if (rawTime) {
-      const timeCandidate = moment(rawTime, ['HH:mm:ss', 'H:mm:ss', 'hh:mm:ss A', moment.ISO_8601], true);
-      timePart = timeCandidate.isValid() ? timeCandidate.format('hh:mm A') : String(rawTime).trim();
-    }
-    return [datePart, timePart].filter(Boolean).join(' ');
+
+    forkJoin(
+      rows.map((row) => {
+        const reg = this.normalizeRegistrationForSearch(
+          row.inventoryName || row.inventory || (row as any).registrationNumber || ''
+        );
+        if (!reg || reg.length < 4) {
+          return of({ row, hold: null as Record<string, unknown> | null });
+        }
+
+        return this.inventoryHoldService.searchByRegistrationNumber(reg).pipe(
+          map((data) => {
+            const matches = this.parseHoldSearchRows(data);
+            const hold =
+              matches.find(
+                (match) =>
+                  this.isOnHoldStatusFromApi(match) &&
+                  this.normalizeRegistrationForSearch(
+                    (match.registrationNumber ?? match.RegistrationNumber ?? '').toString()
+                  ) === reg
+              ) ??
+              matches.find((match) => this.isOnHoldStatusFromApi(match)) ??
+              null;
+            return { row, hold };
+          }),
+          catchError(() => of({ row, hold: null }))
+        );
+      })
+    ).subscribe((results) => {
+      results.forEach(({ row, hold }) => {
+        if (!hold) {
+          return;
+        }
+        const holdDate = hold.onHoldDate ?? hold.OnHoldDate;
+        const holdTime = hold.onHoldTime ?? hold.OnHoldTime;
+        if (holdDate != null && holdDate !== '') {
+          row.onHoldDate = holdDate as string | Date;
+        }
+        if (holdTime != null && holdTime !== '') {
+          row.onHoldTime = holdTime as string;
+        }
+        this.normalizeInventoryOnHoldFields(row);
+      });
+    });
   }
 
   openInventoryOnHoldDetailsDialog(row: DriverInventoryAssociation): void {
@@ -1244,34 +1303,56 @@ export class CarAndDriverAllotmentComponent implements OnInit {
     return this.inventoryHoldService.searchByRegistrationNumber(normalizedPrefix).pipe(
       map((data) => {
         const list = [...(baseList || [])];
-        if (!data || !this.isInventoryHoldApiStatus(data.status ?? data.Status)) {
+        const rows = this.parseHoldSearchRows(data);
+        if (!rows.length) {
           return list;
         }
-        const reg = (data.registrationNumber ?? data.RegistrationNumber ?? '').toString().trim();
-        if (!reg) {
-          return list;
-        }
+
         const prefixNorm = normalizedPrefix.replace(/\s+/g, '').toLowerCase();
-        const regNorm = reg.replace(/\s+/g, '').toLowerCase();
-        if (!regNorm.includes(prefixNorm) && !prefixNorm.includes(regNorm)) {
-          return list;
-        }
-        const exists = list.some(
-          (item) =>
-            (item.registrationNumber || '').replace(/\s+/g, '').toLowerCase() === regNorm
-        );
-        if (!exists) {
+        for (const row of rows) {
+          if (!this.isOnHoldStatusFromApi(row)) {
+            continue;
+          }
+
+          const reg = (row.registrationNumber ?? row.RegistrationNumber ?? '').toString().trim();
+          if (!reg) {
+            continue;
+          }
+
+          const regNorm = reg.replace(/\s+/g, '').toLowerCase();
+          if (!regNorm.includes(prefixNorm)) {
+            continue;
+          }
+
+          const exists = list.some(
+            (item) =>
+              (item.registrationNumber || '').replace(/\s+/g, '').toLowerCase() === regNorm
+          );
+          if (exists) {
+            continue;
+          }
+
           const entry = new InventoryDropDown({
-            inventoryID: data.inventoryID ?? data.InventoryID,
+            inventoryID: Number(row.inventoryID ?? row.InventoryID ?? 0),
             registrationNumber: reg,
           });
           (entry as any).isOnHold = true;
           list.push(entry);
         }
+
         return list;
       }),
       catchError(() => of(baseList || []))
     );
+  }
+
+  private parseHoldSearchRows(data: unknown): Record<string, unknown>[] {
+    if (data === null || data === undefined) {
+      return [];
+    }
+
+    const rows = Array.isArray(data) ? data : [data];
+    return rows.filter((row) => row && typeof row === 'object') as Record<string, unknown>[];
   }
 
   onKeyupDriverDropDown(event?: any) {
@@ -1901,6 +1982,7 @@ export class CarAndDriverAllotmentComponent implements OnInit {
             this.enrichGridRow(element);
           });
           this.attachDriverAvailability(this.driverInventoryAssociationDataSource);
+          this.hydrateOnHoldDateTimeForGridRows();
           this.unassociatedTotalData = data.totalRecords;
           this.markPerf('allotment_grid_loaded');
           if (this.isSearchClicked && searchedReg) {

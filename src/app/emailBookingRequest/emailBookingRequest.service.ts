@@ -58,7 +58,8 @@ export class EmailBookingRequestService {
     fromDate: string | null,
     toDate: string | null,
     ticketId: string | null,
-    pageNumber: number
+    pageNumber: number,
+    ticketStatus: string | null
   ): Observable<KaptureTicketGridRow[]> {
     let params = new HttpParams().set('pageNumber', String(pageNumber || 1));
     if (fromDate) {
@@ -69,6 +70,9 @@ export class EmailBookingRequestService {
     }
     if (ticketId) {
       params = params.set('ticketId', ticketId);
+    }
+    if (ticketStatus) {
+      params = params.set('ticketStatus', ticketStatus);
     }
     return this.http.get<any[]>(this.apiBase + '/kaptureTickets', { params }).pipe(
       map((rows) => (rows || []).map((row) => this.normalizeKapture(row)))
@@ -227,7 +231,11 @@ export class EmailBookingRequestService {
       customerEmail: row?.customerEmail ?? row?.CustomerEmail,
       ticketCreatedOn: row?.ticketCreatedOn ?? row?.TicketCreatedOn,
       ticketStatus: row?.ticketStatus ?? row?.TicketStatus,
-      createdOn: row?.createdOn ?? row?.CreatedOn
+      createdOn: row?.createdOn ?? row?.CreatedOn,
+      configureDisabled: !!(row?.configureDisabled ?? row?.ConfigureDisabled),
+      recordCount: Number(row?.recordCount ?? row?.RecordCount ?? 0),
+      priorityLevel: Number(row?.priorityLevel ?? row?.PriorityLevel ?? 0) || undefined,
+      priorityLabel: row?.priorityLabel ?? row?.PriorityLabel
     };
   }
 }

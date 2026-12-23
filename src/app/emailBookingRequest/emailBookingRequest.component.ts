@@ -17,6 +17,7 @@ export class EmailBookingRequestComponent implements OnInit, OnDestroy {
   fromDateCtrl = new FormControl();
   toDateCtrl = new FormControl();
   trnCtrl = new FormControl('');
+  ticketStatusCtrl = new FormControl('Pending');
   rows: KaptureTicketGridRow[] = [];
   pageNumber = 1;
   readonly pageSize = 50;
@@ -88,7 +89,8 @@ export class EmailBookingRequestComponent implements OnInit, OnDestroy {
         this.formatDate(this.fromDateCtrl.value),
         this.formatDate(this.toDateCtrl.value),
         String(this.trnCtrl.value || '').trim() || null,
-        this.pageNumber
+        this.pageNumber,
+        String(this.ticketStatusCtrl.value || 'Pending')
       )
       .subscribe(
         (data) => {
@@ -133,9 +135,17 @@ export class EmailBookingRequestComponent implements OnInit, OnDestroy {
     );
   }
 
+  configureDisabled(row: KaptureTicketGridRow): boolean {
+    if (row?.configureDisabled) {
+      return true;
+    }
+    const status = String(row?.ticketStatus || '').trim().toLowerCase();
+    return status === 'complete' || status === 'c' || status === 'complete/c';
+  }
+
   openConfiguration(row: KaptureTicketGridRow): void {
     const ticketId = Number(row?.kaptureTicketId || 0);
-    if (!ticketId || this.claiming) {
+    if (!ticketId || this.claiming || this.configureDisabled(row)) {
       return;
     }
     this.claiming = true;

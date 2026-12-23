@@ -6,6 +6,20 @@ export interface KaptureTicketGridRow {
   ticketCreatedOn?: string;
   ticketStatus?: string;
   createdOn?: string;
+  configureDisabled?: boolean;
+  recordCount?: number;
+  priorityLevel?: number;
+  priorityLabel?: string;
+}
+
+export interface KaptureTicketEmailView {
+  kaptureTicketId?: number;
+  ticketId?: string;
+  emailSubject?: string;
+  emailBodyHtml?: string;
+  emailBodyText?: string;
+  customerEmail?: string;
+  emailDate?: string;
 }
 
 export interface EmailBookingRequestListItem {
@@ -228,4 +242,6 @@ export interface EmailBookingRequestDetail {
   learnedCustomerId?: number;
   correspondence?: EmailBookingCorrespondenceItem[];
   attachments?: EmailBookingAttachmentItem[];
+  requestNumber?: string;
+  kaptureEmails?: KaptureTicketEmailView[];
 }

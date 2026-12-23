@@ -19,7 +19,8 @@
             <h2>Ticket details</h2>
           </div>
           <div class="body">
-            <p class="m-b-20">Ticket open date is set when you save. Assigned by stays empty until a Lead assigns the ticket.</p>
+            <p class="m-b-20" *ngIf="!isDeveloper">Ticket open date is set when you save. Assigned by stays empty until a Lead assigns the ticket.</p>
+            <p class="m-b-20" *ngIf="isDeveloper">Ticket open date is set when you save. Choose an Eco Admin to assign this ticket.</p>
 
             <div class="alert alert-info" *ngIf="loaded && applications.length === 0">
               Application data is created in <strong>Ticketing → Ticket Masters</strong>.
@@ -33,9 +34,8 @@
               <div class="col-xl-3 col-lg-3 col-md-6 col-sm-12 mb-2">
                 <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
                   <mat-label>Type</mat-label>
-                  <mat-select [(ngModel)]="form.ticketType">
-                    <mat-option value="Bug">Bug</mat-option>
-                    <mat-option value="New Feature">New Feature</mat-option>
+                  <mat-select [(ngModel)]="form.ticketType" (ngModelChange)="onTypeChange()">
+                    <mat-option *ngFor="let type of types" [value]="type.typeName">{{ type.typeName }}</mat-option>
                   </mat-select>
                 </mat-form-field>
               </div>
@@ -43,7 +43,7 @@
                 <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
                   <mat-label>Priority</mat-label>
                   <mat-select [(ngModel)]="form.priorityName">
-                    <mat-option value="Highest - 1">Highest - 1</mat-option>
+                    <mat-option value="Highest - 1" *ngIf="form.ticketType === 'Bug'">Highest - 1</mat-option>
                     <mat-option value="Medium">Medium</mat-option>
                     <mat-option value="Low">Low</mat-option>
                   </mat-select>
@@ -56,6 +56,22 @@
                     <mat-option *ngFor="let app of applications" [value]="app.ticketApplicationID">{{ app.applicationName }}</mat-option>
                   </mat-select>
                 </mat-form-field>
+              </div>
+              <div class="col-xl-3 col-lg-3 col-md-6 col-sm-12 mb-2" *ngIf="isDeveloper">
+                <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
+                  <mat-label>Assign to Eco Admin</mat-label>
+                  <mat-select [(ngModel)]="form.assigneeEmployeeID" required>
+                    <mat-option *ngFor="let person of ecoAdmins" [value]="person.employeeID">{{ person.name }}</mat-option>
+                  </mat-select>
+                </mat-form-field>
+              </div>
+            </div>
+
+            <div class="alert alert-info" *ngIf="loaded && isDeveloper && ecoAdmins.length === 0">
+              Eco Admin names are created in <strong>Ticketing → Ticket Masters</strong>.
+              Add an Eco Admin there, then come back to this form.
+              <div class="m-t-10" *ngIf="canMasters">
+                <a mat-raised-button color="primary" routerLink="/ticketMasters">Open Ticket Masters</a>
               </div>
             </div>
 

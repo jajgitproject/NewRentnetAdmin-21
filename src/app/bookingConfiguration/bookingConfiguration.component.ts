@@ -2203,6 +2203,48 @@ OnDropOffGeoLocationClick(option:any)
     return this.dataSource?.dropOffAddressDetails ?? '';
   }
 
+  showPickupAirportTravelFields(): boolean {
+    if (this.isAirportDepartureBooking()) {
+      return false;
+    }
+    return this.isAirportArrivalBooking() || this.hasAirportTravelFieldValues();
+  }
+
+  showDropoffAirportTravelFields(): boolean {
+    return this.isAirportDepartureBooking();
+  }
+
+  private isAirportArrivalBooking(): boolean {
+    return this.matchesAirportTravelType(['airportarrival', 'airport pickup', 'from-airport', 'airportpickup']);
+  }
+
+  private isAirportDepartureBooking(): boolean {
+    return this.matchesAirportTravelType(['airportdeparture', 'airport drop', 'to-airport', 'airportdrop']);
+  }
+
+  private matchesAirportTravelType(tokens: string[]): boolean {
+    const values = [
+      this.customerDetails?.packageType,
+      this.customerDetails?.package,
+      this.packageVehcileDetailsList?.packageType,
+      this.packageVehcileDetailsList?.package,
+    ];
+    return values.some(value => {
+      const text = (value || '').toString().trim().toLowerCase().replace(/\s+/g, ' ');
+      if (!text) {
+        return false;
+      }
+      const compact = text.replace(/\s+/g, '');
+      return tokens.some(token => text.includes(token) || compact.includes(token.replace(/\s+/g, '')));
+    });
+  }
+
+  private hasAirportTravelFieldValues(): boolean {
+    return this.hasDisplayValue(this.getIntegrationFieldValue('AirportCode'))
+      || this.hasDisplayValue(this.getIntegrationFieldValue('AirLineCode'))
+      || this.hasDisplayValue(this.getIntegrationFieldValue('FlightDetails'));
+  }
+
   get pickupCityName(): string {
     const pickupStop = this.stopDetailsList?.find(
       stop => this.isPickupIntegrationStopType(stop.integrationRequestStopType)
@@ -2269,7 +2311,9 @@ OnDropOffGeoLocationClick(option:any)
       this.customerDetails?.entityName,
       this.customerDetails?.gstin,
       this.customerDetails?.location,
-      this.getIntegrationFieldValue('FlightDetails') || this.customerDetails?.specialRequest,
+      this.getIntegrationFieldValue('AirportCode'),
+      this.getIntegrationFieldValue('AirLineCode'),
+      this.getIntegrationFieldValue('FlightDetails'),
       this.getIntegrationFieldValue('travelRequestNo'),
       this.getIntegrationFieldValue('Comments') || this.customerDetails?.specialRequest,
       this.getIntegrationFieldValue('legNo'),

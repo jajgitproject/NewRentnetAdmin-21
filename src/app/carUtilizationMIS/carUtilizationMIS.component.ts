@@ -43,6 +43,8 @@ export class CarUtilizationMISComponent implements OnInit, OnDestroy {
   customerOptions: any[] = [];
   dutySlipIds = '';
   reservationIds = '';
+  ownedSupplied = 'Owned';
+  readonly ownedSuppliedOptions = ['Owned', 'Supplier', 'All'];
   readonly maxPickupDateRangeDays = 15;
 
   carRecords: CarUtilizationReportCarRow[] = [];
@@ -320,6 +322,7 @@ export class CarUtilizationMISComponent implements OnInit, OnDestroy {
     this.customerOptions = [];
     this.dutySlipIds = '';
     this.reservationIds = '';
+    this.ownedSupplied = 'Owned';
     this.carRecords = [];
     this.reportDates = [];
     this.dataSource = [];
@@ -413,6 +416,7 @@ export class CarUtilizationMISComponent implements OnInit, OnDestroy {
       customerName: this.extractCustomerName(this.customerNameControl.value),
       dutySlipIds: this.normalizeOptionalText(this.dutySlipIds),
       reservationIds: this.normalizeOptionalText(this.reservationIds),
+      ownedSupplied: this.ownedSupplied || 'Owned',
       pageNumber: this.pageNumber
     };
   }

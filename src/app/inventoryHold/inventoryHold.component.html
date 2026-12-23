@@ -28,7 +28,15 @@
                             <mat-form-field class="inventory-hold-search-field" appearance="outline" floatLabel="always">
                                 <mat-label>Registration Number</mat-label>
                                 <input matInput class="uppercase-input" [formControl]="registrationNumberControl"
-                                    (keyup.enter)="searchVehicle()" autocomplete="off" />
+                                    [matAutocomplete]="vehicleAutocomplete" (keyup.enter)="searchVehicle()"
+                                    autocomplete="off" />
+                                <mat-autocomplete #vehicleAutocomplete="matAutocomplete"
+                                    [displayWith]="displayRegistration.bind(this)"
+                                    (optionSelected)="onVehicleOptionSelected($event.option.value)">
+                                    <mat-option *ngFor="let option of vehicleOptions" [value]="option">
+                                        {{ option.registrationNumber | uppercase }}
+                                    </mat-option>
+                                </mat-autocomplete>
                             </mat-form-field>
                             <button mat-raised-button color="primary" type="button" (click)="searchVehicle()"
                                 [disabled]="searchLoading">
@@ -67,7 +75,7 @@
                                 <div><strong>On Hold Reason</strong><span>{{ vehicle.onHoldReason || '—' }}</span></div>
                                 <div><strong>Remark</strong><span>{{ vehicle.onHoldReasonRemark || '—' }}</span></div>
                                 <div><strong>On Hold By</strong><span>{{ vehicle.onHoldByName || '—' }}</span></div>
-                                <div><strong>On Hold Date</strong><span>{{ vehicle.onHoldDate || '—' }}</span></div>
+                                <div><strong>On Hold Date</strong><span>{{ formatOnHoldDateTime(vehicle) }}</span></div>
                             </div>
                         </div>
                     </div>

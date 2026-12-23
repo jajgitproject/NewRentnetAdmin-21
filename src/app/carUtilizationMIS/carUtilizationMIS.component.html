@@ -124,6 +124,24 @@
 
         </mat-form-field>
 
+
+
+        <mat-form-field class="br-field" appearance="outline" subscriptSizing="dynamic">
+
+          <mat-label>Owned / Supplier</mat-label>
+
+          <mat-select [(ngModel)]="ownedSupplied">
+
+            <mat-option *ngFor="let option of ownedSuppliedOptions" [value]="option">
+
+              {{ option }}
+
+            </mat-option>
+
+          </mat-select>
+
+        </mat-form-field>
+
       </div>
 
 

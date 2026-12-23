@@ -88,6 +88,18 @@
                   <div class="bc-label">Landmark</div>
                   <div class="bc-value">{{ displayOrDash(getPassengerPickupLandmark(passenger)) }}</div>
                 </div>
+                <div class="bc-passenger-row" *ngIf="showPickupAirportTravelFields() && hasDisplayValue(getIntegrationFieldValue('AirportCode'))">
+                  <div class="bc-label">Airport</div>
+                  <div class="bc-value">{{ displayOrDash(getIntegrationFieldValue('AirportCode')) }}</div>
+                </div>
+                <div class="bc-passenger-row" *ngIf="showPickupAirportTravelFields() && hasDisplayValue(getIntegrationFieldValue('AirLineCode'))">
+                  <div class="bc-label">Airline</div>
+                  <div class="bc-value">{{ displayOrDash(getIntegrationFieldValue('AirLineCode')) }}</div>
+                </div>
+                <div class="bc-passenger-row" *ngIf="showPickupAirportTravelFields() && hasDisplayValue(getIntegrationFieldValue('FlightDetails'))">
+                  <div class="bc-label">Flight No.</div>
+                  <div class="bc-value">{{ displayOrDash(getIntegrationFieldValue('FlightDetails')) }}</div>
+                </div>
         </div>      
               <div class="bc-passenger-trip-col">
                 <div class="bc-passenger-trip-heading">Drop Off</div>
@@ -106,6 +118,18 @@
                 <div class="bc-passenger-row">
                   <div class="bc-label">Landmark</div>
                   <div class="bc-value">{{ displayOrDash(getPassengerDropoffLandmark(passenger)) }}</div>
+                </div>
+                <div class="bc-passenger-row" *ngIf="showDropoffAirportTravelFields() && hasDisplayValue(getIntegrationFieldValue('AirportCode'))">
+                  <div class="bc-label">Airport</div>
+                  <div class="bc-value">{{ displayOrDash(getIntegrationFieldValue('AirportCode')) }}</div>
+                </div>
+                <div class="bc-passenger-row" *ngIf="showDropoffAirportTravelFields() && hasDisplayValue(getIntegrationFieldValue('AirLineCode'))">
+                  <div class="bc-label">Airline</div>
+                  <div class="bc-value">{{ displayOrDash(getIntegrationFieldValue('AirLineCode')) }}</div>
+                </div>
+                <div class="bc-passenger-row" *ngIf="showDropoffAirportTravelFields() && hasDisplayValue(getIntegrationFieldValue('FlightDetails'))">
+                  <div class="bc-label">Flight No.</div>
+                  <div class="bc-value">{{ displayOrDash(getIntegrationFieldValue('FlightDetails')) }}</div>
                 </div>
               </div>
             </div>
@@ -152,9 +176,17 @@
                 <span class="bc-label">Location</span>
                 <span class="bc-value">{{ displayOrDash(customerDetails?.location) }}</span>
               </div>
-              <div class="bc-additional-row" *ngIf="hasDisplayValue(getIntegrationFieldValue('FlightDetails') || customerDetails?.specialRequest)">
+              <div class="bc-additional-row" *ngIf="hasDisplayValue(getIntegrationFieldValue('AirportCode'))">
+                <span class="bc-label">Airport</span>
+                <span class="bc-value">{{ displayOrDash(getIntegrationFieldValue('AirportCode')) }}</span>
+              </div>
+              <div class="bc-additional-row" *ngIf="hasDisplayValue(getIntegrationFieldValue('AirLineCode'))">
+                <span class="bc-label">Airline</span>
+                <span class="bc-value">{{ displayOrDash(getIntegrationFieldValue('AirLineCode')) }}</span>
+              </div>
+              <div class="bc-additional-row" *ngIf="hasDisplayValue(getIntegrationFieldValue('FlightDetails'))">
                 <span class="bc-label">Flight No.</span>
-                <span class="bc-value">{{ displayOrDash(getIntegrationFieldValue('FlightDetails') || customerDetails?.specialRequest) }}</span>
+                <span class="bc-value">{{ displayOrDash(getIntegrationFieldValue('FlightDetails')) }}</span>
               </div>
               <div class="bc-additional-row" *ngIf="hasDisplayValue(getIntegrationFieldValue('travelRequestNo'))">
                 <span class="bc-label">Ticket No.</span>
