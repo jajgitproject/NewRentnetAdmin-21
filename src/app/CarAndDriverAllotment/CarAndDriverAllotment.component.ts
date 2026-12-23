@@ -1981,11 +1981,8 @@ export class CarAndDriverAllotmentComponent implements OnInit {
           this.driverInventoryAssociationDataSource?.forEach(element => {
             this.enrichGridRow(element);
           });
-<<<<<<< Updated upstream
           this.attachDriverAvailability(this.driverInventoryAssociationDataSource);
-=======
           this.hydrateOnHoldDateTimeForGridRows();
->>>>>>> Stashed changes
           this.unassociatedTotalData = data.totalRecords;
           this.markPerf('allotment_grid_loaded');
           if (this.isSearchClicked && searchedReg) {
