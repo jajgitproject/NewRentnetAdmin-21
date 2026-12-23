@@ -48,7 +48,8 @@ export class TicketService {
       employeeID: this.employeeId(),
       ticketApplicationIDs: (body.ticketApplicationIDs || [])
         .map((id) => Number(id))
-        .filter((id) => id > 0)
+        .filter((id) => id > 0),
+      assigneeEmployeeID: Number(body.assigneeEmployeeID || 0)
     }));
   }
 
@@ -93,12 +94,20 @@ export class TicketService {
     return this.shape(this.http.post(this.API_URL + '/application', { name, employeeID: this.employeeId() }));
   }
 
+  saveType(name: string): Observable<any> {
+    return this.shape(this.http.post(this.API_URL + '/type', { name, employeeID: this.employeeId() }));
+  }
+
   saveDeveloper(name: string): Observable<any> {
     return this.shape(this.http.post(this.API_URL + '/developer', { name, employeeID: this.employeeId() }));
   }
 
   saveLead(name: string): Observable<any> {
     return this.shape(this.http.post(this.API_URL + '/lead', { name, employeeID: this.employeeId() }));
+  }
+
+  saveEcoAdmin(name: string): Observable<any> {
+    return this.shape(this.http.post(this.API_URL + '/ecoAdmin', { name, employeeID: this.employeeId() }));
   }
 
   saveTarget(priorityName: string, resolutionMinutes: number): Observable<any> {

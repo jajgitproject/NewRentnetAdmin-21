@@ -10,12 +10,16 @@ import { TicketService } from './ticket.service';
 })
 export class TicketMastersComponent implements OnInit {
   applications: any[] = [];
+  types: any[] = [];
   developers: any[] = [];
   leads: any[] = [];
+  ecoAdmins: any[] = [];
   targets: any[] = [];
   applicationName = '';
+  typeName = '';
   developerName = '';
   leadName = '';
+  ecoAdminName = '';
 
   constructor(private tickets: TicketService, private snack: MatSnackBar) {}
 
@@ -31,8 +35,10 @@ export class TicketMastersComponent implements OnInit {
           return;
         }
         this.applications = data?.applications || [];
+        this.types = data?.types || [];
         this.developers = data?.developers || [];
         this.leads = data?.leads || [];
+        this.ecoAdmins = data?.ecoAdmins || [];
         this.targets = data?.targets || [];
       },
       (error) => this.snack.open(this.tickets.errorMessage(error), 'Close', { duration: 4000 })
@@ -43,6 +49,16 @@ export class TicketMastersComponent implements OnInit {
     this.tickets.saveApplication(this.applicationName).subscribe(
       () => {
         this.applicationName = '';
+        this.load();
+      },
+      (error) => this.snack.open(this.tickets.errorMessage(error), 'Close', { duration: 4000 })
+    );
+  }
+
+  saveType(): void {
+    this.tickets.saveType(this.typeName).subscribe(
+      () => {
+        this.typeName = '';
         this.load();
       },
       (error) => this.snack.open(this.tickets.errorMessage(error), 'Close', { duration: 4000 })
@@ -63,6 +79,16 @@ export class TicketMastersComponent implements OnInit {
     this.tickets.saveLead(this.leadName).subscribe(
       () => {
         this.leadName = '';
+        this.load();
+      },
+      (error) => this.snack.open(this.tickets.errorMessage(error), 'Close', { duration: 4000 })
+    );
+  }
+
+  saveEcoAdmin(): void {
+    this.tickets.saveEcoAdmin(this.ecoAdminName).subscribe(
+      () => {
+        this.ecoAdminName = '';
         this.load();
       },
       (error) => this.snack.open(this.tickets.errorMessage(error), 'Close', { duration: 4000 })

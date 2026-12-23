@@ -11,8 +11,11 @@ import { TicketService } from './ticket.service';
 })
 export class TicketRaiseComponent implements OnInit {
   applications: any[] = [];
+  types: any[] = [];
+  ecoAdmins: any[] = [];
   loaded = false;
   canMasters = false;
+  isDeveloper = false;
   form: any = {
     ticketType: 'Bug',
     ticketApplicationIDs: [],
@@ -20,7 +23,8 @@ export class TicketRaiseComponent implements OnInit {
     description: '',
     priorityName: 'Highest - 1',
     startDate: null,
-    estimatedHours: ''
+    estimatedHours: '',
+    assigneeEmployeeID: ''
   };
   endDateDisplay: Date | null = null;
 
@@ -29,10 +33,18 @@ export class TicketRaiseComponent implements OnInit {
   ngOnInit(): void {
     this.tickets.context().subscribe((actor) => {
       this.canMasters = !!(actor && actor.canMasters);
+      const role = String(actor?.role || '');
+      this.isDeveloper = role === 'Developer' || role === 'Junior Developer';
     });
     this.tickets.masters().subscribe(
       (data) => {
         this.applications = (data?.applications || []).filter((item) => this.tickets.isActive(item));
+        this.types = (data?.types || []).filter((item) => this.tickets.isActive(item));
+        this.ecoAdmins = data?.ecoAdmins || [];
+        if (!this.types.some((item) => item.typeName === this.form.ticketType)) {
+          this.form.ticketType = this.types[0]?.typeName || '';
+        }
+        this.onTypeChange();
         this.loaded = true;
       },
       (error) => {
@@ -40,6 +52,12 @@ export class TicketRaiseComponent implements OnInit {
         this.snack.open(this.tickets.errorMessage(error), 'Close', { duration: 4000 });
       }
     );
+  }
+
+  onTypeChange(): void {
+    if (this.form.ticketType !== 'Bug' && this.form.priorityName === 'Highest - 1') {
+      this.form.priorityName = 'Medium';
+    }
   }
 
   recalcEnd(): void {
@@ -61,6 +79,14 @@ export class TicketRaiseComponent implements OnInit {
       this.snack.open('Choose at least one application.', 'Close', { duration: 4000 });
       return;
     }
+    if (!this.form.ticketType) {
+      this.snack.open('Choose a ticket type.', 'Close', { duration: 4000 });
+      return;
+    }
+    if (this.isDeveloper && !Number(this.form.assigneeEmployeeID)) {
+      this.snack.open('Choose an Eco Admin.', 'Close', { duration: 4000 });
+      return;
+    }
     const body = { ...this.form, ticketApplicationIDs: applicationIds };
     if (body.startDate || body.estimatedHours) {
       if (!body.startDate || !body.estimatedHours || Number(body.estimatedHours) <= 0) {
@@ -75,9 +101,14 @@ export class TicketRaiseComponent implements OnInit {
       delete body.startDate;
       delete body.estimatedHours;
     }
+    if (!this.isDeveloper) {
+      delete body.assigneeEmployeeID;
+    } else {
+      body.assigneeEmployeeID = Number(body.assigneeEmployeeID);
+    }
     this.tickets.create(body).subscribe(
       (result) => {
-        this.snack.open(result.ticketNo + ' created.', 'Close', { duration: 3000 });
+        this.snack.open(result.message || (result.ticketNo + ' created.'), 'Close', { duration: 3000 });
         this.router.navigate(['/ticket', result.ticketID]);
       },
       (error) => this.snack.open(this.tickets.errorMessage(error), 'Close', { duration: 4000 })

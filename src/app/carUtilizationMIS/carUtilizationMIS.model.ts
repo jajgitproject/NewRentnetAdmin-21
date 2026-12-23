@@ -6,6 +6,7 @@ export class CarUtilizationReportSearchCriteria {
   customerName: string;
   dutySlipIds: string;
   reservationIds: string;
+  ownedSupplied: string;
   pageNumber: number;
 }
 

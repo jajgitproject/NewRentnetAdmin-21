@@ -50,9 +50,8 @@
                 <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
                   <mat-label>Type</mat-label>
                   <mat-select [(ngModel)]="filters.ticketType">
-                    <mat-option value="">Bug and New Feature</mat-option>
-                    <mat-option value="Bug">Bug</mat-option>
-                    <mat-option value="New Feature">New Feature</mat-option>
+                    <mat-option value="">All types</mat-option>
+                    <mat-option *ngFor="let type of types" [value]="type.typeName">{{ type.typeName }}</mat-option>
                   </mat-select>
                 </mat-form-field>
               </div>

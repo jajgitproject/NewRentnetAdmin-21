@@ -33,6 +33,7 @@ export class CarUtilizationMISService {
       customerName: criteria.customerName || '',
       dutySlipIds: criteria.dutySlipIds || '',
       reservationIds: criteria.reservationIds || '',
+      ownedSupplied: criteria.ownedSupplied || 'Owned',
       pageNumber: 0
     };
   }

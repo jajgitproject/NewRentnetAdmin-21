@@ -14,6 +14,7 @@ export class TicketListComponent implements OnInit {
   rows: any[] = [];
   pagedRows: any[] = [];
   applications: any[] = [];
+  types: any[] = [];
   assigneeUsers: any[] = [];
   selectedIds: number[] = [];
   showBulkAssign = false;
@@ -47,7 +48,10 @@ export class TicketListComponent implements OnInit {
       (error) => this.snack.open(this.tickets.errorMessage(error), 'Close', { duration: 4000 })
     );
     this.tickets.masters().subscribe(
-      (data) => (this.applications = (data?.applications || []).filter((item) => this.tickets.isActive(item))),
+      (data) => {
+        this.applications = (data?.applications || []).filter((item) => this.tickets.isActive(item));
+        this.types = (data?.types || []).filter((item) => this.tickets.isActive(item));
+      },
       (error) => this.snack.open(this.tickets.errorMessage(error), 'Close', { duration: 4000 })
     );
     this.tickets.assigneeUsers().subscribe(

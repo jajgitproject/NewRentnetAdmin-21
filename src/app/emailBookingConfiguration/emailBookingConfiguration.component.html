@@ -16,151 +16,43 @@
           <div class="bc-section">
             <div class="bc-summary-grid">
               <div class="bc-summary-item">
-                <span class="bc-label">Request No.</span>
-                <span class="bc-value">{{ displayOrDash(leftCapture.customerTravelRequestNumber || bookingId) }}</span>
-              </div>
-              <div class="bc-summary-item">
-                <span class="bc-label">Customer</span>
-                <span class="bc-value">{{ displayOrDash(leftCapture.customerName) }}</span>
-              </div>
-              <div class="bc-summary-item">
-                <span class="bc-label">City</span>
-                <span class="bc-value">{{ displayOrDash(leftCapture.pickupCity) }}</span>
-              </div>
-              <div class="bc-summary-item">
-                <span class="bc-label">Request Type</span>
-                <span class="bc-value">{{ displayOrDash(leftCapture.packageType || leftCapture.package) }}</span>
-              </div>
-              <div class="bc-summary-item">
-                <span class="bc-label">Car Type (Requested)</span>
-                <span class="bc-value">{{ displayOrDash(leftCapture.vehicle || leftCapture.vehicleCategory) }}</span>
-              </div>
-              <div class="bc-summary-item">
-                <span class="bc-label">Package (Requested)</span>
-                <span class="bc-value">{{ displayOrDash(leftCapture.package) }}</span>
-              </div>
-              <div class="bc-summary-item">
-                <span class="bc-label">Total Passengers</span>
-                <span class="bc-value">{{ passengerCount }}</span>
-              </div>
-              <div class="bc-summary-item">
-                <span class="bc-label">Received On</span>
-                <span class="bc-value">{{ receivedOnDisplay }}</span>
-              </div>
-              <div class="bc-summary-item" *ngIf="hasDisplayValue(leftCapture.paymentMode)">
-                <span class="bc-label">Mode of Payment</span>
-                <span class="bc-value">{{ displayOrDash(leftCapture.paymentMode) }}</span>
+                <span class="bc-label">Request number</span>
+                <span class="bc-value">{{ displayOrDash(requestNumber) }}</span>
               </div>
             </div>
           </div>
 
           <div class="bc-section">
-            <h3 class="bc-section-title">Passenger Details</h3>
-            <div class="bc-passenger-card">
-              <h4 class="bc-passenger-title">{{ displayOrDash(leftCapture.passengerName || leftCapture.bookerName) }}</h4>
-              <div class="bc-passenger-trip-grid">
-                <div class="bc-passenger-trip-col">
-                  <div class="bc-passenger-trip-heading">Pickup</div>
-                  <div class="bc-passenger-row">
-                    <div class="bc-label">Date &amp; Time</div>
-                    <div class="bc-value">{{ formatDateTime(leftCapture.pickupDate, leftCapture.pickupTime) }}</div>
-                  </div>
-                  <div class="bc-passenger-row">
-                    <div class="bc-label">Address</div>
-                    <div class="bc-value">{{ displayOrDash(leftCapture.pickupAddress) }}</div>
-                  </div>
-                  <div class="bc-passenger-row">
-                    <div class="bc-label">Landmark</div>
-                    <div class="bc-value">{{ displayOrDash(leftCapture.pickupCity) }}</div>
-                  </div>
-                </div>
-                <div class="bc-passenger-trip-col">
-                  <div class="bc-passenger-trip-heading">Drop Off</div>
-                  <div class="bc-passenger-row">
-                    <div class="bc-label">Date &amp; Time</div>
-                    <div class="bc-value">{{ formatDateTime(leftCapture.dropoffDate, leftCapture.dropoffTime) }}</div>
-                  </div>
-                  <div class="bc-passenger-row">
-                    <div class="bc-label">Address</div>
-                    <div class="bc-value">{{ displayOrDash(leftCapture.dropoffAddress) }}</div>
-                  </div>
-                  <div class="bc-passenger-row">
-                    <div class="bc-label">Landmark</div>
-                    <div class="bc-value">{{ displayOrDash(leftCapture.dropoffCity) }}</div>
-                  </div>
-                </div>
-              </div>
+            <h3 class="bc-section-title">Email Date</h3>
+            <div class="bc-additional-row" *ngFor="let item of kaptureEmails; let i = index">
+              <span class="bc-label">{{ i + 1 }}.</span>
+              <span class="bc-value">{{ formatKaptureDate(item.emailDate) }}</span>
             </div>
           </div>
 
-          <div class="bc-section" *ngIf="hasAnyAdditionalInfo">
-            <h3 class="bc-section-title">Additional Information</h3>
-            <div class="bc-additional-grid">
-              <div class="bc-additional-col">
-                <div class="bc-additional-row" *ngIf="hasDisplayValue(detail?.subject)">
-                  <span class="bc-label">Subject</span>
-                  <span class="bc-value">{{ displayOrDash(detail?.subject) }}</span>
-                </div>
-                <div class="bc-additional-row" *ngIf="hasDisplayValue(detail?.receivedUtc)">
-                  <span class="bc-label">Email date</span>
-                  <span class="bc-value">{{ formatReceivedUtc(detail?.receivedUtc) }}</span>
-                </div>
-                <div class="bc-additional-row" *ngIf="hasDisplayValue(detail?.fromAddress)">
-                  <span class="bc-label">From</span>
-                  <span class="bc-value">{{ displayOrDash(detail?.fromAddress) }}</span>
-                </div>
-                <div class="bc-additional-row" *ngIf="hasDisplayValue(leftCapture.bookerName)">
-                  <span class="bc-label">Booker</span>
-                  <span class="bc-value">{{ displayOrDash(leftCapture.bookerName) }}</span>
-                </div>
-                <div class="bc-additional-row" *ngIf="hasDisplayValue(leftCapture.bookerMobile || leftCapture.passengerMobile)">
-                  <span class="bc-label">Mobile</span>
-                  <span class="bc-value">{{ displayOrDash(leftCapture.bookerMobile || leftCapture.passengerMobile) }}</span>
-                </div>
-              </div>
-              <div class="bc-additional-col">
-                <div class="bc-additional-row" *ngIf="hasDisplayValue(leftCapture.ticketNumber)">
-                  <span class="bc-label">Ticket No.</span>
-                  <span class="bc-value">{{ displayOrDash(leftCapture.ticketNumber) }}</span>
-                </div>
-                <div class="bc-additional-row" *ngIf="hasDisplayValue(detail?.request?.requestStatus)">
-                  <span class="bc-label">Status</span>
-                  <span class="bc-value">{{ displayOrDash(detail?.request?.requestStatus) }}</span>
-                </div>
-                <div class="bc-additional-row" *ngIf="detail?.matchedHistoricalReservationId">
-                  <span class="bc-label">Old Reservation</span>
-                  <span class="bc-value">{{ detail.matchedHistoricalReservationId }}</span>
-                </div>
-                <div class="bc-additional-row" *ngIf="hasDisplayValue(leftCapture.specialRequest)">
-                  <span class="bc-label">Special Instructions</span>
-                  <span class="bc-value">{{ displayOrDash(leftCapture.specialRequest) }}</span>
-                </div>
-              </div>
+          <div class="bc-section">
+            <h3 class="bc-section-title">Sender</h3>
+            <div class="bc-additional-row" *ngFor="let item of kaptureEmails; let i = index">
+              <span class="bc-label">{{ i + 1 }}.</span>
+              <span class="bc-value">{{ displayOrDash(item.customerEmail) }}</span>
             </div>
           </div>
 
-          <div class="bc-section bc-source-email" *ngIf="hasSourceEmail">
-            <div class="bc-source-email-head">
-              <h3 class="bc-section-title">Source email</h3>
-              <div class="bc-source-email-toggle" *ngIf="hasFormattedSourceEmail">
-                <button type="button" class="link-action" [class.bc-source-email-active]="sourceEmailView === 'formatted'"
-                  (click)="setSourceEmailView('formatted')">Formatted</button>
-                <span class="link-divider">|</span>
-                <button type="button" class="link-action" [class.bc-source-email-active]="sourceEmailView === 'plain'"
-                  (click)="setSourceEmailView('plain')">Plain</button>
-              </div>
+          <div class="bc-section">
+            <h3 class="bc-section-title">Subject</h3>
+            <div class="bc-additional-row" *ngFor="let item of kaptureEmails; let i = index">
+              <span class="bc-label">{{ i + 1 }}.</span>
+              <span class="bc-value">{{ displayOrDash(item.emailSubject) }}</span>
             </div>
-            <iframe *ngIf="hasFormattedSourceEmail && sourceEmailView === 'formatted'"
-              class="email-body email-body-html" sandbox
-              [attr.srcdoc]="sourceEmailSrcdoc" title="Source email"></iframe>
-            <pre *ngIf="(sourceEmailView === 'plain' || !hasFormattedSourceEmail) && sourceEmailPlain" class="email-body">{{ sourceEmailPlain }}</pre>
-            <div class="bc-attachments" *ngIf="sourceAttachments.length">
-              <div class="bc-attachments-title">Attachments</div>
-              <button type="button" class="link-action bc-attachment-link" *ngFor="let item of sourceAttachments"
-                (click)="downloadSourceAttachment(item)">
-                {{ item.fileName || 'attachment' }}
-                <span *ngIf="item.byteLength"> ({{ formatByteLength(item.byteLength) }})</span>
-              </button>
+          </div>
+
+          <div class="bc-section bc-source-email">
+            <h3 class="bc-section-title">Email body</h3>
+            <div *ngFor="let item of kaptureEmails; let i = index">
+              <div class="bc-label">{{ i + 1 }}.</div>
+              <iframe *ngIf="item.emailBodyHtml" class="email-body email-body-html" sandbox
+                [attr.srcdoc]="sourceDoc(item.emailBodyHtml)" title="Email body"></iframe>
+              <pre *ngIf="!item.emailBodyHtml" class="email-body">{{ displayOrDash(item.emailBodyText) }}</pre>
             </div>
           </div>
 

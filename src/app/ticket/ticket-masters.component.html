@@ -49,6 +49,39 @@
       <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
         <div class="card">
           <div class="header">
+            <h2>Type</h2>
+          </div>
+          <div class="body">
+            <p class="m-b-20">Create ticket type names here. Raise a Ticket and the ticket list read this list.</p>
+            <div class="row align-items-center">
+              <div class="col-xl-6 col-lg-6 col-md-8 col-sm-12 mb-2">
+                <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
+                  <mat-label>Type name</mat-label>
+                  <input matInput [(ngModel)]="typeName" />
+                </mat-form-field>
+              </div>
+              <div class="col-xl-3 col-lg-3 col-md-4 col-sm-12 mb-2">
+                <button mat-raised-button color="primary" type="button" (click)="saveType()">Add type</button>
+              </div>
+            </div>
+            <table class="table">
+              <thead>
+                <tr><th>Type</th></tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let row of types"><td>{{ row.typeName }}</td></tr>
+                <tr *ngIf="types.length === 0"><td>No type yet. Add the first name above.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
+        <div class="card">
+          <div class="header">
             <h2>Developer</h2>
           </div>
           <div class="body">
@@ -104,6 +137,39 @@
               <tbody>
                 <tr *ngFor="let row of leads"><td>{{ row.name }}</td></tr>
                 <tr *ngIf="leads.length === 0"><td>No lead yet. Add the first name above.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
+        <div class="card">
+          <div class="header">
+            <h2>Eco Admin</h2>
+          </div>
+          <div class="body">
+            <p class="m-b-20">Create Eco Admin names here. Developers assign new tickets to this list.</p>
+            <div class="row align-items-center">
+              <div class="col-xl-6 col-lg-6 col-md-8 col-sm-12 mb-2">
+                <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
+                  <mat-label>Eco Admin name</mat-label>
+                  <input matInput [(ngModel)]="ecoAdminName" />
+                </mat-form-field>
+              </div>
+              <div class="col-xl-3 col-lg-3 col-md-4 col-sm-12 mb-2">
+                <button mat-raised-button color="primary" type="button" (click)="saveEcoAdmin()">Add Eco Admin</button>
+              </div>
+            </div>
+            <table class="table">
+              <thead>
+                <tr><th>Eco Admin</th></tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let row of ecoAdmins"><td>{{ row.name }}</td></tr>
+                <tr *ngIf="ecoAdmins.length === 0"><td>No Eco Admin yet. Add the first name above.</td></tr>
               </tbody>
             </table>
           </div>
