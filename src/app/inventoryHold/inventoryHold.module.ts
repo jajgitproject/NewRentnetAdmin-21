@@ -13,6 +13,7 @@ import { InventoryHoldService } from './inventoryHold.service';
 import { InventoryHoldStatusDialogComponent } from './dialogs/status-dialog/status-dialog.component';
 import { InventoryHoldHistoryDialogComponent } from './dialogs/history-dialog/history-dialog.component';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatAutocompleteModule } from '@angular/material/autocomplete';
 
 @NgModule({
   declarations: [
@@ -32,6 +33,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
     MatSelectModule,
     MatSnackBarModule,
     MatProgressSpinnerModule,
+    MatAutocompleteModule,
   ],
   providers: [InventoryHoldService],
 })

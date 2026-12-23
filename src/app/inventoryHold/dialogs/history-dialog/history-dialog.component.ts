@@ -4,7 +4,11 @@ import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { of } from 'rxjs';
 import { catchError, finalize, timeout } from 'rxjs/operators';
 import { InventoryHoldService } from '../../inventoryHold.service';
-import { OnHoldHistoryItem } from '../../inventoryHold.model';
+import {
+  formatInventoryHoldDate,
+  formatInventoryHoldTime,
+  OnHoldHistoryItem,
+} from '../../inventoryHold.model';
 
 @Component({
   standalone: false,
@@ -78,49 +82,12 @@ export class InventoryHoldHistoryDialogComponent implements OnInit {
               onHoldReason: row.onHoldReason ?? row.OnHoldReason,
               onHoldReasonRemark: row.onHoldReasonRemark ?? row.OnHoldReasonRemark,
               onHoldByName: row.onHoldByName ?? row.OnHoldByName,
-              onHoldDate: this.formatDate(row.onHoldDate ?? row.OnHoldDate),
-              onHoldTime: this.formatTime(row.onHoldTime ?? row.OnHoldTime),
+              onHoldDate: formatInventoryHoldDate(row.onHoldDate ?? row.OnHoldDate),
+              onHoldTime: formatInventoryHoldTime(row.onHoldTime ?? row.OnHoldTime),
             })
         );
         this.cdr.detectChanges();
       });
-  }
-
-  private formatDate(value: any): string {
-    if (!value) {
-      return '';
-    }
-    if (typeof value === 'string' && value.includes('T')) {
-      return value.split('T')[0];
-    }
-    return String(value).split(' ')[0];
-  }
-
-  private formatTime(value: any): string {
-    if (value == null || value === '') {
-      return '';
-    }
-
-    if (typeof value === 'string') {
-      const trimmed = value.trim();
-      const withoutMs = trimmed.includes('.') ? trimmed.split('.')[0] : trimmed;
-      return withoutMs.length >= 8 ? withoutMs.substring(0, 8) : withoutMs;
-    }
-
-    if (typeof value === 'object') {
-      const hours = value.hours ?? value.Hours;
-      const minutes = value.minutes ?? value.Minutes;
-      const seconds = value.seconds ?? value.Seconds;
-      if (hours != null && minutes != null && seconds != null) {
-        return [hours, minutes, seconds]
-          .map((part) => String(part).padStart(2, '0'))
-          .join(':');
-      }
-    }
-
-    const text = String(value);
-    const withoutMs = text.includes('.') ? text.split('.')[0] : text;
-    return withoutMs.length >= 8 ? withoutMs.substring(0, 8) : withoutMs;
   }
 
   onClose(): void {
