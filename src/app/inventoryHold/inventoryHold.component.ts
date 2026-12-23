@@ -1,12 +1,22 @@
 // @ts-nocheck
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { FormControl } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { InventoryHoldService } from './inventoryHold.service';
-import { InventoryHoldVehicle } from './inventoryHold.model';
+import { formatInventoryHoldDateTime, InventoryHoldVehicle } from './inventoryHold.model';
 import { InventoryHoldStatusDialogComponent } from './dialogs/status-dialog/status-dialog.component';
 import { InventoryHoldHistoryDialogComponent } from './dialogs/history-dialog/history-dialog.component';
+import { Subject, of } from 'rxjs';
+import {
+  catchError,
+  debounceTime,
+  distinctUntilChanged,
+  finalize,
+  map,
+  switchMap,
+  takeUntil,
+} from 'rxjs/operators';
 
 @Component({
   standalone: false,
@@ -14,11 +24,17 @@ import { InventoryHoldHistoryDialogComponent } from './dialogs/history-dialog/hi
   templateUrl: './inventoryHold.component.html',
   styleUrls: ['./inventoryHold.component.sass'],
 })
-export class InventoryHoldComponent implements OnInit {
+export class InventoryHoldComponent implements OnInit, OnDestroy {
+  private static readonly MIN_REGISTRATION_SEARCH_LENGTH = 4;
+
   registrationNumberControl = new FormControl('');
   searchLoading = false;
   vehicle: InventoryHoldVehicle | null = null;
   searched = false;
+  vehicleOptions: InventoryHoldVehicle[] = [];
+  vehicleSearchLoading = false;
+
+  private readonly destroy$ = new Subject<void>();
 
   constructor(
     private inventoryHoldService: InventoryHoldService,
@@ -26,12 +42,38 @@ export class InventoryHoldComponent implements OnInit {
     private snackBar: MatSnackBar
   ) {}
 
-  ngOnInit(): void {}
+  ngOnInit(): void {
+    this.registrationNumberControl.valueChanges
+      .pipe(
+        debounceTime(300),
+        distinctUntilChanged(),
+        switchMap((value) => this.loadVehicleOptionsFromInput(value)),
+        takeUntil(this.destroy$)
+      )
+      .subscribe((options) => {
+        this.vehicleOptions = options;
+      });
+  }
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
+  }
 
   searchVehicle(): void {
-    const raw = (this.registrationNumberControl.value || '').trim();
+    const raw = this.extractRegistrationSearchTerm(this.registrationNumberControl.value);
     if (!raw) {
       this.showNotification('snackbar-danger', 'Enter a registration number.', 'bottom', 'center');
+      return;
+    }
+
+    if (raw.length < InventoryHoldComponent.MIN_REGISTRATION_SEARCH_LENGTH) {
+      this.showNotification(
+        'snackbar-danger',
+        'Enter at least 4 characters from the registration number.',
+        'bottom',
+        'center'
+      );
       return;
     }
 
@@ -41,29 +83,49 @@ export class InventoryHoldComponent implements OnInit {
     this.inventoryHoldService.searchByRegistrationNumber(raw).subscribe(
       (data) => {
         this.searchLoading = false;
-        if (!data) {
+        const matches = this.mapSearchResults(data);
+        this.vehicleOptions = matches;
+        if (!matches.length) {
           return;
         }
-        this.vehicle = new InventoryHoldVehicle({
-          inventoryID: data.inventoryID ?? data.InventoryID,
-          registrationNumber: data.registrationNumber ?? data.RegistrationNumber,
-          vehicle: data.vehicle ?? data.Vehicle,
-          vehicleCategory: data.vehicleCategory ?? data.VehicleCategory,
-          supplierName: data.supplierName ?? data.SupplierName,
-          locationHub: data.locationHub ?? data.LocationHub,
-          status: data.status ?? data.Status,
-          onHoldReason: data.onHoldReason ?? data.OnHoldReason,
-          onHoldReasonRemark: data.onHoldReasonRemark ?? data.OnHoldReasonRemark,
-          onHoldByName: data.onHoldByName ?? data.OnHoldByName,
-          onHoldDate: data.onHoldDate ?? data.OnHoldDate,
-          onHoldTime: data.onHoldTime ?? data.OnHoldTime,
-        });
+        if (matches.length === 1) {
+          this.applyVehicle(matches[0]);
+          return;
+        }
+        this.showNotification(
+          'snackbar-danger',
+          'Multiple vehicles match. Select one from the list.',
+          'bottom',
+          'center'
+        );
       },
       () => {
         this.searchLoading = false;
         this.vehicle = null;
+        this.vehicleOptions = [];
       }
     );
+  }
+
+  onVehicleOptionSelected(option: InventoryHoldVehicle): void {
+    if (!option) {
+      return;
+    }
+    const registration = (option.registrationNumber || '').trim().toUpperCase();
+    this.registrationNumberControl.setValue(registration, { emitEvent: false });
+    this.vehicleOptions = [];
+    this.vehicle = null;
+    this.searched = false;
+  }
+
+  displayRegistration(option: InventoryHoldVehicle | string | null): string {
+    if (!option) {
+      return '';
+    }
+    if (typeof option === 'string') {
+      return option;
+    }
+    return (option.registrationNumber || '').toUpperCase();
   }
 
   openHistoryDialog(): void {
@@ -96,6 +158,14 @@ export class InventoryHoldComponent implements OnInit {
     });
   }
 
+  formatOnHoldDateTime(vehicle?: InventoryHoldVehicle | null): string {
+    if (!vehicle) {
+      return '—';
+    }
+    const formatted = formatInventoryHoldDateTime(vehicle.onHoldDate, vehicle.onHoldTime);
+    return formatted || '—';
+  }
+
   isOnHold(status?: string): boolean {
     const normalized = String(status || '')
       .trim()
@@ -111,5 +181,83 @@ export class InventoryHoldComponent implements OnInit {
       horizontalPosition: placementAlign,
       panelClass: colorName,
     });
+  }
+
+  private loadVehicleOptionsFromInput(value: InventoryHoldVehicle | string | null) {
+    if (this.isVehicleOption(value)) {
+      return of([]);
+    }
+
+    const raw = this.extractRegistrationSearchTerm(value);
+    if (!raw || raw.length < InventoryHoldComponent.MIN_REGISTRATION_SEARCH_LENGTH) {
+      this.vehicleSearchLoading = false;
+      return of([]);
+    }
+
+    this.vehicleSearchLoading = true;
+    return this.inventoryHoldService.searchByRegistrationNumber(raw).pipe(
+      map((data) => this.mapSearchResults(data)),
+      catchError(() => of([])),
+      finalize(() => {
+        this.vehicleSearchLoading = false;
+      })
+    );
+  }
+
+  private applyVehicle(data: InventoryHoldVehicle | Record<string, unknown>): void {
+    const vehicle = data instanceof InventoryHoldVehicle ? data : this.mapSearchRow(data);
+    if (!vehicle) {
+      return;
+    }
+    this.searched = true;
+    this.vehicle = vehicle;
+    const registration = (vehicle.registrationNumber || '').trim().toUpperCase();
+    this.registrationNumberControl.setValue(registration, { emitEvent: false });
+  }
+
+  private mapSearchResults(data: unknown): InventoryHoldVehicle[] {
+    if (data === null || data === undefined) {
+      return [];
+    }
+    const rows = Array.isArray(data) ? data : [data];
+    return rows
+      .map((row) => this.mapSearchRow(row))
+      .filter((row): row is InventoryHoldVehicle => !!row);
+  }
+
+  private mapSearchRow(data: unknown): InventoryHoldVehicle | null {
+    if (!data || typeof data !== 'object') {
+      return null;
+    }
+    const row = data as Record<string, unknown>;
+    const inventoryID = row.inventoryID ?? row.InventoryID;
+    if (!inventoryID) {
+      return null;
+    }
+    return new InventoryHoldVehicle({
+      inventoryID,
+      registrationNumber: row.registrationNumber ?? row.RegistrationNumber,
+      vehicle: row.vehicle ?? row.Vehicle,
+      vehicleCategory: row.vehicleCategory ?? row.VehicleCategory,
+      supplierName: row.supplierName ?? row.SupplierName,
+      locationHub: row.locationHub ?? row.LocationHub,
+      status: row.status ?? row.Status,
+      onHoldReason: row.onHoldReason ?? row.OnHoldReason,
+      onHoldReasonRemark: row.onHoldReasonRemark ?? row.OnHoldReasonRemark,
+      onHoldByName: row.onHoldByName ?? row.OnHoldByName,
+      onHoldDate: row.onHoldDate ?? row.OnHoldDate,
+      onHoldTime: row.onHoldTime ?? row.OnHoldTime,
+    });
+  }
+
+  private extractRegistrationSearchTerm(value: InventoryHoldVehicle | string | null): string {
+    if (this.isVehicleOption(value)) {
+      return (value.registrationNumber || '').trim();
+    }
+    return (value || '').toString().trim();
+  }
+
+  private isVehicleOption(value: unknown): value is InventoryHoldVehicle {
+    return !!value && typeof value === 'object' && 'inventoryID' in (value as object);
   }
 }
