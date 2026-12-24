@@ -31,6 +31,16 @@ export function buildInclusionsExclusions(
   };
 }
 
+export function fgrFieldHasData(value: unknown): boolean {
+  if (value === null || value === undefined) {
+    return false;
+  }
+  if (typeof value === 'string' && value.trim() === '') {
+    return false;
+  }
+  return true;
+}
+
 export function isFgrIncludedOnSettledRate(settled: {
   fgrKm?: number | null;
   fgrHours?: number | null;
@@ -40,7 +50,7 @@ export function isFgrIncludedOnSettledRate(settled: {
   if (!settled) {
     return false;
   }
-  const km = Number(settled.fgrKm ?? settled.FGRKm ?? 0);
-  const hours = Number(settled.fgrHours ?? settled.FGRHours ?? 0);
-  return km > 0 || hours > 0;
+  const km = settled.fgrKm ?? settled.FGRKm;
+  const hours = settled.fgrHours ?? settled.FGRHours;
+  return fgrFieldHasData(km) && fgrFieldHasData(hours);
 }

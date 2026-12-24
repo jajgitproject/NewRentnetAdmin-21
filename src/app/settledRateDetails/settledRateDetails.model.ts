@@ -64,7 +64,7 @@ export class SettledRateDetails {
        this.activationStatus = settledRateDetails.activationStatus || '';
        this.nextDayCharging = settledRateDetails.nextDayCharging || '';
        this.fgrHours = settledRateDetails.fgrHours ?? settledRateDetails.FGRHours ?? null;
-       this.fgrKm = settledRateDetails.fgrKm ?? null;
+       this.fgrKm = settledRateDetails.fgrKm ?? settledRateDetails.FGRKm ?? null;
        this.fuelSurcharge = settledRateDetails.fuelSurcharge ?? false;
     }
   }

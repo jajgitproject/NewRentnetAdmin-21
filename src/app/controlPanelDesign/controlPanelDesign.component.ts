@@ -152,6 +152,7 @@ import {
   fgrIncludedTooltipFromSummary,
   pickActiveSettledRateFromApiResponse,
   settledRateSummaryFromHeaderRow,
+  shouldSkipB2cSettledRatePrefetch,
 } from '../shared/b2c-settled-rate-summary.util';
 
 @Component({
@@ -3700,7 +3701,7 @@ openDropOffByExectiveGPS(item: any)
     if (Number.isNaN(reservationId) || reservationId <= 0 || this.b2cSettledRateCache[reservationId]) {
       return;
     }
-    if (settledRateSummaryFromHeaderRow(row)) {
+    if (shouldSkipB2cSettledRatePrefetch(row)) {
       return;
     }
     this.settledRateDetailsService.getTableData(reservationId, true, 0).subscribe({

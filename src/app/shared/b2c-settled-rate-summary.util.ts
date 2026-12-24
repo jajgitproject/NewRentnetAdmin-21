@@ -1,5 +1,6 @@
 import {
   B2cSettledRateChargeFlags,
+  fgrFieldHasData,
   isFgrIncludedOnSettledRate,
 } from './b2c-booking-inclusions.util';
 import { hasControlPanelSettledRate } from './b2c-control-panel-booking.util';
@@ -57,20 +58,14 @@ export function settledRateSummaryFromHeaderRow(row: any): B2cActiveSettledRateS
     row?.settledRateParkingCharges != null ||
     row?.settledRateTollCharges != null ||
     row?.SettledRateParkingCharges != null ||
+    row?.settledRateInterstateCharges != null ||
+    row?.SettledRateInterstateCharges != null ||
+    row?.settledRateAirportFee != null ||
+    row?.SettledRateAirportFee != null ||
     row?.settledRateFgrKm != null ||
     row?.SettledRateFgrKm != null ||
     row?.settledRateFgrHours != null ||
     row?.SettledRateFgrHours != null;
-  if (!hasChargeFields && hasControlPanelSettledRate(row)) {
-    return {
-      parkingCharges: false,
-      tollCharges: false,
-      interstateCharges: false,
-      airportFee: false,
-      fgrKm: null,
-      fgrHours: null,
-    };
-  }
   if (!hasChargeFields) {
     return null;
   }
@@ -88,4 +83,29 @@ export function fgrIncludedTooltipFromSummary(
   summary: B2cActiveSettledRateSummary | null | undefined
 ): 'Yes' | 'No' {
   return isFgrIncludedOnSettledRate(summary) ? 'Yes' : 'No';
+}
+
+/** True when the control-panel header row includes FGR columns from the list API. */
+export function headerRowExposesSettledRateFgrColumns(row: any): boolean {
+  if (row == null) {
+    return false;
+  }
+  return (
+    'settledRateFgrKm' in row ||
+    'SettledRateFgrKm' in row ||
+    'settledRateFgrHours' in row ||
+    'SettledRateFgrHours' in row
+  );
+}
+
+/** Skip settled-rate API prefetch when the header already carries FGR fields. */
+export function shouldSkipB2cSettledRatePrefetch(row: any): boolean {
+  const headerSummary = settledRateSummaryFromHeaderRow(row);
+  if (!headerSummary) {
+    return false;
+  }
+  if (headerRowExposesSettledRateFgrColumns(row)) {
+    return true;
+  }
+  return fgrFieldHasData(headerSummary.fgrKm) || fgrFieldHasData(headerSummary.fgrHours);
 }
