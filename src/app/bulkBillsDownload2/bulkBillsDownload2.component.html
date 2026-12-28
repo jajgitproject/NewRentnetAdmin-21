@@ -1,0 +1,1035 @@
+<section class="content">
+  <div class="container-fluid">
+    <div class="block-header">
+      <div class="row">
+        <div class="col-xs-12 col-sm-12 col-md-12 col-lg-12">
+          <ul>
+            <li class="breadcrumb-item bcrumb-1">
+              <a routerLink="/dashboard/main"><i class="fas fa-home"></i> Home</a>|
+              <a href="#" onClick="return false;">Billing</a>|
+              <a href="#" onClick="return false;">Bulk Bills Download 2.0</a>
+            </li>
+          </ul>
+          <ul class="breadcrumb breadcrumb-style">
+            <li class="breadcrumb-item">
+              <h2>Bulk Bills Download 2.0</h2>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
+        <div class="card">
+          <div class="body">
+            <div class="bulk-bills-header">
+              <div class="bulk-toolbar">
+                <div class="bulk-tabs">
+                  <button *ngIf="false" mat-button type="button" [color]="activeTab === 'backfill' ? 'primary' : undefined" (click)="setTab('backfill')">Backfill</button>
+                  <button mat-button type="button" [color]="activeTab === 'download' ? 'primary' : undefined" (click)="setTab('download')">Download Invoice - DutySlip</button>
+                  <button mat-button type="button" [color]="activeTab === 'creditNote' ? 'primary' : undefined" (click)="setTab('creditNote')">Download Credit Notes</button>
+                  <button mat-button type="button" [color]="activeTab === 'upload' ? 'primary' : undefined" (click)="setTab('upload')">Upload Documents</button>
+                  <button mat-button type="button" [color]="activeTab === 'verifiedDutySlip' ? 'primary' : undefined" (click)="setTab('verifiedDutySlip')">Download Duty Slips, Toll Parking &amp; Interstate</button>
+                </div>
+                <div class="bulk-actions">
+                  <button mat-mini-fab color="primary" type="button" (click)="refresh()" title="Reset">
+                    <mat-icon class="col-white">refresh</mat-icon>
+                  </button>
+                </div>
+              </div>
+
+              <div *ngIf="false && activeTab === 'backfill'">
+                <div class="backfill-panel">
+                  <div class="panel-title">IRN PDF backfill</div>
+                  <p class="backfill-hint">
+                    Archives bill, duty slip, toll parking, and interstate tax PDFs for IRN invoices that are still incomplete.
+                    Fully archived invoices are skipped on re-run. Reservation emails still require manual upload.
+                    Matches <code>IrnBackfill_Candidates.sql</code> (all dates). Only missing PDFs are created; existing archived files are left unchanged.
+                  </p>
+                  <div class="row bulk-filters g-2 backfill-search-row">
+                    <div class="col-xl-3 col-lg-4 col-md-6 col-sm-12">
+                      <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
+                        <mat-label>Invoice Number</mat-label>
+                        <input matInput [formControl]="backfillInvoiceNumberCtrl" placeholder="e.g. NAE2627/48 (optional)" />
+                      </mat-form-field>
+                    </div>
+                    <div class="col-xl-3 col-lg-4 col-md-6 col-sm-12">
+                      <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
+                        <mat-label>Batch size</mat-label>
+                        <input matInput type="number" min="1" max="2000" [(ngModel)]="irnBatchSize"
+                          [disabled]="backfilling || isBackfillRunning()" />
+                      </mat-form-field>
+                    </div>
+                  </div>
+                  <p class="backfill-hint backfill-hint-inline">
+                    Leave invoice number blank to match all incomplete IRN invoices. Partial invoice number matches any IRN invoice with missing archives, including invoices with no <code>InvoiceDocument</code> row yet.
+                  </p>
+                  <div class="load-error" *ngIf="backfillLoadError">{{ backfillLoadError }}</div>
+                  <div class="backfill-actions">
+                    <button mat-stroked-button type="button"
+                      (click)="previewIrnBackfill()"
+                      [disabled]="irnPreviewLoading || backfilling || isBackfillRunning()">
+                      {{ irnPreviewLoading ? 'Previewing...' : 'Preview' }}
+                    </button>
+                    <button mat-raised-button color="warn" type="button"
+                      (click)="startIrnBackfill(true)"
+                      [disabled]="backfilling || isBackfillRunning() || !canStartIrnBackfill()">
+                      {{ getIrnRunButtonLabel() }}
+                    </button>
+                    <button mat-stroked-button type="button"
+                      (click)="startIrnBackfill(false)"
+                      [disabled]="backfilling || isBackfillRunning() || !canStartIrnBackfill()">
+                      Run single batch
+                    </button>
+                    <span class="backfill-count" *ngIf="irnBackfillPreview">
+                      Matched {{ getIrnTotalMatchedCount() }}
+                      · {{ getIrnEstimatedBatchCount() }} batch(es) of {{ irnBatchSize }}
+                    </span>
+                  </div>
+                  <p class="backfill-hint backfill-hint-inline" *ngIf="irnBackfillPreview">
+                    Preview lists up to 100 sample rows. Progress is shown in the job panel below when you start a run.
+                  </p>
+                  <div class="backfill-preview-summary" *ngIf="irnBackfillPreview">
+                    <div><strong>Total matched:</strong> {{ getIrnTotalMatchedCount() }}</div>
+                    <div><strong>Batch size:</strong> {{ irnBatchSize }}</div>
+                    <div><strong>Estimated batches:</strong> {{ getIrnEstimatedBatchCount() }}</div>
+                    <div><strong>Per batch (max):</strong> {{ irnBackfillPreview.willProcessCount ?? irnBackfillPreview.WillProcessCount ?? irnBackfillPreview.candidateCount ?? irnBackfillPreview.CandidateCount ?? 0 }}</div>
+                  </div>
+                  <div class="table-responsive" *ngIf="irnBackfillPreview && irnBackfillCandidates.length">
+                    <table class="error-table closing-candidate-table">
+                      <thead>
+                        <tr>
+                          <th>Invoice No</th>
+                          <th>Customer</th>
+                          <th>Invoice Date</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr *ngFor="let row of irnBackfillCandidates">
+                          <td>{{ row.invoiceNumberWithPrefix }}</td>
+                          <td>{{ row.customerName }}</td>
+                          <td>{{ formatInvoiceDate(row.invoiceDate) }}</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+
+              <div *ngIf="false && activeTab === 'closingDutySlip'">
+                <div class="backfill-panel">
+                  <div class="panel-title">Manual Duty Slips from Closing</div>
+                  <p class="backfill-hint">
+                    One-time backfill from <code>DutySlip.DutySlipImage</code> (read-only) into partitioned duty slip PDFs.
+                    Dry Run writes to <strong>DutySlipDocument_Temp</strong> and <code>DocumentRepository/DutySlips_Temp/</code>.
+                    Production writes to <strong>DutySlipDocument</strong> and <code>DocumentRepository/DutySlips/</code>,
+                    replacing any existing archived PDF for that duty slip.
+                    Existing destination PDFs and document records are <strong>replaced</strong> on re-run.
+                  </p>
+                  <div class="row bulk-filters g-2 backfill-search-row">
+                    <div class="col-xl-3 col-lg-4 col-md-6 col-sm-12">
+                      <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
+                        <mat-label>Min Pickup Date</mat-label>
+                        <input matInput [matDatepicker]="closingPickUpPicker" [formControl]="closingMinPickUpDateCtrl" />
+                        <mat-datepicker-toggle matSuffix [for]="closingPickUpPicker"></mat-datepicker-toggle>
+                        <mat-datepicker #closingPickUpPicker></mat-datepicker>
+                      </mat-form-field>
+                    </div>
+                    <div class="col-xl-3 col-lg-4 col-md-6 col-sm-12">
+                      <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
+                        <mat-label>Run mode</mat-label>
+                        <mat-select [(ngModel)]="closingTargetMode">
+                          <mat-option value="DryRun">Dry Run (Temp table + DutySlips_Temp)</mat-option>
+                          <mat-option value="Production">Production (DutySlipDocument + DutySlips)</mat-option>
+                        </mat-select>
+                      </mat-form-field>
+                    </div>
+                    <div class="col-xl-3 col-lg-4 col-md-6 col-sm-12">
+                      <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
+                        <mat-label>Batch size</mat-label>
+                        <input matInput type="number" min="1" max="2000" [(ngModel)]="closingBatchSize"
+                          [disabled]="closingBackfilling || isBackfillRunning()" />
+                      </mat-form-field>
+                    </div>
+                    <div class="col-xl-3 col-lg-4 col-md-6 col-sm-12">
+                      <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
+                        <mat-label>Duty Slip ID(s)</mat-label>
+                        <input matInput [formControl]="closingDutySlipIdsCtrl"
+                          placeholder="e.g. 50972 or 50972, 51001"
+                          [disabled]="closingBackfilling || isBackfillRunning()" />
+                        <mat-hint>Optional. Comma-separated IDs target specific duty slips; Min Pickup Date is ignored when IDs are entered.</mat-hint>
+                      </mat-form-field>
+                    </div>
+                  </div>
+                  <div class="backfill-dryrun-warning" *ngIf="closingTargetMode === 'DryRun'">
+                    <strong>Dry Run only:</strong> Bulk Download uses Production <code>DutySlipDocument</code> only.
+                    Dry Run output is written to <code>DutySlipDocument_Temp</code> and will <strong>not</strong> appear in download ZIPs.
+                  </div>
+                  <div class="load-error" *ngIf="closingBackfillLoadError">{{ closingBackfillLoadError }}</div>
+                  <div class="backfill-actions">
+                    <button mat-stroked-button type="button"
+                      (click)="previewClosingDutySlipBackfill()"
+                      [disabled]="closingPreviewLoading || closingBackfilling || isBackfillRunning()">
+                      {{ closingPreviewLoading ? 'Previewing...' : 'Preview' }}
+                    </button>
+                    <button mat-raised-button color="primary" type="button"
+                      (click)="startClosingDutySlipBackfill(true)"
+                      [disabled]="closingBackfilling || isBackfillRunning() || !canStartClosingBackfill()">
+                      {{ getClosingRunButtonLabel() }}
+                    </button>
+                    <button mat-stroked-button type="button"
+                      (click)="startClosingDutySlipBackfill(false)"
+                      [disabled]="closingBackfilling || isBackfillRunning() || !canStartClosingBackfill()">
+                      Run single batch
+                    </button>
+                    <button mat-stroked-button color="warn" type="button"
+                      *ngIf="isClosingStuckJobError()"
+                      (click)="forceClearStuckClosingDutySlipBackfill()"
+                      [disabled]="closingBackfilling">
+                      Clear stuck job
+                    </button>
+                    <span class="backfill-count" *ngIf="closingBackfillPreview">
+                      Matched {{ getClosingTotalMatchedCount() }}
+                      · {{ getClosingEstimatedBatchCount() }} batch(es) of {{ closingBatchSize }}
+                    </span>
+                  </div>
+                  <p class="backfill-hint backfill-hint-inline" *ngIf="closingBackfillPreview">
+                    Preview uses the SQL filter only and lists up to 100 sample rows. Existing files and document records will be replaced when you start the run.
+                  </p>
+                  <div class="backfill-preview-summary" *ngIf="closingBackfillPreview">
+                    <div><strong>Total matched:</strong> {{ getClosingTotalMatchedCount() }}</div>
+                    <div><strong>Batch size:</strong> {{ closingBatchSize }}</div>
+                    <div><strong>Estimated batches:</strong> {{ getClosingEstimatedBatchCount() }}</div>
+                    <div><strong>Per batch (max):</strong> {{ closingBackfillPreview.willProcessCount ?? closingBackfillPreview.WillProcessCount ?? 0 }}</div>
+                    <div><strong>New in sample:</strong> {{ closingBackfillPreview.newDocumentCount ?? closingBackfillPreview.NewDocumentCount ?? 0 }}</div>
+                    <div><strong>Will replace in sample:</strong> {{ closingBackfillPreview.toReplaceCount ?? closingBackfillPreview.ToReplaceCount ?? 0 }}</div>
+                    <div><strong>Missing source file:</strong> {{ closingBackfillPreview.missingSourceFileCount ?? closingBackfillPreview.MissingSourceFileCount ?? 0 }}</div>
+                    <div><strong>Missing reservation:</strong> {{ closingBackfillPreview.missingReservationCount ?? closingBackfillPreview.MissingReservationCount ?? 0 }}</div>
+                    <div><strong>Unsupported file type:</strong> {{ closingBackfillPreview.unsupportedFileTypeCount ?? closingBackfillPreview.UnsupportedFileTypeCount ?? 0 }}</div>
+                    <div><strong>Target path:</strong> {{ closingBackfillPreview.targetPathPrefix ?? closingBackfillPreview.TargetPathPrefix }}</div>
+                  </div>
+                  <div class="closing-progress-panel" *ngIf="isClosingDutySlipJob() && activeJob">
+                    <div class="panel-title">Progress {{ getClosingBatchProgressLabel() }}</div>
+                    <div class="backfill-preview-summary" *ngIf="closingTotalBatches > 1">
+                      <div><strong>Overall:</strong> {{ closingAllBatchesProcessed + (activeJob.processedFiles || 0) }} / {{ getClosingTotalMatchedCount() }}</div>
+                    </div>
+                    <div class="backfill-preview-summary">
+                      <div><strong>Processed:</strong> {{ activeJob.processedFiles }} / {{ activeJob.totalFiles }}</div>
+                      <div><strong>Successful:</strong> {{ activeJob.successCount }}</div>
+                      <div><strong>Failed:</strong> {{ activeJob.errorCount }}</div>
+                      <div><strong>Skipped:</strong> {{ getClosingSkippedCount() }}</div>
+                      <div><strong>Remaining:</strong> {{ getClosingRemainingCount() }}</div>
+                      <div><strong>Current:</strong> {{ getClosingCurrentRecordLabel() }}</div>
+                      <div><strong>Elapsed:</strong> {{ getClosingElapsedTime() }}</div>
+                    </div>
+                    <mat-progress-bar mode="determinate" [value]="getJobProgress()"></mat-progress-bar>
+                    <div class="job-actions">
+                      <button mat-stroked-button type="button" (click)="exportErrors()" [disabled]="!jobErrors.length">Export log CSV</button>
+                      <button mat-button type="button" (click)="clearJob()">
+                        <ng-container *ngIf="isBackfillRunning(); else dismissClosingJob">Cancel run</ng-container>
+                        <ng-template #dismissClosingJob>Dismiss</ng-template>
+                      </button>
+                    </div>
+                  </div>
+                  <div class="backfill-preview-summary closing-completion-summary" *ngIf="closingCompletionSummary">
+                    <div class="panel-title">Completion Summary</div>
+                    <div><strong>Total records:</strong> {{ closingCompletionSummary.totalRecords }}</div>
+                    <div><strong>PDFs copied:</strong> {{ closingCompletionSummary.pdfsCopied }}</div>
+                    <div><strong>Images converted:</strong> {{ closingCompletionSummary.imagesConverted }}</div>
+                    <div><strong>Successful:</strong> {{ closingCompletionSummary.successful }}</div>
+                    <div><strong>Failed:</strong> {{ closingCompletionSummary.failed }}</div>
+                    <div><strong>Skipped:</strong> {{ closingCompletionSummary.skipped }}</div>
+                    <div><strong>Missing source files:</strong> {{ closingCompletionSummary.missingSourceFiles }}</div>
+                    <div><strong>Unsupported file types:</strong> {{ closingCompletionSummary.unsupportedFileTypes }}</div>
+                    <div><strong>Database inserts:</strong> {{ closingCompletionSummary.databaseInserts }}</div>
+                    <div><strong>Processing time:</strong> {{ (closingCompletionSummary.totalProcessingTimeMs / 1000) | number:'1.0-0' }}s</div>
+                  </div>
+                  <div class="table-responsive" *ngIf="closingBackfillPreview && closingBackfillCandidates.length">
+                    <table class="error-table closing-candidate-table">
+                      <thead>
+                        <tr>
+                          <th>Duty Slip ID</th>
+                          <th>Pickup Date</th>
+                          <th>Image</th>
+                          <th>Type</th>
+                          <th>Status</th>
+                          <th>Target path</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr *ngFor="let row of closingBackfillCandidates">
+                          <td>{{ row.dutySlipID }}</td>
+                          <td>{{ formatClosingPickUpDate(row) }}</td>
+                          <td>{{ formatClosingDutySlipImage(row) }}</td>
+                          <td>{{ row.sourceFileType }}</td>
+                          <td>{{ row.status }}</td>
+                          <td>{{ row.targetRelativePath }}</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                  <div class="table-responsive closing-log-table-wrap" *ngIf="closingBackfillProgressRows.length">
+                    <div class="panel-title">Processing Log</div>
+                    <table mat-table [dataSource]="closingBackfillProgressRows" class="mat-elevation-z1 bulk-table backfill-progress-table">
+                      <ng-container matColumnDef="dutySlipID">
+                        <th mat-header-cell *matHeaderCellDef>Duty Slip ID</th>
+                        <td mat-cell *matCellDef="let row">{{ row.dutySlipID || '—' }}</td>
+                      </ng-container>
+                      <ng-container matColumnDef="originalFile">
+                        <th mat-header-cell *matHeaderCellDef>Original file</th>
+                        <td mat-cell *matCellDef="let row">{{ row.originalFile }}</td>
+                      </ng-container>
+                      <ng-container matColumnDef="status">
+                        <th mat-header-cell *matHeaderCellDef>Status</th>
+                        <td mat-cell *matCellDef="let row">
+                          <span class="progress-status-badge" [ngClass]="getClosingProgressStatusClass(row.status)">{{ row.status }}</span>
+                        </td>
+                      </ng-container>
+                      <ng-container matColumnDef="processingType">
+                        <th mat-header-cell *matHeaderCellDef>Processing</th>
+                        <td mat-cell *matCellDef="let row">{{ row.processingType }}</td>
+                      </ng-container>
+                      <ng-container matColumnDef="details">
+                        <th mat-header-cell *matHeaderCellDef>Details</th>
+                        <td mat-cell *matCellDef="let row">{{ row.details }}</td>
+                      </ng-container>
+                      <ng-container matColumnDef="completedAt">
+                        <th mat-header-cell *matHeaderCellDef>Timestamp</th>
+                        <td mat-cell *matCellDef="let row">{{ formatBackfillCompletedAt(row.completedAt) }}</td>
+                      </ng-container>
+                      <tr mat-header-row *matHeaderRowDef="closingBackfillProgressColumns; sticky: true"></tr>
+                      <tr mat-row *matRowDef="let row; columns: closingBackfillProgressColumns" [ngClass]="getClosingProgressStatusClass(row.status)"></tr>
+                    </table>
+                  </div>
+                </div>
+              </div>
+
+              <div *ngIf="activeTab === 'verifiedDutySlip'">
+                <div class="backfill-panel">
+                  <div class="panel-title">Download Duty Slips, Toll Parking &amp; Interstate</div>
+                  <p class="backfill-hint">
+                    Downloads all duty slip types for the selected customer and pickup date range (same scope as Duty Register).
+                    Each duty slip is packaged as one merged PDF: duty slip, then toll parking receipts, then interstate receipts,
+                    then reservation email (when available).
+                    PDFs are generated on demand when archives are missing.
+                  </p>
+                  <div class="row bulk-filters g-2 backfill-search-row">
+                    <div class="col-xl-3 col-lg-4 col-md-6 col-sm-12">
+                      <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
+                        <mat-label>Customer</mat-label>
+                        <input matInput [formControl]="verifiedCustomerCtrl" [matAutocomplete]="verifiedCustomerAuto" placeholder="Tally code or name" />
+                        <mat-autocomplete #verifiedCustomerAuto="matAutocomplete" [displayWith]="displayCustomer">
+                          <mat-option *ngFor="let customer of filteredVerifiedCustomerOptions | async" [value]="customer">
+                            {{ customer.displayName || customer.customerName }}
+                          </mat-option>
+                        </mat-autocomplete>
+                      </mat-form-field>
+                    </div>
+                    <div class="col-xl-2 col-lg-3 col-md-4 col-sm-6">
+                      <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
+                        <mat-label>From Date</mat-label>
+                        <input matInput [matDatepicker]="verifiedFromPicker" [formControl]="verifiedFromDateCtrl" />
+                        <mat-datepicker-toggle matSuffix [for]="verifiedFromPicker"></mat-datepicker-toggle>
+                        <mat-datepicker #verifiedFromPicker></mat-datepicker>
+                      </mat-form-field>
+                    </div>
+                    <div class="col-xl-2 col-lg-3 col-md-4 col-sm-6">
+                      <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
+                        <mat-label>To Date</mat-label>
+                        <input matInput [matDatepicker]="verifiedToPicker" [formControl]="verifiedToDateCtrl" />
+                        <mat-datepicker-toggle matSuffix [for]="verifiedToPicker"></mat-datepicker-toggle>
+                        <mat-datepicker #verifiedToPicker></mat-datepicker>
+                      </mat-form-field>
+                    </div>
+                    <div class="col-xl-3 col-lg-4 col-md-6 col-sm-12">
+                      <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
+                        <mat-label>Duty Slip ID(s)</mat-label>
+                        <input matInput [formControl]="verifiedDutySlipIdsCtrl" placeholder="e.g. 50972, 51001" />
+                        <mat-hint>Optional. Date range ignored when IDs are entered.</mat-hint>
+                      </mat-form-field>
+                    </div>
+                    <div class="col-xl-2 col-lg-3 col-md-4 col-sm-6">
+                      <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
+                        <mat-label>Batch size</mat-label>
+                        <input matInput type="number" min="1" max="2000" [(ngModel)]="packageBatchSize" [disabled]="dutySlipPackageDownloading || isBackfillRunning()" />
+                      </mat-form-field>
+                    </div>
+                  </div>
+                  <div class="load-error" *ngIf="dutySlipPackageLoadError">{{ dutySlipPackageLoadError }}</div>
+                  <div class="backfill-actions">
+                    <button mat-stroked-button type="button" (click)="previewDutySlipPackageDownload()" [disabled]="dutySlipPackagePreviewLoading || dutySlipPackageDownloading || isBackfillRunning()">
+                      {{ dutySlipPackagePreviewLoading ? 'Previewing...' : 'Preview' }}
+                    </button>
+                    <button mat-raised-button color="primary" type="button" (click)="startDutySlipPackageDownload(true)" [disabled]="dutySlipPackageDownloading || isBackfillRunning() || !canStartDutySlipPackageDownload()">
+                      {{ dutySlipPackageDownloading ? 'Downloading...' : getPackageRunButtonLabel() }}
+                    </button>
+                    <button mat-stroked-button type="button" (click)="startDutySlipPackageDownload(false)" [disabled]="dutySlipPackageDownloading || isBackfillRunning() || !canStartDutySlipPackageDownload()">
+                      Run single batch
+                    </button>
+                  </div>
+                  <div class="backfill-preview-summary" *ngIf="dutySlipPackagePreview">
+                    <div><strong>Total matched:</strong> {{ dutySlipPackagePreview.totalMatchedCount ?? 0 }}</div>
+                    <div><strong>Batch size:</strong> {{ packageBatchSize }}</div>
+                    <div><strong>Estimated batches:</strong> {{ dutySlipPackagePreview.estimatedBatchCount ?? getPackageEstimatedBatchCount() }}</div>
+                    <div><strong>Will download (first batch):</strong> {{ dutySlipPackagePreview.willProcessCount ?? 0 }}</div>
+                  </div>
+                  <div class="table-responsive" *ngIf="dutySlipPackageCandidates.length">
+                    <table class="error-table closing-candidate-table">
+                      <thead>
+                        <tr>
+                          <th>Duty Slip ID</th>
+                          <th>Customer</th>
+                          <th>Pickup Date</th>
+                          <th>Source</th>
+                          <th>Toll</th>
+                          <th>Interstate</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr *ngFor="let row of dutySlipPackageCandidates">
+                          <td>{{ row.dutySlipID }}</td>
+                          <td>{{ row.customerName }}</td>
+                          <td>{{ row.pickUpDate ? (row.pickUpDate | date:'dd-MM-yyyy') : 'N/A' }}</td>
+                          <td>{{ formatSlipSource(row.slipSource) }}</td>
+                          <td>{{ row.tollReceiptCount ?? 0 }}</td>
+                          <td>{{ row.interstateReceiptCount ?? 0 }}</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+
+              <div *ngIf="false && activeTab === 'tollInterstate'">
+                <div class="backfill-panel">
+                  <div class="panel-title">Toll Parking &amp; Interstate Archive</div>
+                  <p class="backfill-hint">
+                    Archives approved toll parking and interstate tax receipt PDFs for verified, dropped-off duties.
+                    Dry Run writes to <code>TollParking_Temp/</code> and <code>InterstateTax_Temp/</code> only (no production document records).
+                    Production writes to <code>TollParkingDocument</code>, <code>InterstateTaxDocument</code>, and partitioned folders under
+                    <code>TollParking/</code> and <code>InterstateTax/</code>.
+                  </p>
+                  <div class="row bulk-filters g-2 backfill-search-row">
+                    <div class="col-xl-3 col-lg-4 col-md-6 col-sm-12">
+                      <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
+                        <mat-label>Customer</mat-label>
+                        <input matInput [formControl]="tollCustomerCtrl" [matAutocomplete]="tollCustomerAuto" placeholder="Tally code or name" />
+                        <mat-autocomplete #tollCustomerAuto="matAutocomplete" [displayWith]="displayCustomer">
+                          <mat-option *ngFor="let customer of filteredTollCustomerOptions | async" [value]="customer">
+                            {{ customer.displayName || customer.customerName }}
+                          </mat-option>
+                        </mat-autocomplete>
+                      </mat-form-field>
+                    </div>
+                    <div class="col-xl-2 col-lg-3 col-md-4 col-sm-6">
+                      <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
+                        <mat-label>From Date</mat-label>
+                        <input matInput [matDatepicker]="tollFromPicker" [formControl]="tollFromDateCtrl" [min]="docBackfillMinFromDate" />
+                        <mat-datepicker-toggle matSuffix [for]="tollFromPicker"></mat-datepicker-toggle>
+                        <mat-datepicker #tollFromPicker></mat-datepicker>
+                      </mat-form-field>
+                    </div>
+                    <div class="col-xl-2 col-lg-3 col-md-4 col-sm-6">
+                      <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
+                        <mat-label>To Date</mat-label>
+                        <input matInput [matDatepicker]="tollToPicker" [formControl]="tollToDateCtrl" [min]="docBackfillMinFromDate" />
+                        <mat-datepicker-toggle matSuffix [for]="tollToPicker"></mat-datepicker-toggle>
+                        <mat-datepicker #tollToPicker></mat-datepicker>
+                      </mat-form-field>
+                    </div>
+                    <div class="col-xl-2 col-lg-3 col-md-4 col-sm-6">
+                      <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
+                        <mat-label>Batch size</mat-label>
+                        <input matInput type="number" min="1" max="2000" [(ngModel)]="docBackfillBatchSize" [disabled]="tollBackfilling || isBackfillRunning()" />
+                      </mat-form-field>
+                    </div>
+                    <div class="col-xl-2 col-lg-3 col-md-4 col-sm-6">
+                      <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
+                        <mat-label>Documents Exist</mat-label>
+                        <mat-select [(ngModel)]="tollExistsFilter">
+                          <mat-option value="All">All</mat-option>
+                          <mat-option value="Exists">Exists</mat-option>
+                          <mat-option value="NotExists">Not Exists</mat-option>
+                        </mat-select>
+                      </mat-form-field>
+                    </div>
+                    <div class="col-xl-2 col-lg-3 col-md-4 col-sm-6">
+                      <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
+                        <mat-label>Run mode</mat-label>
+                        <mat-select [(ngModel)]="tollTargetMode">
+                          <mat-option value="DryRun">Dry Run (Temp folders + temp tables)</mat-option>
+                          <mat-option value="Production">Production</mat-option>
+                        </mat-select>
+                      </mat-form-field>
+                    </div>
+                    <div class="col-xl-3 col-lg-4 col-md-6 col-sm-12">
+                      <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
+                        <mat-label>Duty Slip ID(s)</mat-label>
+                        <input matInput [formControl]="tollDutySlipIdsCtrl" placeholder="e.g. 50972, 51001" />
+                      </mat-form-field>
+                    </div>
+                  </div>
+                  <div class="backfill-dryrun-warning" *ngIf="tollTargetMode === 'DryRun'">
+                    <strong>Dry Run only:</strong> PDFs are written under <code>TollParking_Temp/</code> and <code>InterstateTax_Temp/</code>,
+                    with metadata in <code>TollParkingDocument_Temp</code> and <code>InterstateTaxDocument_Temp</code>.
+                    Production document tables are not updated.
+                  </div>
+                  <div class="load-error" *ngIf="tollBackfillLoadError">{{ tollBackfillLoadError }}</div>
+                  <div class="backfill-actions">
+                    <button mat-stroked-button type="button" (click)="previewTollInterstateBackfill()" [disabled]="tollPreviewLoading || tollBackfilling || isBackfillRunning()">
+                      {{ tollPreviewLoading ? 'Previewing...' : 'Preview' }}
+                    </button>
+                    <button mat-raised-button color="primary" type="button" (click)="startTollInterstateBackfill(true)" [disabled]="tollBackfilling || isBackfillRunning() || !canStartTollBackfill()">
+                      {{ getTollRunButtonLabel() }}
+                    </button>
+                    <button mat-stroked-button type="button" (click)="startTollInterstateBackfill(false)" [disabled]="tollBackfilling || isBackfillRunning() || !canStartTollBackfill()">
+                      Run single batch
+                    </button>
+                    <button mat-stroked-button color="warn" type="button" *ngIf="isTollStuckJobError()" (click)="forceClearStuckTollInterstateBackfill()" [disabled]="tollBackfilling">
+                      Clear stuck job
+                    </button>
+                  </div>
+                  <div class="backfill-preview-summary" *ngIf="tollBackfillPreview">
+                    <div><strong>Total matched:</strong> {{ tollBackfillPreview.totalMatchedCount ?? tollBackfillPreview.TotalMatchedCount ?? 0 }}</div>
+                    <div><strong>Estimated batches:</strong> {{ tollBackfillPreview.estimatedBatchCount ?? tollBackfillPreview.EstimatedBatchCount ?? 0 }}</div>
+                  </div>
+                  <div class="closing-progress-panel" *ngIf="isTollInterstateJob() && activeJob">
+                    <div class="panel-title">Progress {{ getTollBatchProgressLabel() }}</div>
+                    <div class="backfill-preview-summary" *ngIf="tollTotalBatches > 1">
+                      <div><strong>Overall:</strong> {{ tollAllBatchesProcessed + (activeJob.processedFiles || 0) }} / {{ getTollTotalMatchedCount() }}</div>
+                    </div>
+                    <div class="backfill-preview-summary">
+                      <div><strong>Processed:</strong> {{ activeJob.processedFiles }} / {{ activeJob.totalFiles }}</div>
+                      <div><strong>Successful:</strong> {{ activeJob.successCount }}</div>
+                      <div><strong>Failed:</strong> {{ activeJob.errorCount }}</div>
+                      <div><strong>Skipped:</strong> {{ getTollSkippedCount() }}</div>
+                      <div><strong>Remaining:</strong> {{ getTollRemainingCount() }}</div>
+                      <div><strong>Current:</strong> {{ getTollCurrentRecordLabel() }}</div>
+                      <div><strong>Elapsed:</strong> {{ getTollElapsedTime() }}</div>
+                    </div>
+                    <mat-progress-bar mode="determinate" [value]="getJobProgress()"></mat-progress-bar>
+                    <div class="job-actions">
+                      <button mat-stroked-button type="button" (click)="exportErrors()" [disabled]="!jobErrors.length">Export log CSV</button>
+                      <button mat-button type="button" (click)="clearJob()">
+                        <ng-container *ngIf="isBackfillRunning(); else dismissTollJob">Cancel run</ng-container>
+                        <ng-template #dismissTollJob>Dismiss</ng-template>
+                      </button>
+                    </div>
+                  </div>
+                  <div class="table-responsive" *ngIf="tollBackfillCandidates.length">
+                    <table class="error-table closing-candidate-table">
+                      <thead>
+                        <tr>
+                          <th>Duty Slip ID</th>
+                          <th>Customer</th>
+                          <th>TP Receipts</th>
+                          <th>IST Receipts</th>
+                          <th>Status</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr *ngFor="let row of tollBackfillCandidates">
+                          <td>{{ row.dutySlipID }}</td>
+                          <td>{{ row.customerName }}</td>
+                          <td>{{ row.tollParkingReceiptCount }}</td>
+                          <td>{{ row.interstateReceiptCount }}</td>
+                          <td>{{ row.status }}</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                  <div class="table-responsive closing-log-table-wrap" *ngIf="tollBackfillProgressRows.length">
+                    <div class="panel-title">Processing Log</div>
+                    <table mat-table [dataSource]="tollBackfillProgressRows" class="mat-elevation-z1 bulk-table backfill-progress-table">
+                      <ng-container matColumnDef="dutySlipID">
+                        <th mat-header-cell *matHeaderCellDef>Duty Slip ID</th>
+                        <td mat-cell *matCellDef="let row">{{ row.dutySlipID || '—' }}</td>
+                      </ng-container>
+                      <ng-container matColumnDef="originalFile">
+                        <th mat-header-cell *matHeaderCellDef>Original file</th>
+                        <td mat-cell *matCellDef="let row">{{ row.originalFile }}</td>
+                      </ng-container>
+                      <ng-container matColumnDef="status">
+                        <th mat-header-cell *matHeaderCellDef>Status</th>
+                        <td mat-cell *matCellDef="let row">
+                          <span class="progress-status-badge" [ngClass]="getClosingProgressStatusClass(row.status)">{{ row.status }}</span>
+                        </td>
+                      </ng-container>
+                      <ng-container matColumnDef="processingType">
+                        <th mat-header-cell *matHeaderCellDef>Processing</th>
+                        <td mat-cell *matCellDef="let row">{{ row.processingType }}</td>
+                      </ng-container>
+                      <ng-container matColumnDef="details">
+                        <th mat-header-cell *matHeaderCellDef>Details</th>
+                        <td mat-cell *matCellDef="let row">{{ row.details }}</td>
+                      </ng-container>
+                      <ng-container matColumnDef="completedAt">
+                        <th mat-header-cell *matHeaderCellDef>Timestamp</th>
+                        <td mat-cell *matCellDef="let row">{{ formatBackfillCompletedAt(row.completedAt) }}</td>
+                      </ng-container>
+                      <tr mat-header-row *matHeaderRowDef="tollBackfillProgressColumns; sticky: true"></tr>
+                      <tr mat-row *matRowDef="let row; columns: tollBackfillProgressColumns" [ngClass]="getClosingProgressStatusClass(row.status)"></tr>
+                    </table>
+                  </div>
+                </div>
+              </div>
+
+              <div *ngIf="activeTab === 'download'" class="download-tab-layout">
+                <div class="download-search-section">
+                  <div class="row bulk-filters g-2">
+                    <div class="col-xl-3 col-lg-4 col-md-6 col-sm-12">
+                      <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
+                        <mat-label>Customer</mat-label>
+                        <input matInput [formControl]="customerCtrl" [matAutocomplete]="customerAuto" placeholder="Type to search" />
+                        <mat-autocomplete #customerAuto="matAutocomplete" [displayWith]="displayCustomer">
+                          <mat-option *ngFor="let customer of filteredCustomerOptions | async" [value]="customer">
+                            {{ customer.displayName || customer.customerName }}
+                          </mat-option>
+                        </mat-autocomplete>
+                      </mat-form-field>
+                    </div>
+                    <div class="col-xl-3 col-lg-4 col-md-6 col-sm-12">
+                      <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
+                        <mat-label>Invoice Number</mat-label>
+                        <input matInput [formControl]="invoiceNumberCtrl"
+                          placeholder="e.g. ECO-JAJ-2026-0066, ECO-JAJ-2026-0067" />
+                        <mat-hint>Comma-separated bill nos (max 100)</mat-hint>
+                      </mat-form-field>
+                    </div>
+                    <div class="col-xl-2 col-lg-3 col-md-4 col-sm-6">
+                      <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
+                        <mat-label>Summary ID</mat-label>
+                        <input matInput [formControl]="summaryIdCtrl" placeholder="e.g. 1234" />
+                      </mat-form-field>
+                    </div>
+                    <div class="col-xl-2 col-lg-3 col-md-4 col-sm-6">
+                      <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
+                        <mat-label>From Date</mat-label>
+                        <input matInput [matDatepicker]="fromPicker" [formControl]="fromDateCtrl" />
+                        <mat-datepicker-toggle matSuffix [for]="fromPicker"></mat-datepicker-toggle>
+                        <mat-datepicker #fromPicker></mat-datepicker>
+                      </mat-form-field>
+                    </div>
+                    <div class="col-xl-2 col-lg-3 col-md-4 col-sm-6">
+                      <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
+                        <mat-label>To Date</mat-label>
+                        <input matInput [matDatepicker]="toPicker" [formControl]="toDateCtrl" />
+                        <mat-datepicker-toggle matSuffix [for]="toPicker"></mat-datepicker-toggle>
+                        <mat-datepicker #toPicker></mat-datepicker>
+                      </mat-form-field>
+                    </div>
+                    <div class="col-xl-2 col-lg-3 col-md-4 col-sm-6 d-flex align-items-center">
+                      <button mat-raised-button color="primary" type="button" (click)="search()" [disabled]="loading">Search</button>
+                    </div>
+                  </div>
+
+                  <mat-progress-bar *ngIf="loading" mode="indeterminate"></mat-progress-bar>
+                  <div class="load-error" *ngIf="loadError">{{ loadError }}</div>
+                </div>
+
+                <div class="download-panel">
+                  <div class="panel-title">Download options</div>
+                  <div class="download-mode-group">
+                    <mat-checkbox [checked]="downloadInvoices" (change)="onDownloadOptionChange('invoices', $event.checked)">Invoice Only</mat-checkbox>
+                    <mat-checkbox [checked]="downloadMerge" (change)="onDownloadOptionChange('merge', $event.checked)">Invoice with Duty Slips and Toll Parking</mat-checkbox>
+                  </div>
+                  <p class="upload-hint" *ngIf="downloadMerge">
+                    Merge order per invoice: Invoice + Duty Slip + Toll Parking + Interstate Tax + Reservation Email (PDF only).
+                  </p>
+                  <div class="download-actions" *ngIf="invoiceRows.length">
+                    <button mat-raised-button color="accent" type="button" (click)="startDownload()" [disabled]="isInvoiceDownloadBusy() || !getSelectedDownloadMode()">
+                      {{ getDownloadButtonLabel() }}
+                    </button>
+                  </div>
+                </div>
+
+                <div class="job-panel job-panel-sticky" *ngIf="showDownloadTabJobPanel()">
+                  <div class="panel-title">Job #{{ getActiveJobId() }} — {{ getJobStatus() }}</div>
+                  <div class="job-meta">
+                    <span>Type: {{ activeJob.jobType }}</span>
+                    <span *ngIf="activeJob.downloadMode">Mode: {{ activeJob.downloadMode }}</span>
+                    <span>Processed: {{ activeJob.processedFiles }} / {{ activeJob.totalFiles }}</span>
+                    <span>Success: {{ activeJob.successCount }}</span>
+                    <span>Errors: {{ activeJob.errorCount }}</span>
+                  </div>
+                  <mat-progress-bar mode="determinate" [value]="getJobProgress()"></mat-progress-bar>
+                  <p class="job-message" *ngIf="activeJob.errorMessage">{{ activeJob.errorMessage }}</p>
+                  <div class="v2-batch-list" *ngIf="batchJobs.length">
+                    <div class="v2-batch-row" *ngFor="let batch of batchJobs">
+                      <span>Batch {{ batch.batchNumber }} — {{ batch.rowCount }} rows — Job #{{ batch.jobId }} — {{ batch.jobStatus }}</span>
+                      <button mat-stroked-button color="primary" type="button" (click)="downloadBatchZip(batch.jobId)" [disabled]="!canDownloadBatch(batch)">Download ZIP</button>
+                    </div>
+                  </div>
+                  <div class="job-actions">
+                    <button mat-raised-button color="primary" type="button" (click)="downloadZip()" [disabled]="!canDownloadZip()" *ngIf="batchJobs.length < 2">Download ZIP</button>
+                    <button mat-stroked-button type="button" (click)="exportErrors()" [disabled]="!jobErrors.length">Export errors CSV</button>
+                    <button mat-button type="button" (click)="cancelOrDismiss()">{{ downloadJobActionLabel() }}</button>
+                  </div>
+                  <div class="table-responsive job-error-table-wrap" *ngIf="jobErrors.length">
+                    <table class="error-table">
+                      <thead>
+                        <tr>
+                          <th>File / Invoice</th>
+                          <th>Error</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr *ngFor="let err of jobErrors">
+                          <td>{{ err.fileName }}</td>
+                          <td>{{ err.errorDescription }}</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <div class="download-grid-section">
+                  <p class="upload-hint" *ngIf="!loading && !invoiceRows.length && !loadError">
+                    Search lists active invoices (<code>Invoice.ActivationStatus = 1</code>) filtered by customer, invoice number, summary ID (<code>Invoice.SummaryID</code>), and invoice date.
+                    Missing PDFs are generated automatically when you download.
+                  </p>
+
+                  <div class="table-responsive" *ngIf="invoiceRows.length">
+                    <table mat-table [dataSource]="invoiceDataSource" class="mat-elevation-z1 bulk-table">
+                      <ng-container matColumnDef="select">
+                        <th mat-header-cell *matHeaderCellDef>
+                          <mat-checkbox (change)="$event ? masterToggle() : null" [checked]="isAllSelected()" [indeterminate]="selection.hasValue() && !isAllSelected()"></mat-checkbox>
+                        </th>
+                        <td mat-cell *matCellDef="let row">
+                          <mat-checkbox (click)="$event.stopPropagation()" (change)="$event ? selection.toggle(row) : null" [checked]="selection.isSelected(row)"></mat-checkbox>
+                        </td>
+                      </ng-container>
+                      <ng-container matColumnDef="invoiceNumberWithPrefix">
+                        <th mat-header-cell *matHeaderCellDef>Invoice No</th>
+                        <td mat-cell *matCellDef="let row">{{ row.invoiceNumberWithPrefix }}</td>
+                      </ng-container>
+                      <ng-container matColumnDef="invoiceDate">
+                        <th mat-header-cell *matHeaderCellDef>Invoice Date</th>
+                        <td mat-cell *matCellDef="let row">{{ row.invoiceDate | date:'dd/MM/yyyy' }}</td>
+                      </ng-container>
+                      <ng-container matColumnDef="reservationID">
+                        <th mat-header-cell *matHeaderCellDef>ReservationID</th>
+                        <td mat-cell *matCellDef="let row">{{ row.reservationID || '—' }}</td>
+                      </ng-container>
+                      <ng-container matColumnDef="customerName">
+                        <th mat-header-cell *matHeaderCellDef>CustomerName</th>
+                        <td mat-cell *matCellDef="let row">{{ row.customerName }}</td>
+                      </ng-container>
+                      <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+                      <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+                    </table>
+                    <mat-paginator
+                      #invoicePaginator
+                      [pageSizeOptions]="invoicePageSizeOptions"
+                      [pageSize]="25"
+                      showFirstLastButtons>
+                    </mat-paginator>
+                  </div>
+                </div>
+              </div>
+
+              <div *ngIf="activeTab === 'creditNote'" class="download-tab-layout">
+                <div class="download-search-section">
+                  <div class="row bulk-filters g-2">
+                    <div class="col-xl-3 col-lg-4 col-md-6 col-sm-12">
+                      <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
+                        <mat-label>Customer</mat-label>
+                        <input matInput [formControl]="creditNoteCustomerCtrl" [matAutocomplete]="creditNoteCustomerAuto" placeholder="Type to search" />
+                        <mat-autocomplete #creditNoteCustomerAuto="matAutocomplete" [displayWith]="displayCustomer">
+                          <mat-option *ngFor="let customer of filteredCreditNoteCustomerOptions | async" [value]="customer">
+                            {{ customer.displayName || customer.customerName }}
+                          </mat-option>
+                        </mat-autocomplete>
+                      </mat-form-field>
+                    </div>
+                    <div class="col-xl-2 col-lg-3 col-md-4 col-sm-6">
+                      <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
+                        <mat-label>Credit Note Number</mat-label>
+                        <input matInput [formControl]="creditNoteNumberCtrl" placeholder="Credit note number" />
+                      </mat-form-field>
+                    </div>
+                    <div class="col-xl-2 col-lg-3 col-md-4 col-sm-6">
+                      <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
+                        <mat-label>Invoice Number</mat-label>
+                        <input matInput [formControl]="creditNoteInvoiceNumberCtrl" placeholder="Invoice number" />
+                      </mat-form-field>
+                    </div>
+                    <div class="col-xl-2 col-lg-3 col-md-4 col-sm-6">
+                      <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
+                        <mat-label>From Date</mat-label>
+                        <input matInput [matDatepicker]="creditNoteFromPicker" [formControl]="creditNoteFromDateCtrl" />
+                        <mat-datepicker-toggle matSuffix [for]="creditNoteFromPicker"></mat-datepicker-toggle>
+                        <mat-datepicker #creditNoteFromPicker></mat-datepicker>
+                      </mat-form-field>
+                    </div>
+                    <div class="col-xl-2 col-lg-3 col-md-4 col-sm-6">
+                      <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
+                        <mat-label>To Date</mat-label>
+                        <input matInput [matDatepicker]="creditNoteToPicker" [formControl]="creditNoteToDateCtrl" />
+                        <mat-datepicker-toggle matSuffix [for]="creditNoteToPicker"></mat-datepicker-toggle>
+                        <mat-datepicker #creditNoteToPicker></mat-datepicker>
+                      </mat-form-field>
+                    </div>
+                    <div class="col-xl-2 col-lg-3 col-md-4 col-sm-6 d-flex align-items-center">
+                      <button mat-raised-button color="primary" type="button" (click)="searchCreditNotes()" [disabled]="creditNoteLoading">Search</button>
+                    </div>
+                  </div>
+
+                  <mat-progress-bar *ngIf="creditNoteLoading" mode="indeterminate"></mat-progress-bar>
+                  <div class="load-error" *ngIf="creditNoteLoadError">{{ creditNoteLoadError }}</div>
+                </div>
+
+                <div class="download-panel">
+                  <div class="download-actions" *ngIf="creditNoteRows.length">
+                    <button mat-raised-button color="accent" type="button" (click)="startCreditNoteDownload()" [disabled]="isCreditNoteDownloadBusy()">
+                      {{ getCreditNoteDownloadButtonLabel() }}
+                    </button>
+                  </div>
+                </div>
+
+                <div class="job-panel job-panel-sticky" *ngIf="showCreditNoteTabJobPanel()">
+                  <div class="panel-title">Job #{{ getActiveJobId() }} — {{ getJobStatus() }}</div>
+                  <div class="job-meta">
+                    <span>Type: {{ activeJob.jobType }}</span>
+                    <span *ngIf="activeJob.downloadMode">Mode: {{ activeJob.downloadMode }}</span>
+                    <span>Processed: {{ activeJob.processedFiles }} / {{ activeJob.totalFiles }}</span>
+                    <span>Success: {{ activeJob.successCount }}</span>
+                    <span>Errors: {{ activeJob.errorCount }}</span>
+                  </div>
+                  <mat-progress-bar mode="determinate" [value]="getJobProgress()"></mat-progress-bar>
+                  <p class="job-message" *ngIf="activeJob.errorMessage">{{ activeJob.errorMessage }}</p>
+                  <div class="v2-batch-list" *ngIf="batchJobs.length">
+                    <div class="v2-batch-row" *ngFor="let batch of batchJobs">
+                      <span>Batch {{ batch.batchNumber }} — {{ batch.rowCount }} rows — Job #{{ batch.jobId }} — {{ batch.jobStatus }}</span>
+                      <button mat-stroked-button color="primary" type="button" (click)="downloadBatchZip(batch.jobId)" [disabled]="!canDownloadBatch(batch)">Download ZIP</button>
+                    </div>
+                  </div>
+                  <div class="job-actions">
+                    <button mat-raised-button color="primary" type="button" (click)="downloadZip()" [disabled]="!canDownloadZip()" *ngIf="batchJobs.length < 2">Download ZIP</button>
+                    <button mat-stroked-button type="button" (click)="exportErrors()" [disabled]="!jobErrors.length">Export errors CSV</button>
+                    <button mat-button type="button" (click)="cancelOrDismiss()">{{ downloadJobActionLabel() }}</button>
+                  </div>
+                  <div class="table-responsive job-error-table-wrap" *ngIf="jobErrors.length">
+                    <table class="error-table">
+                      <thead>
+                        <tr>
+                          <th>Credit Note</th>
+                          <th>Error</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr *ngFor="let err of jobErrors">
+                          <td>{{ err.fileName }}</td>
+                          <td>{{ err.errorDescription }}</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <div class="download-grid-section">
+                  <p class="upload-hint" *ngIf="!creditNoteLoading && !creditNoteRows.length && !creditNoteLoadError">
+                    Search lists credit notes filtered by customer, credit note number, invoice number, and generation date.
+                    PDFs are generated automatically when you download.
+                  </p>
+
+                  <div class="table-responsive" *ngIf="creditNoteRows.length">
+                    <table mat-table [dataSource]="creditNoteDataSource" class="mat-elevation-z1 bulk-table">
+                      <ng-container matColumnDef="select">
+                        <th mat-header-cell *matHeaderCellDef>
+                          <mat-checkbox (change)="$event ? creditNoteMasterToggle() : null" [checked]="isAllCreditNotesSelected()" [indeterminate]="creditNoteSelection.hasValue() && !isAllCreditNotesSelected()"></mat-checkbox>
+                        </th>
+                        <td mat-cell *matCellDef="let row">
+                          <mat-checkbox (click)="$event.stopPropagation()" (change)="$event ? creditNoteSelection.toggle(row) : null" [checked]="creditNoteSelection.isSelected(row)"></mat-checkbox>
+                        </td>
+                      </ng-container>
+                      <ng-container matColumnDef="creditNoteNumberWithPrefix">
+                        <th mat-header-cell *matHeaderCellDef>Credit Note No</th>
+                        <td mat-cell *matCellDef="let row">{{ row.creditNoteNumberWithPrefix || '—' }}</td>
+                      </ng-container>
+                      <ng-container matColumnDef="dateTimeOfGeneration">
+                        <th mat-header-cell *matHeaderCellDef>C.N Date</th>
+                        <td mat-cell *matCellDef="let row">{{ row.dateTimeOfGeneration | date:'dd/MM/yyyy' }}</td>
+                      </ng-container>
+                      <ng-container matColumnDef="invoiceNumberWithPrefix">
+                        <th mat-header-cell *matHeaderCellDef>Invoice No</th>
+                        <td mat-cell *matCellDef="let row">{{ row.invoiceNumberWithPrefix || '—' }}</td>
+                      </ng-container>
+                      <ng-container matColumnDef="customerName">
+                        <th mat-header-cell *matHeaderCellDef>CustomerName</th>
+                        <td mat-cell *matCellDef="let row">{{ row.customerName }}</td>
+                      </ng-container>
+                      <ng-container matColumnDef="creditNoteAmount">
+                        <th mat-header-cell *matHeaderCellDef>Amount</th>
+                        <td mat-cell *matCellDef="let row">{{ row.creditNoteAmount | number:'1.2-2' }}</td>
+                      </ng-container>
+                      <ng-container matColumnDef="approvalStatus">
+                        <th mat-header-cell *matHeaderCellDef>Approval Status</th>
+                        <td mat-cell *matCellDef="let row">{{ row.approvalStatus || '—' }}</td>
+                      </ng-container>
+                      <tr mat-header-row *matHeaderRowDef="creditNoteDisplayedColumns"></tr>
+                      <tr mat-row *matRowDef="let row; columns: creditNoteDisplayedColumns"></tr>
+                    </table>
+                    <mat-paginator
+                      #creditNotePaginator
+                      [pageSizeOptions]="invoicePageSizeOptions"
+                      [pageSize]="25"
+                      showFirstLastButtons>
+                    </mat-paginator>
+                  </div>
+                </div>
+              </div>
+
+              <div *ngIf="activeTab === 'upload'">
+                <div class="row bulk-filters g-2">
+                  <div class="col-xl-3 col-lg-4 col-md-6 col-sm-12">
+                    <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
+                      <mat-label>Upload type</mat-label>
+                      <mat-select [(ngModel)]="uploadType">
+                        <mat-option value="reservationEmail">Reservation emails (.pdf)</mat-option>
+                        <mat-option value="dutySlip">Duty slips (.pdf)</mat-option>
+                      </mat-select>
+                    </mat-form-field>
+                  </div>
+                  <div class="col-xl-3 col-lg-4 col-md-6 col-sm-12">
+                    <mat-form-field class="example-full-width" appearance="outline" floatLabel="always">
+                      <mat-label>Upload mode</mat-label>
+                      <mat-select [(ngModel)]="uploadMode">
+                        <mat-option value="bulk">Bulk (async job)</mat-option>
+                        <mat-option value="single">Single file</mat-option>
+                      </mat-select>
+                    </mat-form-field>
+                  </div>
+                </div>
+                <div class="upload-file-row">
+                  <input #uploadFileInput type="file" accept=".pdf" [attr.multiple]="uploadMode === 'bulk' ? '' : null" (change)="onFilesSelected($event)" />
+                  <div class="upload-allowed-hint">Allowed: .pdf</div>
+                  <span class="upload-file-name" *ngIf="selectedFileLabel">{{ selectedFileLabel }}</span>
+                </div>
+                <div class="upload-action-row">
+                  <button mat-raised-button color="primary" type="button" (click)="uploadFiles()" [disabled]="uploading">Upload</button>
+                  <p class="upload-hint upload-hint-inline" *ngIf="uploadType === 'reservationEmail'">
+                    Filename must be numeric only — the name before <code>.pdf</code> must be digits only (e.g. <code>123456.pdf</code>) and the ReservationID must exist in <code>dbo.Reservation</code>. If a file with the same name already exists, it is replaced. Invalid files are skipped with a notification and logged in the job error list.
+                  </p>
+                  <p class="upload-hint upload-hint-inline" *ngIf="uploadType === 'dutySlip'">
+                    Filename must be numeric only — the name before <code>.pdf</code> must be digits only (e.g. <code>8302.pdf</code>) and the DutySlipID must exist in <code>dbo.DutySlip</code>. If a file with the same name already exists, it is replaced. Invalid files are skipped with a notification and logged in the job error list.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div class="job-panel" *ngIf="showGlobalJobPanel()">
+              <div class="panel-title">Job #{{ getActiveJobId() }} — {{ getJobStatus() }}</div>
+              <div class="job-meta">
+                <span>Type: {{ activeJob.jobType }}</span>
+                <span *ngIf="activeJob.downloadMode">Mode: {{ activeJob.downloadMode }}</span>
+                <span *ngIf="isIrnBackfillJob() && irnTotalBatches > 1">Batch: {{ irnBatchNumber }} of {{ irnTotalBatches }}</span>
+                <span *ngIf="isIrnBackfillJob() && irnTotalBatches > 1">Overall: {{ irnAllBatchesProcessed + (activeJob.processedFiles || 0) }} / {{ getIrnTotalMatchedCount() }}</span>
+                <span *ngIf="isDutySlipPackageDownloadJob() && packageTotalBatches > 1">{{ getPackageBatchProgressLabel() }}</span>
+                <span *ngIf="isDutySlipPackageDownloadJob() && packageTotalBatches > 1">Overall: {{ packageAllBatchesProcessed + (activeJob.processedFiles || 0) }} / {{ getPackageTotalMatchedCount() }}</span>
+                <span>Processed: {{ activeJob.processedFiles }} / {{ activeJob.totalFiles }}</span>
+                <span>Success: {{ activeJob.successCount }}</span>
+                <span>Errors: {{ activeJob.errorCount }}</span>
+              </div>
+              <mat-progress-bar mode="determinate" [value]="getJobProgress()"></mat-progress-bar>
+              <p class="job-progress-summary" *ngIf="isIrnBackfillJob() && backfillProgressRows.length">
+                {{ getBackfillProgressSummary() }}
+              </p>
+              <p class="job-message" *ngIf="activeJob.errorMessage">{{ activeJob.errorMessage }}</p>
+              <p class="job-hint" *ngIf="isIrnBackfillJob() && (getJobStatus() === 'Completed' || getJobStatus() === 'Partial')">
+                IRN backfill finished. Use Download Invoice - DutySlip to download archived PDFs.
+              </p>
+              <div class="v2-batch-list" *ngIf="batchJobs.length && isDutySlipPackageDownloadJob()">
+                <div class="v2-batch-row" *ngFor="let batch of batchJobs">
+                  <span>Batch {{ batch.batchNumber }} — {{ batch.rowCount }} rows — Job #{{ batch.jobId }} — {{ batch.jobStatus }}</span>
+                  <button mat-stroked-button color="primary" type="button" (click)="downloadBatchZip(batch.jobId)" [disabled]="!canDownloadBatch(batch)">Download ZIP</button>
+                </div>
+              </div>
+              <div class="job-actions">
+                <button *ngIf="!isIrnBackfillJob() && !isClosingDutySlipJob() && !isVerifiedDutySlipJob() && !isTollInterstateJob() && batchJobs.length < 2" mat-raised-button color="primary" type="button" (click)="downloadZip()" [disabled]="!canDownloadZip()">Download ZIP</button>
+                <button mat-stroked-button type="button" (click)="exportErrors()" [disabled]="!jobErrors.length">Export errors CSV</button>
+                    <button mat-button type="button" (click)="cancelOrDismiss()">
+                      <ng-container *ngIf="isBackfillRunning(); else dismissJobLabel">Cancel backfill</ng-container>
+                      <ng-template #dismissJobLabel>{{ downloadJobActionLabel() }}</ng-template>
+                    </button>
+              </div>
+              <div class="table-responsive backfill-progress-table-wrap" *ngIf="isIrnBackfillJob() && backfillProgressRows.length">
+                <table mat-table [dataSource]="backfillProgressRows" class="mat-elevation-z1 bulk-table backfill-progress-table">
+                  <ng-container matColumnDef="invoiceNumberWithPrefix">
+                    <th mat-header-cell *matHeaderCellDef>Invoice No</th>
+                    <td mat-cell *matCellDef="let row">{{ row.invoiceNumberWithPrefix }}</td>
+                  </ng-container>
+                  <ng-container matColumnDef="customerName">
+                    <th mat-header-cell *matHeaderCellDef>Customer</th>
+                    <td mat-cell *matCellDef="let row">{{ row.customerName }}</td>
+                  </ng-container>
+                  <ng-container matColumnDef="status">
+                    <th mat-header-cell *matHeaderCellDef>Status</th>
+                    <td mat-cell *matCellDef="let row">
+                      <span class="progress-status-badge" [ngClass]="getProgressStatusClass(row.status)">{{ row.status }}</span>
+                    </td>
+                  </ng-container>
+                  <ng-container matColumnDef="details">
+                    <th mat-header-cell *matHeaderCellDef>Details</th>
+                    <td mat-cell *matCellDef="let row">{{ row.details }}</td>
+                  </ng-container>
+                  <ng-container matColumnDef="completedAt">
+                    <th mat-header-cell *matHeaderCellDef>Completed</th>
+                    <td mat-cell *matCellDef="let row">{{ formatBackfillCompletedAt(row.completedAt) }}</td>
+                  </ng-container>
+                  <tr mat-header-row *matHeaderRowDef="backfillProgressColumns; sticky: true"></tr>
+                  <tr mat-row *matRowDef="let row; columns: backfillProgressColumns" [ngClass]="getProgressStatusClass(row.status)"></tr>
+                </table>
+              </div>
+              <div class="table-responsive backfill-progress-table-wrap" *ngIf="isDutySlipPackageDownloadJob() && packageDownloadProgressRows.length">
+                <table mat-table [dataSource]="packageDownloadProgressRows" class="mat-elevation-z1 bulk-table backfill-progress-table">
+                  <ng-container matColumnDef="dutySlipID">
+                    <th mat-header-cell *matHeaderCellDef>Duty Slip ID</th>
+                    <td mat-cell *matCellDef="let row">{{ row.dutySlipID || '—' }}</td>
+                  </ng-container>
+                  <ng-container matColumnDef="customerName">
+                    <th mat-header-cell *matHeaderCellDef>Customer</th>
+                    <td mat-cell *matCellDef="let row">{{ row.customerName }}</td>
+                  </ng-container>
+                  <ng-container matColumnDef="status">
+                    <th mat-header-cell *matHeaderCellDef>Status</th>
+                    <td mat-cell *matCellDef="let row">
+                      <span class="progress-status-badge" [ngClass]="getProgressStatusClass(row.status)">{{ row.status }}</span>
+                    </td>
+                  </ng-container>
+                  <ng-container matColumnDef="details">
+                    <th mat-header-cell *matHeaderCellDef>Details</th>
+                    <td mat-cell *matCellDef="let row">{{ row.details }}</td>
+                  </ng-container>
+                  <ng-container matColumnDef="completedAt">
+                    <th mat-header-cell *matHeaderCellDef>Completed</th>
+                    <td mat-cell *matCellDef="let row">{{ formatBackfillCompletedAt(row.completedAt) }}</td>
+                  </ng-container>
+                  <tr mat-header-row *matHeaderRowDef="packageDownloadProgressColumns; sticky: true"></tr>
+                  <tr mat-row *matRowDef="let row; columns: packageDownloadProgressColumns" [ngClass]="getProgressStatusClass(row.status)"></tr>
+                </table>
+              </div>
+              <div class="table-responsive" *ngIf="!isIrnBackfillJob() && !isClosingDutySlipJob() && !isDutySlipPackageDownloadJob() && jobErrors.length">
+                <table class="error-table">
+                  <thead>
+                    <tr>
+                      <th>File / Invoice</th>
+                      <th>Error</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr *ngFor="let err of jobErrors">
+                      <td>{{ err.fileName }}</td>
+                      <td>{{ err.errorDescription }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

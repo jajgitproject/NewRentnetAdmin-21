@@ -68,7 +68,7 @@
                         [class.failed]="getStatus(job) === 'Failed'"
                         [class.cancelled]="getStatus(job) === 'Cancelled'"
                       >
-                        {{ getStatus(job) }}
+                        {{ isCancelInProgress(job) ? 'Cancelling' : getStatus(job) }}
                       </span>
                     </td>
                     <td>{{ getSuspendedBy(job) }}</td>
@@ -80,7 +80,7 @@
                         (click)="cancelQueue(job)"
                         [disabled]="!canCancel(job) || cancellingJobId === getJobId(job)"
                       >
-                        Cancel Queue
+                        {{ isCancelInProgress(job) ? 'Cancelling...' : 'Cancel Queue' }}
                       </button>
                       <button
                         mat-stroked-button

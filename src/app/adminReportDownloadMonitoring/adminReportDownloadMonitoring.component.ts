@@ -44,6 +44,7 @@ export class AdminReportDownloadMonitoringComponent implements OnInit, OnDestroy
   loading = false;
   loaded = false;
   cancellingJobId: string | null = null;
+  private cancelRequestedJobIds = new Set<string>();
   fieldsJobId: string | null = null;
 
   private pollSub: Subscription | null = null;
@@ -78,7 +79,14 @@ export class AdminReportDownloadMonitoringComponent implements OnInit, OnDestroy
 
   canCancel(job: any): boolean {
     const status = this.getStatus(job);
-    return status === 'Queued' || status === 'Processing';
+    return (status === 'Queued' || status === 'Processing') && !this.isCancelInProgress(job);
+  }
+
+  isCancelInProgress(job: any): boolean {
+    if (this.getStatus(job) !== 'Processing') {
+      return false;
+    }
+    return this.cancelRequestedJobIds.has(this.getJobId(job)) || !!this.getSuspendedBy(job);
   }
 
   cancelQueue(job: any): void {
@@ -89,9 +97,13 @@ export class AdminReportDownloadMonitoringComponent implements OnInit, OnDestroy
 
     this.cancellingJobId = jobId;
     this.service.cancel(jobId).subscribe({
-      next: () => {
+      next: (result) => {
         this.cancellingJobId = null;
-        this.snackBar.open('Queue cancelled.', '', {
+        const stillProcessing = this.getStatus(result) === 'Processing';
+        if (stillProcessing) {
+          this.cancelRequestedJobIds.add(jobId);
+        }
+        this.snackBar.open(stillProcessing ? 'Cancellation in progress.' : 'Queue cancelled.', '', {
           duration: 2500,
           verticalPosition: 'bottom',
           horizontalPosition: 'center',
@@ -218,6 +230,11 @@ export class AdminReportDownloadMonitoringComponent implements OnInit, OnDestroy
     this.loaded = true;
     const list = data?.jobs || data?.Jobs;
     this.jobs = Array.isArray(list) ? list : [];
+    for (const job of this.jobs) {
+      if (this.getStatus(job) !== 'Processing') {
+        this.cancelRequestedJobIds.delete(this.getJobId(job));
+      }
+    }
     const maxPage = Math.max(0, Math.ceil(this.jobs.length / this.pageSize) - 1);
     if (this.pageIndex > maxPage) {
       this.pageIndex = maxPage;

@@ -121,6 +121,7 @@ export class FormDialogComponentCustomerPerson
   type: string="CustomerPerson";
   public showPassword = false;
   public showConfirmPassword = false;
+  public isPasswordLoading = false;
   PrimaryMobile: any;
 
   private sanitizeNullableText(value: any): string {
@@ -293,8 +294,13 @@ export class FormDialogComponentCustomerPerson
   }
 
   public loadPassword() {
+    this.isPasswordLoading = true;
     this.advanceTableService.getPassword(this.referenceID, this.type).subscribe(
       (data: any) => {
+        this.isPasswordLoading = false;
+        if (this.advanceTableForm.get('password')?.dirty || this.advanceTableForm.get('confirmPassword')?.dirty) {
+          return;
+        }
         const pass = this.extractLoadedPassword(data);
         this.advanceTable.password = pass;
         this.advanceTable.confirmPassword = pass;
@@ -306,9 +312,30 @@ export class FormDialogComponentCustomerPerson
         this.advanceTableForm.get('confirmPassword')?.updateValueAndValidity();
       },
       (error: HttpErrorResponse) => {
-        console.error('Failed to load password:', error.message);
+        this.isPasswordLoading = false;
+        console.error('Failed to load password:', error?.message ?? error);
+        this.showNotification(
+          'snackbar-warning',
+          'Unable to load the saved password. Leave Password blank to keep the existing one.',
+          'bottom',
+          'center'
+        );
       }
     );
+  }
+
+  private showPasswordWarning(response: any): boolean {
+    const warning = response?.passwordWarning ?? response?.PasswordWarning;
+    if (!warning) {
+      return false;
+    }
+    this.snackBar.open(warning, '', {
+      duration: 6000,
+      verticalPosition: 'bottom',
+      horizontalPosition: 'center',
+      panelClass: 'snackbar-warning'
+    });
+    return true;
   }
 
   private extractLoadedPassword(data: any): string {
@@ -1022,12 +1049,14 @@ public Post(): void {
        this._generalService.sendUpdate('CustomerPersonCreate:CustomerPersonView:Success');//To Send Updates  
          {
           this.saveDisabled = true;
+          if (!this.showPasswordWarning(response)) {
             this.showNotification(
               'snackbar-success',
               'Customer Person Created Successfully',
               'bottom',
               'center'
             );
+          }
         }
     },
     //   if (this.someAction === 'CP') {
@@ -1114,12 +1143,14 @@ public Post(): void {
         this._generalService.sendUpdate('CustomerPersonUpdate:CustomerPersonView:Success');//To Send Updates  
          {
           this.saveDisabled = true;
+          if (!this.showPasswordWarning(response)) {
             this.showNotification(
               'snackbar-success',
               'Customer Person Updated Successfully',
               'bottom',
               'center'
             );
+          }
         }
     },
     error =>
@@ -1147,7 +1178,7 @@ public Post(): void {
   // }
   public confirmAdd(): void
    {
-    if (this.isSaving) 
+    if (this.isSaving || this.isPasswordLoading) 
       {
         return; // Prevent multiple clicks if already saving
     }

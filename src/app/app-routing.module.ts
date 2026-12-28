@@ -3407,6 +3407,16 @@ const routes: Routes = [
           requiredPageKey: 'Bulk Bills Download',
         },
       },
+      {
+        path: 'bulkBillsDownload2',
+        loadChildren: () =>
+          import('./bulkBillsDownload2/bulkBillsDownload2.module').then(
+            (m) => m.BulkBillsDownload2Module
+          ),
+        data: {
+          requiredPageKey: 'Bulk Bills Download 2.0',
+        },
+      },
 
       {
         path: 'Forensic',

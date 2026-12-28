@@ -726,7 +726,7 @@
                     <ng-container *ngTemplateOutlet="saveValidationSummary"></ng-container>
                     <div class="example-button-row">
                         <button mat-raised-button color="primary" *ngIf="saveDisabled" [type]="submit"
-                            [disabled]="!advanceTableForm.valid" (click)="confirmAdd()">Save</button>
+                            [disabled]="isPasswordLoading || !advanceTableForm.valid" (click)="confirmAdd()">Save</button>
                         <mat-spinner *ngIf="!saveDisabled" diameter="30"></mat-spinner>
                         <button *ngIf="action==='add'" mat-raised-button color="warn" (click)="reset()"
                             tabindex="-1">Reset</button>
@@ -1164,7 +1164,7 @@
                     <ng-container *ngTemplateOutlet="saveValidationSummary"></ng-container>
                     <div class="example-button-row cp-quick-add-actions">
                         <button mat-raised-button color="primary" [type]="submit" *ngIf="saveDisabled"
-                            [disabled]="isSaving || !advanceTableForm.valid" (click)="confirmAdd()">
+                            [disabled]="isSaving || isPasswordLoading || !advanceTableForm.valid" (click)="confirmAdd()">
                             {{ isSaving ? 'Saving...' : 'Save' }}
                         </button>
                         <mat-spinner *ngIf="!saveDisabled" diameter="30"></mat-spinner>

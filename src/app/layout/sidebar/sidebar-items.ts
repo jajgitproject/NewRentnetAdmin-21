@@ -1815,6 +1815,18 @@ export const ROUTES: RouteInfo[] = [
         isAccess: false
       },
       {
+        path: 'bulkBillsDownload2',
+        title: 'Bulk Bills Download 2.0',
+        pageKey: 'Bulk Bills Download 2.0',
+        alternateAccessPageKeys: ['Bulk Bills Download'],
+        moduleName: 'bulkBillsDownload2',
+        icon: 'fas fa-file-archive',
+        class: '',
+        groupTitle: false,
+        submenu: [],
+        isAccess: false
+      },
+      {
         path: 'Forensic',
         title: 'Forensic',
         pageKey: 'Forensic',
