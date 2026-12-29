@@ -152,6 +152,7 @@ export class DutySlipForBillingComponent implements OnInit, AfterViewInit, OnCha
  /** Run calculate bill only after SaveBillingHistory succeeds for a verify check. */
  private pendingCalculateBillAfterVerify = false;
  CustomerSignatureImage :string = null;
+ signatureAdminUrl: string = null;
  signatureDriverUrl: string = null;
  signatureProdUrl: string = null;
  signatureUatUrl: string = null;
@@ -263,10 +264,11 @@ export class DutySlipForBillingComponent implements OnInit, AfterViewInit, OnCha
       const signatureUrls = this._generalService.signatureImageUrls(
         this.advanceTableClosingOne.closingDutySlipModel.customerSignatureImage
       );
+      this.signatureAdminUrl = signatureUrls.admin;
       this.signatureDriverUrl = signatureUrls.driver;
       this.signatureProdUrl = signatureUrls.prod;
       this.signatureUatUrl = signatureUrls.uat;
-      this.CustomerSignatureImage = this.signatureDriverUrl || this.signatureProdUrl || this.signatureUatUrl;
+      this.CustomerSignatureImage = this.signatureAdminUrl || this.signatureDriverUrl || this.signatureProdUrl || this.signatureUatUrl;
       this.advanceTableClosingOne.closingDutySlipModel.customerSignatureImage =
         this.CustomerSignatureImage;
     }
@@ -297,6 +299,7 @@ export class DutySlipForBillingComponent implements OnInit, AfterViewInit, OnCha
 
   useProdSignature(): void {
     const next = this._generalService.nextSignatureUrl(this.CustomerSignatureImage, {
+      admin: this.signatureAdminUrl,
       driver: this.signatureDriverUrl,
       prod: this.signatureProdUrl,
       uat: this.signatureUatUrl

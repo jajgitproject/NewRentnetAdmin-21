@@ -39,6 +39,7 @@ import moment from 'moment';
 })
 export class PrintDutySlipWithoutMapComponent {
   dataSource: any;
+  signatureAdminUrl: string = null;
   signatureDriverUrl: string = null;
   signatureProdUrl: string = null;
   signatureUatUrl: string = null;
@@ -112,10 +113,11 @@ export class PrintDutySlipWithoutMapComponent {
         this.normalizeDutySlipPrintFlags(this.dataSource);
         if (this.dataSource?.customerSignatureImage) {
           const signatureUrls = this._generalService.signatureImageUrls(this.dataSource.customerSignatureImage);
+          this.signatureAdminUrl = signatureUrls.admin;
           this.signatureDriverUrl = signatureUrls.driver;
           this.signatureProdUrl = signatureUrls.prod;
           this.signatureUatUrl = signatureUrls.uat;
-          this.dataSource.customerSignatureImage = this.signatureDriverUrl || this.signatureProdUrl || this.signatureUatUrl;
+          this.dataSource.customerSignatureImage = this.signatureAdminUrl || this.signatureDriverUrl || this.signatureProdUrl || this.signatureUatUrl;
         }
         this.dataSource.tollParkingsImages = this.normalizeAttachmentImages(
           this.dataSource?.tollParkingsImages,
@@ -142,6 +144,7 @@ export class PrintDutySlipWithoutMapComponent {
 
     useProdSignature(): void {
       const next = this._generalService.nextSignatureUrl(this.dataSource?.customerSignatureImage, {
+        admin: this.signatureAdminUrl,
         driver: this.signatureDriverUrl,
         prod: this.signatureProdUrl,
         uat: this.signatureUatUrl

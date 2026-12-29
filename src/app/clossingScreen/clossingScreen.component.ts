@@ -185,6 +185,7 @@ export class ClossingScreenComponent implements OnInit {
   locationInLatByApp: any;
   locationInLongByApp: any;
   CustomerSignatureByDriver: any;
+  signatureAdminUrl: string = null;
   signatureDriverUrl: string = null;
   signatureProdUrl: string = null;
   signatureUatUrl: string = null;
@@ -316,14 +317,16 @@ export class ClossingScreenComponent implements OnInit {
 
   applySignatureImage(path: string): string {
     const signatureUrls = this._generalService.signatureImageUrls(path);
+    this.signatureAdminUrl = signatureUrls.admin;
     this.signatureDriverUrl = signatureUrls.driver;
     this.signatureProdUrl = signatureUrls.prod;
     this.signatureUatUrl = signatureUrls.uat;
-    return signatureUrls.driver || signatureUrls.prod || signatureUrls.uat;
+    return signatureUrls.admin || signatureUrls.driver || signatureUrls.prod || signatureUrls.uat;
   }
 
   useProdSignature(): void {
     const next = this._generalService.nextSignatureUrl(this.CustomerSignatureByDriver, {
+      admin: this.signatureAdminUrl,
       driver: this.signatureDriverUrl,
       prod: this.signatureProdUrl,
       uat: this.signatureUatUrl

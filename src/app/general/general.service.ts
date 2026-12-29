@@ -424,7 +424,8 @@ export class GeneralService {
   }
 
   getImageURL(): string {
-    return this.ImageURL;
+    const base = (this.BaseURL || this.ImageURL || '').replace(/\/+$/, '');
+    return base + '/storedImage/';
   }
 
   /** Strip host and return StaticFiles/Images/... or bare filename. */
@@ -479,37 +480,52 @@ export class GeneralService {
     if (!relativePath) {
       return null;
     }
-    return this.buildStaticImageUrlFromPath(relativePath, this.ImageURL);
+    const fileName = relativePath.split('/').pop() ?? '';
+    if (!fileName || !fileName.includes('.')) {
+      return null;
+    }
+    return this.getImageURL() + fileName;
   }
 
-  /** Driver-app host, then production, then the UAT driver app. */
-  signatureImageUrls(path: string | null | undefined): { driver: string | null; prod: string | null; uat: string | null } {
+  /** Current API ImageURL first, then driver-app, production, and the UAT driver app. */
+  signatureImageUrls(path: string | null | undefined): { admin: string | null; driver: string | null; prod: string | null; uat: string | null } {
     const relativePath = this.normalizeStaticImagePath(path);
     if (!relativePath) {
-      return { driver: null, prod: null, uat: null };
+      return { admin: null, driver: null, prod: null, uat: null };
     }
     return {
+      admin: this.resolveStaticImageUrl(path),
       driver: this.buildStaticImageUrlFromPath(relativePath, 'https://newdriverapp.ecoserp.in/'),
       prod: this.buildStaticImageUrlFromPath(relativePath, 'https://prodapi.ecoserp.in/'),
       uat: this.buildStaticImageUrlFromPath(relativePath, 'https://uatdriverapp.ecoserp.in/')
     };
   }
 
-  nextSignatureUrl(current: string | null | undefined, urls: { driver: string | null; prod: string | null; uat: string | null }): string | null {
-    if (current === urls.driver && urls.prod && urls.prod !== current) {
-      return urls.prod;
+  nextSignatureUrl(current: string | null | undefined, urls: { admin?: string | null; driver: string | null; prod: string | null; uat: string | null }): string | null {
+    const order = [urls.admin, urls.driver, urls.prod, urls.uat];
+    const currentValue = (current ?? '').trim();
+    const index = order.findIndex((url) => !!url && url === currentValue);
+    if (index >= 0) {
+      for (let i = index + 1; i < order.length; i++) {
+        if (order[i] && order[i] !== currentValue) {
+          return order[i];
+        }
+      }
+      return null;
     }
-    if (urls.uat && urls.uat !== current) {
-      return urls.uat;
+    for (const url of order) {
+      if (url && url !== currentValue) {
+        return url;
+      }
     }
     return null;
   }
 
-  /** QC photos: driver, prod, UAT, then admin ImageURL base (deduped). */
+  /** QC photos: current API ImageURL first, then driver, prod, and UAT driver hosts. */
   qcPhotoUrlCandidates(path: string | null | undefined): string[] {
     const urls = this.signatureImageUrls(path);
     const admin = this.resolveStaticImageUrl(path);
-    const ordered = [urls.driver, urls.prod, urls.uat, admin, (path ?? '').toString().trim()];
+    const ordered = [admin, urls.driver, urls.prod, urls.uat, (path ?? '').toString().trim()];
     const seen = new Set<string>();
     const result: string[] = [];
     for (const candidate of ordered) {
