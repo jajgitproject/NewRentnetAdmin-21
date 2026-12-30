@@ -22,6 +22,8 @@ export class EventDeligationBookingMISService {
       SearchCustomer: this.toApiFilterValue(criteria.SearchCustomer),
       SearchCity: this.toApiFilterValue(criteria.SearchCity),
       SearchDispatchLocationName: this.toApiFilterValue(criteria.SearchDispatchLocation),
+      SearchBookingType: (criteria.SearchBookingType || '').trim() || 'null',
+      searchBookingType: (criteria.SearchBookingType || '').trim() || 'null',
       PageNumber: pageNumber,
       Order: 'Descending',
       OrderByColumn: 'ReservationID'

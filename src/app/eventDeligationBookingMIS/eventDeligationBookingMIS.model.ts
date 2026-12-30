@@ -3,6 +3,7 @@ export class EventDeligationBookingMISRow {
   reservationID: number;
   bookingNo: string;
   dutySlipNo: string;
+  bookingType: string;
   serviceLocation: string;
   pickupDate: string;
   pickupTime: string;
@@ -30,5 +31,6 @@ export class SearchCriteria {
   SearchCustomer: string;
   SearchCity: string;
   SearchDispatchLocation: string;
+  SearchBookingType: string;
   PageNumber: number;
 }

@@ -26,6 +26,7 @@ export class EventDeligationBookingMISComponent implements OnInit {
   columnHeaders: Record<string, string> = {
     bookingNo: 'Booking_No',
     dutySlipNo: 'Duty_Slip_No',
+    bookingType: 'Booking Type',
     serviceLocation: 'Service_Location',
     pickupDate: 'Pick_up_Date',
     pickupTime: 'Pickup_Time',
@@ -58,6 +59,8 @@ export class EventDeligationBookingMISComponent implements OnInit {
   SearchCustomer: FormControl = new FormControl();
   SearchDispatchLocation: FormControl = new FormControl();
   SearchCity: FormControl = new FormControl();
+  SearchBookingType: FormControl = new FormControl();
+  readonly bookingTypeOptions = ['Event', 'Delegation', 'Both'];
 
   CustomerList: CustomerDropDown[] = [];
   DispatchLocationList: OrganizationalEntityDropDown[] = [];
@@ -85,15 +88,16 @@ export class EventDeligationBookingMISComponent implements OnInit {
     this.SearchCustomer.setValue('');
     this.SearchDispatchLocation.setValue('');
     this.SearchCity.setValue('');
+    this.SearchBookingType.setValue('');
     this.PageNumber = 0;
     this.dataSource = null;
     this.columnWidths = {};
   }
 
   SearchData(): void {
-    const dateError = this.pickupDateError();
-    if (dateError) {
-      this.showNotification('snackbar-danger', dateError, 'bottom', 'center');
+    const validationError = this.searchValidationError();
+    if (validationError) {
+      this.showNotification('snackbar-danger', validationError, 'bottom', 'center');
       return;
     }
     this.PageNumber = 0;
@@ -121,9 +125,9 @@ export class EventDeligationBookingMISComponent implements OnInit {
       return;
     }
 
-    const dateError = this.pickupDateError();
-    if (dateError) {
-      this.showNotification('snackbar-danger', dateError, 'bottom', 'center');
+    const validationError = this.searchValidationError();
+    if (validationError) {
+      this.showNotification('snackbar-danger', validationError, 'bottom', 'center');
       return;
     }
 
@@ -224,6 +228,7 @@ export class EventDeligationBookingMISComponent implements OnInit {
     switch (column) {
       case 'bookingNo':
       case 'dutySlipNo':
+      case 'bookingType':
       case 'pickupDate':
       case 'pickupTime':
         return 100;
@@ -254,8 +259,24 @@ export class EventDeligationBookingMISComponent implements OnInit {
       SearchCustomer: this.SearchCustomer?.value || '',
       SearchDispatchLocation: this.SearchDispatchLocation?.value || '',
       SearchCity: this.SearchCity?.value || '',
+      SearchBookingType: this.SearchBookingType?.value || '',
       PageNumber: this.PageNumber
     };
+  }
+
+  private searchValidationError(): string | null {
+    const dateError = this.pickupDateError();
+    if (dateError) {
+      return dateError;
+    }
+    const bookingType = (this.SearchBookingType?.value || '').trim();
+    if (!bookingType) {
+      return 'Booking Type is required.';
+    }
+    if (!this.bookingTypeOptions.includes(bookingType)) {
+      return 'Please select a valid Booking Type (Event, Delegation, or Both).';
+    }
+    return null;
   }
 
   private pickupDateError(): string | null {

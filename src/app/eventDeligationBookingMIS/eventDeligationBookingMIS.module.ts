@@ -15,6 +15,7 @@ import { EventDeligationBookingMISService } from './eventDeligationBookingMIS.se
 import { EventDeligationBookingMISRoutingModule } from './eventDeligationBookingMIS-routing.module';
 import { MatAutocompleteModule } from '@angular/material/autocomplete';
 import { MatExpansionModule } from '@angular/material/expansion';
+import { MatSelectModule } from '@angular/material/select';
 
 @NgModule({
   declarations: [EventDeligationBookingMISComponent],
@@ -32,7 +33,8 @@ import { MatExpansionModule } from '@angular/material/expansion';
     MatDatepickerModule,
     MatSortModule,
     MatAutocompleteModule,
-    MatExpansionModule
+    MatExpansionModule,
+    MatSelectModule
   ],
   providers: [EventDeligationBookingMISService]
 })
