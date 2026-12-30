@@ -1013,6 +1013,18 @@ const routes: Routes = [
       },
 
       {
+        path: 'skfIndiaIndustrialMis',
+        loadChildren: () =>
+          import('./skfIndiaIndustrialMis/skfIndiaIndustrialMis.module').then(
+            (m) => m.SkfIndiaIndustrialMisModule
+          ),
+        data: {
+          requiredPageKey: 'SKF India Industrial MIS',
+          alternatePageKeys: ['skfIndiaIndustrialMis', 'SKF India Industrial MIS'],
+        },
+      },
+
+      {
         path: 'driverPayoutMIS',
         loadChildren: () =>
           import('./driverPayoutMIS/driverPayoutMIS.module').then(
