@@ -406,16 +406,42 @@ export const ROUTES: RouteInfo[] = [
       },
 
       {
-        path: 'customerMIS',
+        path: 'customerMisMenu',
         title: 'Customer MIS',
-        moduleName: 'customerMIS',
+        moduleName: 'customerMisMenu',
         icon: 'fas fa-tachometer-alt',
         class: '',
         groupTitle: false,
-        submenu: [],
+        submenu: [
+          {
+            path: 'customerMIS',
+            title: 'Customer MIS',
+            pageKey: 'Customer MIS',
+            moduleName: 'customerMIS',
+            alternateAccessPageKeys: ['customerMIS', 'Customer MIS'],
+            icon: 'fas fa-tachometer-alt',
+            class: '',
+            groupTitle: false,
+            submenu: [],
+            isAccess: false
+          },
+          {
+            path: 'skfIndiaIndustrialMis',
+            title: 'SKF India Industrial MIS',
+            pageKey: 'SKF India Industrial MIS',
+            moduleName: 'skfIndiaIndustrialMis',
+            alternateAccessPageKeys: ['skfIndiaIndustrialMis', 'SKF India Industrial MIS'],
+            visibleWhenHasPageAccess: ['customerMIS', 'Customer MIS'],
+            icon: 'fas fa-file-excel',
+            class: '',
+            groupTitle: false,
+            submenu: [],
+            isAccess: false
+          }
+        ],
         isAccess: false
       },
-      
+
       {
         path: 'acrisCode',
         title: 'ACRISS Code',
@@ -1246,6 +1272,23 @@ export const ROUTES: RouteInfo[] = [
         alternateAccessPageKeys: [
           'ecosbcpBookingAndAllotmentMIS',
           'ECOSBCP Booking And Allotment MIS'
+        ],
+        icon: 'fas fa-file-alt',
+        class: '',
+        groupTitle: false,
+        submenu: [],
+        isAccess: false
+      },
+      {
+        path: 'eventDeligationBookingMIS',
+        title: 'Event Delegation Booking MIS',
+        pageKey: 'Event Delegation Booking MIS',
+        moduleName: 'eventDeligationBookingMIS',
+        alternateAccessPageKeys: [
+          'eventDeligationBookingMIS',
+          'Event Delegation Booking MIS',
+          'Event Deligation Booking MIS',
+          'Event_Deligation Booking MIS'
         ],
         icon: 'fas fa-file-alt',
         class: '',

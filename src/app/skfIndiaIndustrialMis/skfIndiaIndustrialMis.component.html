@@ -1,0 +1,208 @@
+<section class="content">
+  <div class="container-fluid">
+    <div class="block-header">
+      <div class="row">
+        <div class="col-xs-12 col-sm-12 col-md-12 col-lg-12">
+          <ul>
+            <li class="breadcrumb-item bcrumb-1">
+              <a routerLink="/dashboard/main"><i class="fas fa-home"></i> Home</a> |
+              <a href="#" onClick="return false;">Admin</a> |
+              <a href="#" onClick="return false;">SKF India Industrial MIS</a>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
+        <div class="card">
+          <div class="body skf-india-mis-page">
+            <mat-accordion class="duty-register-search-accordion">
+              <mat-expansion-panel class="duty-register-inline-search-panel" [expanded]="true">
+                <mat-expansion-panel-header>
+                  <mat-panel-title>Quick Search</mat-panel-title>
+                </mat-expansion-panel-header>
+
+                <p class="skf-mis-hint">
+                  Use invoice date range, pickup date range, invoice number, or reservation/duty number. Customer group alone is not enough.
+                </p>
+
+                <div class="duty-register-inline-search-body">
+                  <div class="duty-register-search quick-search-panel">
+                    <div class="row">
+                      <div class="col-xl-3 col-lg-3 col-md-6 col-sm-12 mb-2">
+                        <mat-form-field class="example-full-width cp-quick-search-field" appearance="fill" floatLabel="auto" subscriptSizing="dynamic">
+                          <mat-label>Customer Group</mat-label>
+                          <input type="text" matInput [formControl]="SearchCustomerGroup" [matAutocomplete]="cgAuto" />
+                          <mat-autocomplete #cgAuto="matAutocomplete" [displayWith]="displayCustomerGroup">
+                            <mat-option *ngFor="let g of filteredCustomerGroupOptions | async" [value]="g.customerGroup">
+                              {{ g.customerGroup }}
+                            </mat-option>
+                          </mat-autocomplete>
+                        </mat-form-field>
+                      </div>
+                      <div class="col-xl-3 col-lg-3 col-md-6 col-sm-12 mb-2">
+                        <mat-form-field class="example-full-width cp-quick-search-field" appearance="fill" floatLabel="auto" subscriptSizing="dynamic">
+                          <mat-label>Customer</mat-label>
+                          <input type="text" matInput [formControl]="SearchCustomer" [matAutocomplete]="custAuto" />
+                          <mat-autocomplete #custAuto="matAutocomplete" [displayWith]="displayCustomer">
+                            <mat-option *ngFor="let c of filteredCustomerOptions | async" [value]="c.customerName">
+                              {{ c.customerName }}
+                            </mat-option>
+                          </mat-autocomplete>
+                        </mat-form-field>
+                      </div>
+                      <div class="col-xl-3 col-lg-3 col-md-6 col-sm-12 mb-2">
+                        <mat-form-field class="example-full-width cp-quick-search-field" appearance="fill" floatLabel="auto" subscriptSizing="dynamic">
+                          <mat-label>Invoice Date From</mat-label>
+                          <input type="text" matInput [matDatepicker]="billFrom" [formControl]="SearchBillFromDate" />
+                          <mat-datepicker-toggle matSuffix [for]="billFrom"></mat-datepicker-toggle>
+                          <mat-datepicker #billFrom></mat-datepicker>
+                        </mat-form-field>
+                      </div>
+                      <div class="col-xl-3 col-lg-3 col-md-6 col-sm-12 mb-2">
+                        <mat-form-field class="example-full-width cp-quick-search-field" appearance="fill" floatLabel="auto" subscriptSizing="dynamic">
+                          <mat-label>Invoice Date To</mat-label>
+                          <input type="text" matInput [matDatepicker]="billTo" [formControl]="SearchBillToDate" />
+                          <mat-datepicker-toggle matSuffix [for]="billTo"></mat-datepicker-toggle>
+                          <mat-datepicker #billTo></mat-datepicker>
+                        </mat-form-field>
+                      </div>
+                    </div>
+
+                    <div class="row">
+                      <div class="col-xl-3 col-lg-3 col-md-6 col-sm-12 mb-2">
+                        <mat-form-field class="example-full-width cp-quick-search-field" appearance="fill" floatLabel="auto" subscriptSizing="dynamic">
+                          <mat-label>Pickup Date From</mat-label>
+                          <input type="text" matInput [matDatepicker]="pickFrom" [(ngModel)]="SearchFromDate" />
+                          <mat-datepicker-toggle matSuffix [for]="pickFrom"></mat-datepicker-toggle>
+                          <mat-datepicker #pickFrom></mat-datepicker>
+                        </mat-form-field>
+                      </div>
+                      <div class="col-xl-3 col-lg-3 col-md-6 col-sm-12 mb-2">
+                        <mat-form-field class="example-full-width cp-quick-search-field" appearance="fill" floatLabel="auto" subscriptSizing="dynamic">
+                          <mat-label>Pickup Date To</mat-label>
+                          <input type="text" matInput [matDatepicker]="pickTo" [(ngModel)]="SearchToDate" />
+                          <mat-datepicker-toggle matSuffix [for]="pickTo"></mat-datepicker-toggle>
+                          <mat-datepicker #pickTo></mat-datepicker>
+                        </mat-form-field>
+                      </div>
+                      <div class="col-xl-3 col-lg-3 col-md-6 col-sm-12 mb-2">
+                        <mat-form-field class="example-full-width cp-quick-search-field" appearance="fill" floatLabel="auto" subscriptSizing="dynamic">
+                          <mat-label>Invoice No (With Prefix)</mat-label>
+                          <input type="text" matInput [formControl]="SearchInvoiceNumberWithPrefix" />
+                          <mat-hint>Exact match; comma-separated e.g. NDE2627/22979, NDE2628/12345</mat-hint>
+                        </mat-form-field>
+                      </div>
+                      <div class="col-xl-3 col-lg-3 col-md-6 col-sm-12 mb-2">
+                        <mat-form-field class="example-full-width cp-quick-search-field" appearance="fill" floatLabel="auto" subscriptSizing="dynamic">
+                          <mat-label>Reservation No</mat-label>
+                          <input type="text" matInput [(ngModel)]="SearchRes" name="searchRes" />
+                        </mat-form-field>
+                      </div>
+                    </div>
+
+                    <div class="row">
+                      <div class="col-xl-3 col-lg-3 col-md-6 col-sm-12 mb-2">
+                        <mat-form-field class="example-full-width cp-quick-search-field" appearance="fill" floatLabel="auto" subscriptSizing="dynamic">
+                          <mat-label>Duty Slip No</mat-label>
+                          <input type="text" matInput [(ngModel)]="SearchDuty" name="searchDuty" />
+                        </mat-form-field>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="duty-register-inline-search-actions quick-search-actions">
+                  <button mat-raised-button color="primary" class="duty-register-search-button" (click)="SearchData()" [disabled]="isExportJobInProgress()">
+                    Search
+                  </button>
+                  &nbsp;&nbsp;
+                  <button mat-raised-button color="warn" class="duty-register-reset-button" (click)="refresh()" [disabled]="isExportJobInProgress()">
+                    Refresh
+                  </button>
+                  &nbsp;&nbsp;
+                  <button mat-raised-button color="accent" (click)="startExportJob()" [disabled]="isExportJobInProgress() || !hasManualSearch">
+                    {{ getExportButtonLabel() }}
+                  </button>
+                </div>
+              </mat-expansion-panel>
+            </mat-accordion>
+
+            <div class="duty-register-export-job-panel" *ngIf="exportJobId">
+              <div class="panel-title">SKF India Industrial MIS CSV Export</div>
+              <div class="export-job-meta">
+                <span>Job: {{ exportJobId }}</span>
+                <span class="export-job-stat">Status: {{ getExportJobStatusLabel() || '—' }}</span>
+                <span class="export-job-stat">Rows: {{ getExportRowsExported() }}</span>
+                <span class="export-job-stat">Elapsed: {{ getExportElapsedTime() }}</span>
+              </div>
+              <mat-progress-bar *ngIf="isExportJobInProgress()" mode="indeterminate"></mat-progress-bar>
+              <div class="export-job-actions">
+                <button mat-raised-button color="accent" type="button" (click)="downloadExportCsv()" [disabled]="!canDownloadExport()">
+                  Download CSV
+                </button>
+                <button mat-stroked-button type="button" (click)="cancelExportJob()" [disabled]="!isExportJobInProgress()">
+                  Cancel
+                </button>
+              </div>
+            </div>
+
+            <app-stored-mis-exports></app-stored-mis-exports>
+
+            <div class="table-responsive skf-mis-table-wrap">
+              <table mat-table [dataSource]="dataSource" class="w-100">
+                <ng-container matColumnDef="invoiceNumberWithPrefix">
+                  <th mat-header-cell *matHeaderCellDef>Invoice No</th>
+                  <td mat-cell *matCellDef="let row">{{ row.invoiceNumberWithPrefix }}</td>
+                </ng-container>
+                <ng-container matColumnDef="invoiceDate">
+                  <th mat-header-cell *matHeaderCellDef>Invoice Date</th>
+                  <td mat-cell *matCellDef="let row">{{ row.invoiceDate }}</td>
+                </ng-container>
+                <ng-container matColumnDef="travelDate">
+                  <th mat-header-cell *matHeaderCellDef>Travel Date</th>
+                  <td mat-cell *matCellDef="let row">{{ row.travelDate }}</td>
+                </ng-container>
+                <ng-container matColumnDef="legalEntity">
+                  <th mat-header-cell *matHeaderCellDef>Legal Entity</th>
+                  <td mat-cell *matCellDef="let row">{{ row.legalEntity }}</td>
+                </ng-container>
+                <ng-container matColumnDef="placeOfSupply">
+                  <th mat-header-cell *matHeaderCellDef>Place Of Supply</th>
+                  <td mat-cell *matCellDef="let row">{{ row.placeOfSupply }}</td>
+                </ng-container>
+                <ng-container matColumnDef="typeOfCar">
+                  <th mat-header-cell *matHeaderCellDef>Type Of Car</th>
+                  <td mat-cell *matCellDef="let row">{{ row.typeOfCar }}</td>
+                </ng-container>
+                <ng-container matColumnDef="nameOfUser">
+                  <th mat-header-cell *matHeaderCellDef>Name Of User</th>
+                  <td mat-cell *matCellDef="let row">{{ row.nameOfUser }}</td>
+                </ng-container>
+                <ng-container matColumnDef="itineraryNumber">
+                  <th mat-header-cell *matHeaderCellDef>Itinerary</th>
+                  <td mat-cell *matCellDef="let row">{{ row.itineraryNumber }}</td>
+                </ng-container>
+                <ng-container matColumnDef="basicAmount">
+                  <th mat-header-cell *matHeaderCellDef>Basic</th>
+                  <td mat-cell *matCellDef="let row">{{ row.basicAmount | number:'1.2-2' }}</td>
+                </ng-container>
+                <ng-container matColumnDef="grandTotal">
+                  <th mat-header-cell *matHeaderCellDef>Grand Total</th>
+                  <td mat-cell *matCellDef="let row">{{ row.grandTotal | number:'1.2-2' }}</td>
+                </ng-container>
+
+                <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+                <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+              </table>
+            </div>
+
+            <mat-paginator [pageSize]="25" [pageSizeOptions]="[25, 50, 100]" (page)="onPageChange($event)"></mat-paginator>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
