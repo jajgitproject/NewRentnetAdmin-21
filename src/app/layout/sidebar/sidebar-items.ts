@@ -1281,11 +1281,12 @@ export const ROUTES: RouteInfo[] = [
       },
       {
         path: 'eventDeligationBookingMIS',
-        title: 'Event Deligation Booking MIS',
-        pageKey: 'Event Deligation Booking MIS',
+        title: 'Event Delegation Booking MIS',
+        pageKey: 'Event Delegation Booking MIS',
         moduleName: 'eventDeligationBookingMIS',
         alternateAccessPageKeys: [
           'eventDeligationBookingMIS',
+          'Event Delegation Booking MIS',
           'Event Deligation Booking MIS',
           'Event_Deligation Booking MIS'
         ],

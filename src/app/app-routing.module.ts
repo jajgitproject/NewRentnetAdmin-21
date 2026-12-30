@@ -994,9 +994,10 @@ const routes: Routes = [
             (m) => m.EventDeligationBookingMISModule
           ),
         data: {
-          requiredPageKey: 'Event Deligation Booking MIS',
+          requiredPageKey: 'Event Delegation Booking MIS',
           alternatePageKeys: [
             'eventDeligationBookingMIS',
+            'Event Delegation Booking MIS',
             'Event Deligation Booking MIS',
             'Event_Deligation Booking MIS',
           ],
