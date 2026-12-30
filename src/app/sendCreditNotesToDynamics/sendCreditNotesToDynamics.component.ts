@@ -13,7 +13,10 @@ import { catchError, debounceTime, map, startWith, switchMap, tap } from 'rxjs/o
 import moment from 'moment';
 import { GeneralService } from '../general/general.service';
 import { SendCreditNotesToDynamicsService } from './sendCreditNotesToDynamics.service';
-import { SendCreditNotesToDynamicsCreditNote } from './sendCreditNotesToDynamics.model';
+import {
+  getCreditNoteDynamicsSyncBlockReason,
+  SendCreditNotesToDynamicsCreditNote
+} from './sendCreditNotesToDynamics.model';
 import { CustomerDropDown } from '../customer/customerDropDown.model';
 import { CustomerGroupDropDown } from '../customerGroup/customerGroupDropDown.model';
 import { OrganizationalEntityDropDown } from '../organizationalEntityMessage/organizationalEntityDropDown.model';
@@ -256,19 +259,7 @@ export class SendCreditNotesToDynamicsComponent implements OnInit {
     if (!row || this.isRowSelectable(row)) {
       return '';
     }
-    if ((row.creditNoteSyncStatus || '').toLowerCase() === 'successful') {
-      return 'Already synced successfully to Dynamics';
-    }
-    if (String(row.approvalStatus || '').toLowerCase() !== 'approved') {
-      return 'Credit note must be approved before syncing to Dynamics';
-    }
-    if (row.isGstCreditNote && String(row.irnStatus || '').trim().toLowerCase() !== 'generated') {
-      return 'GST credit note requires E-Credit Note before syncing to Dynamics';
-    }
-    if (String(row.invoiceSyncStatus || '').toLowerCase() !== 'successful') {
-      return 'Parent invoice must be synced successfully to Dynamics before this credit note can be sent';
-    }
-    return 'This credit note cannot be sent to Dynamics';
+    return getCreditNoteDynamicsSyncBlockReason(row) || 'This credit note cannot be sent to Dynamics';
   }
 
   getSelectedSelectableCount(): number {

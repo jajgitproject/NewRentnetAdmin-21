@@ -317,7 +317,8 @@ resetTaxes() {
     return value === true || value === 'true' || value === 1 || value === '1';
   }
 
-  get requiresReBillingMandatory(): boolean {
+  /** Credit note amount equals invoice total (re-billing is optional in this case). */
+  get isFullInvoiceCreditNoteAmount(): boolean {
     const amount = Number(this.advanceTableForm?.get('invoiceTotalAmountAfterGST')?.value);
     const creditNoteAmount = Number(this.advanceTableForm?.get('creditNoteAmount')?.value);
     if (!amount || !creditNoteAmount) {
@@ -354,22 +355,11 @@ resetTaxes() {
       Math.round((amount + Number.EPSILON) * 100) / 100 ===
       Math.round((creditNoteAmount + Number.EPSILON) * 100) / 100;
 
-    // Error when Requires Re-Billing = Yes and amounts differ (create and edit)
+    // Requires Re-Billing = Yes only when credit note is for the full invoice amount
     if (requiresReBilling && !amountsMatch) {
       Swal.fire({
         title: 'Invalid Selection',
         text: 'Credit Note Amount should be equal to Invoice Amount for Re-billing.',
-        icon: 'error',
-        confirmButtonText: 'OK'
-      });
-      return;
-    }
-
-  if (amountsMatch && !requiresReBilling) {
-      Swal.fire({
-        title: 'Requires Re-Billing',
-        text:
-          'Credit Note Amount equals Invoice Amount. Select Requires Re-Billing = Yes to create this credit note.',
         icon: 'error',
         confirmButtonText: 'OK'
       });

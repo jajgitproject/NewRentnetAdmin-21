@@ -11,6 +11,7 @@ import {
   applyCreatedSyncPresentation,
   DynamicsSyncBatch,
   DynamicsSyncItem,
+  resolveInvoiceCreditNoteIdFromSyncItem,
   findCustomerSegmentConfigurationMessage
 } from '../dynamicsSyncBatch.model';
 import { openCustomerSegmentErrorDialog } from './customer-segment-error-dialog.component';
@@ -128,7 +129,7 @@ export class BatchDetailsDialogComponent implements OnInit, OnDestroy {
     }
 
     if (this.isCreditNoteView) {
-      const invoiceCreditNoteId = Number(item.invoiceID || 0);
+      const invoiceCreditNoteId = resolveInvoiceCreditNoteIdFromSyncItem(item);
       if (!invoiceCreditNoteId) {
         return;
       }

@@ -987,6 +987,22 @@ const routes: Routes = [
           alternatePageKeys: ['ecosbcpBookingAndAllotmentMIS', 'ECOSBCP Booking And Allotment MIS'],
         },
       },
+      {
+        path: 'eventDeligationBookingMIS',
+        loadChildren: () =>
+          import('./eventDeligationBookingMIS/eventDeligationBookingMIS.module').then(
+            (m) => m.EventDeligationBookingMISModule
+          ),
+        data: {
+          requiredPageKey: 'Event Delegation Booking MIS',
+          alternatePageKeys: [
+            'eventDeligationBookingMIS',
+            'Event Delegation Booking MIS',
+            'Event Deligation Booking MIS',
+            'Event_Deligation Booking MIS',
+          ],
+        },
+      },
 
       {
         path: 'vendorMis',
@@ -1009,6 +1025,18 @@ const routes: Routes = [
         data: {
           requiredPageKey: 'Bill Detail MIS',
           alternatePageKeys: ['billDetailMis', 'Bill Detail MIS'],
+        },
+      },
+
+      {
+        path: 'skfIndiaIndustrialMis',
+        loadChildren: () =>
+          import('./skfIndiaIndustrialMis/skfIndiaIndustrialMis.module').then(
+            (m) => m.SkfIndiaIndustrialMisModule
+          ),
+        data: {
+          requiredPageKey: 'SKF India Industrial MIS',
+          alternatePageKeys: ['skfIndiaIndustrialMis', 'SKF India Industrial MIS'],
         },
       },
 

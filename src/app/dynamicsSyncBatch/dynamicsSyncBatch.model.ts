@@ -188,3 +188,28 @@ function containsAlreadyExists(value: string): boolean {
   const lower = String(value || '').toLowerCase();
   return lower.includes('already exists') || lower.includes('internal_entitywithsamekeyexists');
 }
+
+/** Credit note sync rows store parent InvoiceID in invoiceID; real key is in requestPayload. */
+export function resolveInvoiceCreditNoteIdFromSyncItem(item: DynamicsSyncItem | null | undefined): number {
+  if (!item) {
+    return 0;
+  }
+
+  const payload = String(item.requestPayload || '').trim();
+  if (payload) {
+    try {
+      const parsed = JSON.parse(payload);
+      const fromJson = Number(parsed?.InvoiceCreditNoteID ?? parsed?.invoiceCreditNoteID ?? 0);
+      if (fromJson > 0) {
+        return fromJson;
+      }
+    } catch {
+      const match = payload.match(/"InvoiceCreditNoteID"\s*:\s*(\d+)/i);
+      if (match && Number(match[1]) > 0) {
+        return Number(match[1]);
+      }
+    }
+  }
+
+  return Number(item.invoiceID || 0) || 0;
+}
