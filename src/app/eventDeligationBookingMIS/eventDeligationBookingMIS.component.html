@@ -1,0 +1,186 @@
+<section class="content">
+  <div class="container-fluid">
+    <div class="block-header">
+      <div class="row">
+        <div class="col-xs-12 col-sm-12 col-md-12 col-lg-12">
+          <ul>
+            <li class="breadcrumb-item bcrumb-1">
+              <a routerLink="/dashboard/main"><i class="fas fa-home"></i> Home</a>|
+              <a href="#" onClick="return false;">Admin</a>|
+              <a href="#" onClick="return false;">Event Deligation Booking MIS</a>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col-lg-12">
+        <div class="card">
+          <div class="body">
+            <mat-accordion class="duty-register-search-accordion">
+              <mat-expansion-panel [expanded]="true">
+                <mat-expansion-panel-header>
+                  <mat-panel-title>Search</mat-panel-title>
+                </mat-expansion-panel-header>
+
+                <div class="row">
+                  <div class="col-xl-3 col-lg-3 col-md-6 col-sm-12 mb-2">
+                    <mat-form-field
+                      class="example-full-width cp-quick-search-field"
+                      appearance="fill"
+                      floatLabel="always"
+                      subscriptSizing="dynamic"
+                    >
+                      <mat-label>Pickup Date From</mat-label>
+                      <input type="text" matInput [matDatepicker]="fromDate" [(ngModel)]="SearchFromDate" />
+                      <mat-datepicker-toggle matSuffix [for]="fromDate"></mat-datepicker-toggle>
+                      <mat-datepicker #fromDate></mat-datepicker>
+                    </mat-form-field>
+                  </div>
+                  <div class="col-xl-3 col-lg-3 col-md-6 col-sm-12 mb-2">
+                    <mat-form-field
+                      class="example-full-width cp-quick-search-field"
+                      appearance="fill"
+                      floatLabel="always"
+                      subscriptSizing="dynamic"
+                    >
+                      <mat-label>Pickup Date To</mat-label>
+                      <input type="text" matInput [matDatepicker]="toDate" [(ngModel)]="SearchToDate" />
+                      <mat-datepicker-toggle matSuffix [for]="toDate"></mat-datepicker-toggle>
+                      <mat-datepicker #toDate></mat-datepicker>
+                    </mat-form-field>
+                  </div>
+                  <div class="col-xl-3 col-lg-3 col-md-6 col-sm-12 mb-2">
+                    <mat-form-field
+                      class="example-full-width cp-quick-search-field"
+                      appearance="fill"
+                      floatLabel="always"
+                      subscriptSizing="dynamic"
+                    >
+                      <mat-label>Customer Name</mat-label>
+                      <input type="text" matInput [formControl]="SearchCustomer" [matAutocomplete]="autoCustomer" />
+                      <mat-autocomplete #autoCustomer="matAutocomplete">
+                        <mat-option
+                          *ngFor="let option of filteredCustomerOptions | async"
+                          [value]="option.customerName"
+                        >
+                          {{ option.customerName }}
+                        </mat-option>
+                      </mat-autocomplete>
+                    </mat-form-field>
+                  </div>
+                  <div class="col-xl-3 col-lg-3 col-md-6 col-sm-12 mb-2">
+                    <mat-form-field
+                      class="example-full-width cp-quick-search-field"
+                      appearance="fill"
+                      floatLabel="always"
+                      subscriptSizing="dynamic"
+                    >
+                      <mat-label>City</mat-label>
+                      <input type="text" matInput [formControl]="SearchCity" [matAutocomplete]="autoCity" />
+                      <mat-autocomplete #autoCity="matAutocomplete">
+                        <mat-option *ngFor="let option of filteredCityOptions | async" [value]="option.geoPointName">
+                          {{ option.geoPointName }}
+                        </mat-option>
+                      </mat-autocomplete>
+                    </mat-form-field>
+                  </div>
+                </div>
+
+                <div class="row">
+                  <div class="col-xl-3 col-lg-3 col-md-6 col-sm-12 mb-2">
+                    <mat-form-field
+                      class="example-full-width cp-quick-search-field"
+                      appearance="fill"
+                      floatLabel="always"
+                      subscriptSizing="dynamic"
+                    >
+                      <mat-label>Dispatch Location</mat-label>
+                      <input type="text" matInput [formControl]="SearchDispatchLocation" [matAutocomplete]="autoDispatch" />
+                      <mat-autocomplete #autoDispatch="matAutocomplete">
+                        <mat-option
+                          *ngFor="let option of filteredDispatchLocationOptions | async"
+                          [value]="option.organizationalEntityName"
+                        >
+                          {{ option.organizationalEntityName }}
+                        </mat-option>
+                      </mat-autocomplete>
+                    </mat-form-field>
+                  </div>
+                </div>
+
+                <div class="duty-register-inline-search-actions quick-search-actions">
+                  <button mat-raised-button color="primary" (click)="SearchData()">Search</button>
+                  &nbsp;&nbsp;
+                  <button mat-raised-button color="warn" (click)="refresh()">Refresh</button>
+                  &nbsp;&nbsp;
+                  <button mat-raised-button color="accent" (click)="exportCsv()" [disabled]="exporting">
+                    {{ exporting ? 'Downloading...' : 'Download CSV' }}
+                  </button>
+                </div>
+              </mat-expansion-panel>
+            </mat-accordion>
+
+            <br />
+
+            <div class="responsive_table">
+              <div class="table-responsive">
+                <p *ngIf="!dataSource || dataSource.length === 0; then noRows else dataRows">placeholder</p>
+                <ng-template #noRows>
+                  <div class="alert alert-primary" style="background-color: #e8e8e8; text-align: center">
+                    No Records Found
+                  </div>
+                  <div class="body">
+                    <div class="example-button-row">
+                      <button mat-raised-button color="primary" (click)="PreviousCall()">Previous</button>
+                      <button mat-raised-button color="primary" (click)="NextCall()">Next</button>
+                    </div>
+                  </div>
+                </ng-template>
+                <ng-template #dataRows>
+                  <div class="scrollable-table-container">
+                    <mat-table
+                      [dataSource]="dataSource"
+                      class="mat-cell floating-header-table duty-register-contract-center-table event-deligation-booking-mis-table"
+                    >
+                      <ng-container *ngFor="let column of displayedColumns" [matColumnDef]="column">
+                        <mat-header-cell
+                          *matHeaderCellDef
+                          [style.flex]="'0 0 auto'"
+                          [style.width]="getColumnWidth(column)"
+                          [style.min-width]="getColumnWidth(column)"
+                          [style.max-width]="getColumnWidth(column)"
+                        >
+                          {{ columnHeaders[column] }}
+                        </mat-header-cell>
+                        <mat-cell
+                          *matCellDef="let row"
+                          [style.flex]="'0 0 auto'"
+                          [style.width]="getColumnWidth(column)"
+                          [style.min-width]="getColumnWidth(column)"
+                          [style.max-width]="getColumnWidth(column)"
+                          [title]="getCellDisplayValue(row, column)"
+                        >
+                          {{ getCellDisplayValue(row, column) }}
+                        </mat-cell>
+                      </ng-container>
+                      <mat-header-row *matHeaderRowDef="displayedColumns; sticky: true"></mat-header-row>
+                      <mat-row *matRowDef="let row; columns: displayedColumns"></mat-row>
+                    </mat-table>
+                  </div>
+                  <div class="body">
+                    <div class="example-button-row">
+                      <button mat-raised-button color="primary" (click)="PreviousCall()">Previous</button>
+                      <button mat-raised-button color="primary" (click)="NextCall()">Next</button>
+                    </div>
+                  </div>
+                </ng-template>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

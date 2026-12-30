@@ -987,6 +987,21 @@ const routes: Routes = [
           alternatePageKeys: ['ecosbcpBookingAndAllotmentMIS', 'ECOSBCP Booking And Allotment MIS'],
         },
       },
+      {
+        path: 'eventDeligationBookingMIS',
+        loadChildren: () =>
+          import('./eventDeligationBookingMIS/eventDeligationBookingMIS.module').then(
+            (m) => m.EventDeligationBookingMISModule
+          ),
+        data: {
+          requiredPageKey: 'Event Deligation Booking MIS',
+          alternatePageKeys: [
+            'eventDeligationBookingMIS',
+            'Event Deligation Booking MIS',
+            'Event_Deligation Booking MIS',
+          ],
+        },
+      },
 
       {
         path: 'vendorMis',

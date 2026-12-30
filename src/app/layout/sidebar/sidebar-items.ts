@@ -1279,6 +1279,22 @@ export const ROUTES: RouteInfo[] = [
         submenu: [],
         isAccess: false
       },
+      {
+        path: 'eventDeligationBookingMIS',
+        title: 'Event Deligation Booking MIS',
+        pageKey: 'Event Deligation Booking MIS',
+        moduleName: 'eventDeligationBookingMIS',
+        alternateAccessPageKeys: [
+          'eventDeligationBookingMIS',
+          'Event Deligation Booking MIS',
+          'Event_Deligation Booking MIS'
+        ],
+        icon: 'fas fa-file-alt',
+        class: '',
+        groupTitle: false,
+        submenu: [],
+        isAccess: false
+      },
 
       {
         path: 'zonalDutyRegister',
