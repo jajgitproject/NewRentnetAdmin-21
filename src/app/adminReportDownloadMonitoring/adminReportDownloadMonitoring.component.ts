@@ -43,6 +43,7 @@ export class AdminReportDownloadMonitoringComponent implements OnInit, OnDestroy
   pageIndex = 0;
   loading = false;
   loaded = false;
+  loadError = '';
   cancellingJobId: string | null = null;
   private cancelRequestedJobIds = new Set<string>();
   fieldsJobId: string | null = null;
@@ -197,24 +198,23 @@ export class AdminReportDownloadMonitoringComponent implements OnInit, OnDestroy
 
   private startPolling(): void {
     this.pollSub?.unsubscribe();
+    this.loading = true;
+    this.loadError = '';
     this.pollSub = timer(0, 8000)
       .pipe(switchMap(() => this.service.listMonitoring(this.reportTypeFilter || undefined, this.statusFilter || undefined)))
       .subscribe({
         next: (data) => this.applyList(data),
-        error: () => {
-          this.loading = false;
-          this.loaded = true;
-        }
+        error: () => this.applyLoadError()
       });
   }
 
   private loadOnce(): void {
     this.loading = true;
+    this.loadError = '';
     this.service.listMonitoring(this.reportTypeFilter || undefined, this.statusFilter || undefined).subscribe({
       next: (data) => this.applyList(data),
       error: () => {
-        this.loading = false;
-        this.loaded = true;
+        this.applyLoadError();
         this.snackBar.open('Could not load monitoring list.', '', {
           duration: 3500,
           verticalPosition: 'bottom',
@@ -225,9 +225,16 @@ export class AdminReportDownloadMonitoringComponent implements OnInit, OnDestroy
     });
   }
 
+  private applyLoadError(): void {
+    this.loading = false;
+    this.loaded = true;
+    this.loadError = 'Could not load monitoring list.';
+  }
+
   private applyList(data: any): void {
     this.loading = false;
     this.loaded = true;
+    this.loadError = '';
     const list = data?.jobs || data?.Jobs;
     this.jobs = Array.isArray(list) ? list : [];
     for (const job of this.jobs) {

@@ -35,9 +35,13 @@
               </button>
             </div>
 
-            <mat-progress-bar *ngIf="loading && !loaded" mode="indeterminate"></mat-progress-bar>
+            <mat-progress-bar *ngIf="loading" mode="indeterminate"></mat-progress-bar>
 
-            <p class="empty-msg" *ngIf="loaded && !jobs.length">
+            <p class="empty-msg load-error" *ngIf="loaded && loadError">
+              {{ loadError }}
+            </p>
+
+            <p class="empty-msg" *ngIf="loaded && !loadError && !jobs.length">
               No export jobs match the selected filters.
             </p>
 
